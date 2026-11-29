@@ -1,12 +1,16 @@
+import json
+from types import SimpleNamespace
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..database import get_db
-from ..deps import require_catalog_view, require_finance_view, require_members_view
+from ..deps import require_catalog_view, require_finance_view, require_members_view, require_settings_view
 from ..export_service import build_member_workbook
 from ..member_export_service import build_member_profile_workbook
 from ..models import AppSettings, Member, MemberCard, Transaction, User
-from ..pdf_service import PAYMENT_LABELS, receipt_pdf, room_overview_pdf, transactions_pdf
+from ..pdf_service import PAYMENT_LABELS, receipt_pdf, room_overview_pdf, sample_receipt_transaction, transactions_pdf
+from ..receipt_service import normalize_options, normalize_template
 from ..utils import today, valid_date
 from .admin_finance import finance_totals, query_transactions, split_payment_methods
 
@@ -78,3 +82,28 @@ def export_receipt(transaction_id: int, db: Session = Depends(get_db), _: User =
     if row.status not in {"paid", "refunded"}:
         raise HTTPException(400, "待核销或已取消记录不能打印账单")
     return _pdf(receipt_pdf(row, db.get(AppSettings, 1)), f"wellness-receipt-{row.id}.pdf")
+
+
+@router.get("/settings/receipt-preview.pdf")
+def preview_receipt(template: str = Query(""), options: str = Query(""), db: Session = Depends(get_db), _: User = Depends(require_settings_view)):
+    """小票排版预览：用样例流水按选中的模板出图，不影响正式小票。"""
+    base = db.get(AppSettings, 1)
+    overrides: dict = {}
+    if options:
+        try:
+            parsed = json.loads(options)
+        except (TypeError, ValueError):
+            parsed = {}
+        if isinstance(parsed, dict):
+            overrides = parsed
+    preview = SimpleNamespace(
+        venue_name=base.venue_name if base else "音昱 Wellness",
+        venue_name_en=base.venue_name_en if base else "YINYU Wellness",
+        address=base.address if base else "",
+        phone=base.phone if base else "",
+        logo_url=base.logo_url if base else "",
+        receipt_template=normalize_template(template or (base.receipt_template if base else "")),
+        receipt_options=json.dumps(normalize_options(overrides), ensure_ascii=False) if overrides else (base.receipt_options if base else ""),
+    )
+    content = receipt_pdf(sample_receipt_transaction(), preview)
+    return Response(content=content, media_type="application/pdf", headers={"Content-Disposition": 'inline; filename="wellness-receipt-preview.pdf"', "Cache-Control": "no-store"})

@@ -10,16 +10,17 @@ from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 from reportlab.lib.utils import ImageReader
-from reportlab.platypus import Flowable, HRFlowable, Image, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import BaseDocTemplate, Flowable, Frame, HRFlowable, Image, PageBreak, PageTemplate, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 from sqlalchemy.orm import Session
 
 from .config import UPLOAD_DIR
-from .models import AppSettings, ClassSession, Course, Room, RoomReservation, Transaction
+from .models import AppSettings, CardProduct, ClassSession, Course, Member, Room, RoomReservation, Transaction
+from .pdf_fonts import register_cjk_font
+from .receipt_service import receipt_settings
 
-pdfmetrics.registerFont(UnicodeCIDFont("STSong-Light"))
-FONT = "STSong-Light"
+# 用可嵌入的中文 TTF 出小票，避免热敏打印机缺字。
+FONT = register_cjk_font()
 PINE = colors.HexColor("#173f35")
 PINE_LIGHT = colors.HexColor("#e8efe9")
 GOLD = colors.HexColor("#b89b5e")
@@ -213,58 +214,294 @@ def entry_type_label(row: Transaction) -> str:
     return "流水" if cash else "—"
 
 
-def receipt_pdf(row: Transaction, settings: AppSettings | None) -> bytes:
-    output = BytesIO()
-    doc = SimpleDocTemplate(output, pagesize=(75 * mm, 145 * mm), leftMargin=6 * mm, rightMargin=6 * mm, topMargin=5 * mm, bottomMargin=5 * mm, title=f"Wellness 账单 #{row.id}", author="Octave Wellness")
-    story = []
-    logo = _logo_image(settings, 13 * mm, 13 * mm)
-    if logo:
-        story.extend([logo, Spacer(1, 1 * mm)])
-    else:
-        story.extend([BrandMark(11 * mm), Spacer(1, 1 * mm)])
-    story.extend([
-        _p("OCTAVE", 11, PINE, TA_CENTER),
-        _p("健康管理  Wellness", 12, PINE, TA_CENTER),
-        Spacer(1, 2 * mm),
-        HRFlowable(width="100%", thickness=0.6, color=PINE),
-        Spacer(1, 2 * mm),
-        _p(f"账单编号  #{row.id}", 7.5, MUTED),
-        _p(f"日期  {row.occurred_at.strftime('%Y-%m-%d')}    时间  {row.occurred_at.strftime('%H:%M')}", 8.5),
-        Spacer(1, 2 * mm),
-    ])
+# —— 账单小票排版 ——
+# 75mm 宽的热敏纸；页高按内容实测自适应，打印完不会多出一大截空白。
+RECEIPT_WIDTH = 75 * mm
+RECEIPT_MARGIN_X = 4 * mm
+RECEIPT_TOP_MARGIN = 1.5 * mm
+RECEIPT_BOTTOM_MARGIN = 3 * mm
+RECEIPT_CONTENT_WIDTH = RECEIPT_WIDTH - RECEIPT_MARGIN_X * 2
+
+
+class LabeledAmount(Flowable):
+    """一行「标签 …… 金额」：标签靠左，中间点线连接，金额靠右。"""
+
+    def __init__(self, label, value, *, size: float = 9, label_color=MUTED, value_color=INK, strong: bool = False, rule: bool = True):
+        super().__init__()
+        self.label = str(label)
+        self.value = str(value)
+        self.size = size
+        self.label_color = label_color
+        self.value_color = value_color
+        self.strong = strong
+        self.rule = rule
+
+    def wrap(self, avail_width, avail_height):
+        self.width = avail_width
+        self.height = self.size * 1.8
+        return self.width, self.height
+
+    def draw(self):
+        canvas = self.canv
+        value_size = self.size * (1.25 if self.strong else 1)
+        baseline = self.size * 0.6
+        canvas.setFont(FONT, self.size)
+        canvas.setFillColor(self.label_color)
+        canvas.drawString(0, baseline, self.label)
+        canvas.setFont(FONT, value_size)
+        canvas.setFillColor(self.value_color)
+        canvas.drawRightString(self.width, baseline, self.value)
+        if self.rule:
+            left = canvas.stringWidth(self.label, FONT, self.size) + 3
+            right = self.width - canvas.stringWidth(self.value, FONT, value_size) - 3
+            if right > left:
+                canvas.saveState()
+                canvas.setStrokeColor(LINE)
+                canvas.setLineWidth(0.4)
+                canvas.setDash(1, 2)
+                canvas.line(left, baseline + self.size * 0.3, right, baseline + self.size * 0.3)
+                canvas.restoreState()
+
+
+def _measure_height(story: list, width: float) -> float:
+    """量出整张小票的高度，页面高度按它来定。"""
+    total = 0.0
+    for flowable in story:
+        try:
+            _, height = flowable.wrap(width, 100000)
+        except Exception:
+            continue
+        total += height + getattr(flowable, "getSpaceBefore", lambda: 0)() + getattr(flowable, "getSpaceAfter", lambda: 0)()
+    return total
+
+
+def _receipt_section(title: str, *, size: float = 8) -> Table:
+    """小节标题：浅底色条加一道金色下划线，把内容分区。"""
+    table = Table([[Paragraph(escape(title), _style(size, color=PINE))]], colWidths=[RECEIPT_CONTENT_WIDTH])
+    table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), PINE_LIGHT), ("LEFTPADDING", (0, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3), ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 2), ("LINEBELOW", (0, 0), (-1, -1), 0.8, GOLD)]))
+    return table
+
+
+def _receipt_kv(pairs: list[tuple[str, str]]) -> Table:
+    """两列信息网格：标签浅灰，值深色，行间一条细线。"""
+    rows: list[list] = []
+    for index in range(0, len(pairs), 2):
+        cells: list = []
+        for label, value in pairs[index:index + 2]:
+            cells.extend([_p(label, 7.5, MUTED), _p(value, 8.5, INK)])
+        while len(cells) < 4:
+            cells.append("")
+        rows.append(cells)
+    if not rows:
+        rows = [["", "", "", ""]]
+    table = Table(rows, colWidths=[16 * mm, 17.5 * mm, 16 * mm, 17.5 * mm])
+    table.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 3), ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3), ("LINEBELOW", (0, 0), (-1, -1), 0.3, LINE)]))
+    return table
+
+
+def _receipt_tax(pairs: list[tuple[str, str]]) -> Table:
+    """税额明细：标签在左、金额在右，整行对齐更整齐。"""
+    rows = [[_p(label, 7.5, MUTED), _p(value, 8, INK, TA_RIGHT)] for label, value in pairs]
+    table = Table(rows, colWidths=[45 * mm, 22 * mm])
+    table.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 1.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 1.5)]))
+    return table
+
+
+def _receipt_context(row: Transaction, settings: AppSettings | None, options: dict) -> dict:
+    """把小票上要用的字段整理成一份，后台自定义的抬头与留言也在这里生效。"""
+    venue_name = settings.venue_name if settings and settings.venue_name else "音昱 Wellness"
+    venue_name_en = settings.venue_name_en if settings and settings.venue_name_en else "YINYU Wellness"
     item = row.product.name if row.product else KIND_LABELS.get(row.kind, row.kind)
-    item_table = Table([
-        [_p("入账项目", 8, MUTED), _p("金额", 8, MUTED, TA_RIGHT)],
-        [_p(f"{CATEGORY_LABELS.get(row.category, row.category)} · {item}", 9), _p(_money(row.amount), 10, PINE, TA_RIGHT)],
-        [_p(entry_type_label(row), 8.5, PINE), _p("")],
-    ], colWidths=[41 * mm, 20 * mm])
-    item_table.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3)]))
-    story.extend([item_table, HRFlowable(width="100%", thickness=0.4, color=LINE), Spacer(1, 1.5 * mm)])
-    if row.member:
-        story.append(_p(f"客户姓名  {row.member.name}", 8.5))
-    story.extend([
-        _p(f"结账方式  {PAYMENT_LABELS.get(row.payment_method, row.payment_method)}", 8.5),
-        _p(f"备注  {row.note or '—'}", 8),
-        _p(f"入账人  {row.created_by or '历史入账'}", 8.5),
-        Spacer(1, 1.5 * mm),
-        HRFlowable(width="100%", thickness=0.4, color=LINE),
-        Spacer(1, 1.5 * mm),
-    ])
-    net = row.amount / 1.06
-    tax = row.amount - net
-    story.extend([
-        _p(f"合计（已包含税）  {_money(row.amount)}", 9.5, PINE),
-        _p(f"去税金额  {_money(net)}", 8.5),
-        _p(f"增值税（6%）  {_money(tax)}", 8.5),
-        Spacer(1, 3 * mm),
-        _p("签字 Signature：________________", 8.5),
-        Spacer(1, 2.5 * mm),
-        HRFlowable(width="100%", thickness=0.4, color=LINE),
-        Spacer(1, 1.5 * mm),
-        _p("音昱听堂", 8, PINE, TA_CENTER),
-        _p(settings.address if settings else "上海市徐汇区建国西路 357 号", 7, MUTED, TA_CENTER),
-        _p(settings.phone if settings else "", 7.5, MUTED, TA_CENTER),
-    ])
+    net = round(row.amount / 1.06, 2)
+    return {
+        "title": options.get("header_title") or venue_name,
+        "subtitle": options.get("header_subtitle") or venue_name_en,
+        "footer_note": options.get("footer_note", ""),
+        "item": item,
+        "category": CATEGORY_LABELS.get(row.category, row.category),
+        "entry_type": entry_type_label(row),
+        "payment": PAYMENT_LABELS.get(row.payment_method, row.payment_method),
+        "member": row.member.name if row.member else "",
+        "note": row.note or "",
+        "operator": row.created_by or "历史入账",
+        "amount": _money(row.amount),
+        "net": _money(net),
+        "tax": _money(round(row.amount - net, 2)),
+        "receipt_no": f"#{row.id}",
+        "date": row.occurred_at.strftime("%Y-%m-%d"),
+        "time": row.occurred_at.strftime("%H:%M"),
+        "venue_name": venue_name,
+        "address": settings.address if settings and settings.address else "上海市徐汇区建国西路 357 号",
+        "phone": settings.phone if settings and settings.phone else "",
+    }
+
+
+def _receipt_footer(settings: AppSettings | None, options: dict, context: dict) -> list:
+    """小票底部：门店信息与后台自定义留言。"""
+    story: list = []
+    if options.get("show_footer"):
+        story.append(Spacer(1, 2 * mm))
+        story.append(HRFlowable(width="100%", thickness=0.4, color=LINE))
+        story.append(Spacer(1, 1.5 * mm))
+        story.append(_p(context["venue_name"], 8, PINE, TA_CENTER))
+        story.append(_p(context["address"], 7, MUTED, TA_CENTER))
+        if context["phone"]:
+            story.append(_p(context["phone"], 7.5, MUTED, TA_CENTER))
+    if context["footer_note"]:
+        story.append(Spacer(1, 1.5 * mm))
+        story.append(_p(context["footer_note"], 7.5, MUTED, TA_CENTER))
+    return story
+
+
+def _receipt_signature(options: dict) -> list:
+    if not options.get("show_signature"):
+        return []
+    return [Spacer(1, 2.5 * mm), _p("签字 Signature：________________", 8, MUTED)]
+
+
+def _receipt_classic(row: Transaction, settings: AppSettings | None, context: dict) -> list:
+    """经典明细：居中抬头、明细表、税额拆分。"""
+    options = receipt_settings(settings)["options"]
+    story: list = []
+    if options.get("show_logo"):
+        logo = _logo_image(settings, 12 * mm, 12 * mm)
+        story.append(logo if logo else BrandMark(10 * mm))
+        story.append(Spacer(1, 1.5 * mm))
+    story.append(_p(context["title"], 12, PINE, TA_CENTER))
+    if context["subtitle"]:
+        story.append(_p(context["subtitle"], 7.5, MUTED, TA_CENTER))
+    story.append(Spacer(1, 1.5 * mm))
+    story.append(HRFlowable(width="100%", thickness=0.9, color=PINE))
+    story.append(Spacer(1, 2 * mm))
+    if options.get("show_receipt_no"):
+        meta = Table([[_p(f"账单编号  {context['receipt_no']}", 7.5, MUTED), _p(f"{context['date']}  {context['time']}", 7.5, MUTED, TA_RIGHT)]], colWidths=[30 * mm, 37 * mm])
+        meta.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
+        story.append(meta)
+        story.append(Spacer(1, 2.5 * mm))
+    story.append(_receipt_section("入账明细"))
+    story.append(Spacer(1, 1.5 * mm))
+    story.append(LabeledAmount(context["item"], context["amount"], size=9.5, label_color=INK, value_color=PINE, strong=True))
+    story.append(_p(f"{context['category']} · {context['entry_type']}", 7.5, MUTED))
+    story.append(Spacer(1, 1 * mm))
+    story.append(HRFlowable(width="100%", thickness=0.4, color=LINE))
+    story.append(Spacer(1, 1.5 * mm))
+    if options.get("show_member") and context["member"]:
+        story.append(LabeledAmount("客户姓名", context["member"], size=8.5))
+    story.append(LabeledAmount("结账方式", context["payment"], size=8.5))
+    if context["note"]:
+        story.append(LabeledAmount("备注", context["note"], size=8))
+    story.append(LabeledAmount("入账人", context["operator"], size=8.5))
+    story.append(Spacer(1, 1 * mm))
+    story.append(HRFlowable(width="100%", thickness=0.4, color=LINE))
+    story.append(Spacer(1, 1.5 * mm))
+    story.append(LabeledAmount("合计（已含税）", context["amount"], size=10, label_color=INK, value_color=PINE, strong=True, rule=False))
+    if options.get("show_tax"):
+        story.append(LabeledAmount("去税金额", context["net"], size=8))
+        story.append(LabeledAmount("增值税（6%）", context["tax"], size=8))
+    story.extend(_receipt_signature(options))
+    story.extend(_receipt_footer(settings, options, context))
+    return story
+
+
+def _receipt_modern(row: Transaction, settings: AppSettings | None, context: dict) -> list:
+    """现代分层：色块抬头、分区小标题、金额高亮。"""
+    options = receipt_settings(settings)["options"]
+    story: list = []
+    if options.get("show_logo"):
+        logo = _logo_image(settings, 11 * mm, 11 * mm)
+        story.append(logo if logo else BrandMark(9 * mm))
+        story.append(Spacer(1, 1.5 * mm))
+    head = Table([[_p(context["title"], 13, PINE), _p(context["subtitle"], 7.5, MUTED, TA_RIGHT)]], colWidths=[40 * mm, 27 * mm])
+    head.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "BOTTOM"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
+    story.append(head)
+    story.append(Spacer(1, 1 * mm))
+    story.append(HRFlowable(width="100%", thickness=1.4, color=PINE))
+    story.append(Spacer(1, 2 * mm))
+    if options.get("show_receipt_no"):
+        band = Table([[_p("账单  BILL", 8.5, PINE), _p(context["receipt_no"], 8.5, PINE, TA_CENTER), _p(f"{context['date']} {context['time']}", 7.5, MUTED, TA_RIGHT)]], colWidths=[24 * mm, 14 * mm, 29 * mm])
+        band.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), PINE_LIGHT), ("LINEBEFORE", (0, 0), (0, -1), 1.4, GOLD), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3), ("TOPPADDING", (0, 0), (-1, -1), 2.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5)]))
+        story.append(band)
+        story.append(Spacer(1, 2.5 * mm))
+    story.append(_receipt_section("入账明细"))
+    story.append(Spacer(1, 1.5 * mm))
+    story.append(LabeledAmount(context["item"], context["amount"], size=10, label_color=INK, value_color=PINE, strong=True))
+    story.append(_p(f"{context['category']} · {context['entry_type']}", 7.5, MUTED))
+    story.append(Spacer(1, 1.5 * mm))
+    pairs: list[tuple[str, str]] = []
+    if options.get("show_member") and context["member"]:
+        pairs.append(("客户姓名", context["member"]))
+    pairs.append(("结账方式", context["payment"]))
+    if context["note"]:
+        pairs.append(("备注", context["note"]))
+    pairs.append(("入账人", context["operator"]))
+    story.append(_receipt_kv(pairs))
+    story.append(Spacer(1, 2 * mm))
+    total = Table([[_p("合计（已含税）", 9, WHITE), _p(context["amount"], 13, WHITE, TA_RIGHT)]], colWidths=[38 * mm, 29 * mm])
+    total.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), PINE), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 4), ("RIGHTPADDING", (0, 0), (-1, -1), 4), ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3)]))
+    story.append(total)
+    if options.get("show_tax"):
+        story.append(Spacer(1, 1 * mm))
+        story.append(_receipt_tax([("去税金额", context["net"]), ("增值税（6%）", context["tax"])]))
+    story.extend(_receipt_signature(options))
+    story.extend(_receipt_footer(settings, options, context))
+    return story
+
+
+def _receipt_minimal(row: Transaction, settings: AppSettings | None, context: dict) -> list:
+    """极简账目：无图无装饰，点线引导，字号偏大便于核对。"""
+    options = receipt_settings(settings)["options"]
+    story: list = []
+    head = Table([[_p("收据  RECEIPT", 11, INK), _p(context["receipt_no"], 8, MUTED, TA_RIGHT)]], colWidths=[40 * mm, 27 * mm])
+    head.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "BOTTOM"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
+    story.append(head)
+    story.append(_p(f"{context['date']}  {context['time']}", 7.5, MUTED))
+    story.append(Spacer(1, 1 * mm))
+    story.append(HRFlowable(width="100%", thickness=0.9, color=INK))
+    story.append(Spacer(1, 2 * mm))
+    story.append(LabeledAmount(context["item"], context["amount"], size=10, label_color=INK, value_color=INK, strong=True))
+    story.append(_p(f"{context['category']} · {context['entry_type']}", 7.5, MUTED))
+    story.append(Spacer(1, 1.5 * mm))
+    story.append(HRFlowable(width="100%", thickness=0.3, color=LINE))
+    story.append(Spacer(1, 1.5 * mm))
+    if options.get("show_member") and context["member"]:
+        story.append(LabeledAmount("客户", context["member"], size=8.5))
+    story.append(LabeledAmount("支付", context["payment"], size=8.5))
+    if context["note"]:
+        story.append(LabeledAmount("备注", context["note"], size=8))
+    story.append(LabeledAmount("经办", context["operator"], size=8.5))
+    story.append(Spacer(1, 1 * mm))
+    story.append(HRFlowable(width="100%", thickness=0.9, color=INK))
+    story.append(Spacer(1, 1.5 * mm))
+    story.append(LabeledAmount("合计", context["amount"], size=11, label_color=INK, value_color=INK, strong=True, rule=False))
+    if options.get("show_tax"):
+        story.append(LabeledAmount("去税金额", context["net"], size=8))
+        story.append(LabeledAmount("增值税（6%）", context["tax"], size=8))
+    story.extend(_receipt_signature(options))
+    story.extend(_receipt_footer(settings, options, context))
+    return story
+
+
+def sample_receipt_transaction() -> Transaction:
+    """样例流水：后台预览小票用，不落库。"""
+    sample = Transaction(id=0, member_id=None, product_id=None, category="group", kind="purchase", amount=1280, payment_method="wechat", status="paid", cash_basis=True, revenue_mode="immediate", created_by="前台小王", occurred_at=datetime.now(), note="示例备注")
+    sample.member = Member(id=0, name="示例会员", phone="13800000000")
+    sample.product = CardProduct(id=0, name="团课十次卡", name_en="10 Group Sessions", category="group")
+    return sample
+
+
+def receipt_pdf(row: Transaction, settings: AppSettings | None) -> bytes:
+    """账单小票：按后台选定的模板排版，纸张高度随内容自适应，避免多出空白或压到第二页。"""
+    config = receipt_settings(settings)
+    options = config["options"]
+    context = _receipt_context(row, settings, options)
+    builder = {"modern": _receipt_modern, "minimal": _receipt_minimal}.get(config["template"], _receipt_classic)
+    story = builder(row, settings, context)
+    output = BytesIO()
+    content_height = _measure_height(story, RECEIPT_CONTENT_WIDTH)
+    page_height = max(55 * mm, content_height + RECEIPT_TOP_MARGIN + RECEIPT_BOTTOM_MARGIN + 3 * mm)
+    doc = BaseDocTemplate(output, pagesize=(RECEIPT_WIDTH, page_height), leftMargin=RECEIPT_MARGIN_X, rightMargin=RECEIPT_MARGIN_X, topMargin=RECEIPT_TOP_MARGIN, bottomMargin=RECEIPT_BOTTOM_MARGIN, title=f"Wellness 账单 #{row.id}", author="Yinyu Wellness")
+    # 小票上方不要留白：用零内边距的 Frame，内容从纸边直接开始。
+    doc.addPageTemplates([PageTemplate(id="receipt", frames=[Frame(doc.leftMargin, doc.bottomMargin, doc.width, doc.height, id="receipt", leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)])])
     doc.build(story)
     return output.getvalue()
 

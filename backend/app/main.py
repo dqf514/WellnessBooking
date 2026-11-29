@@ -18,6 +18,7 @@ from .permissions import load_overrides
 from .routers import admin_api_keys, admin_core, admin_documents, admin_exports, admin_finance, admin_import, admin_membership, admin_notices, admin_recycle, admin_reports, admin_schedule, admin_settings, auth, checkin, maintenance, public
 from .scheduler import start_scheduler
 from .seed import run_seed
+from .data_fixes import apply_data_fixes
 
 
 @asynccontextmanager
@@ -25,6 +26,7 @@ async def lifespan(_: FastAPI):
     Base.metadata.create_all(bind=engine)
     ensure_schema()
     run_seed()
+    apply_data_fixes()
     with SessionLocal() as db:
         reconcile_booking_inventory(db)
     ensure_constraints()

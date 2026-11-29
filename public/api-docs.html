@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#173f35">
-  <meta name="description" content="音昱 Wellness 完整 API 对接文档，覆盖 158 个接口、权限、字段、业务规则与示例。">
+  <meta name="description" content="音昱 Wellness 完整 API 对接文档，覆盖 159 个接口、权限、字段、业务规则与示例。">
   <meta name="generator" content="docs/build_api_docs.py">
   <link id="api-favicon" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='18' fill='%23173f35'/%3E%3Cpath d='M28 6C15 7 8 13 8 23c7 1 15-2 20-17ZM8 29c3-8 8-12 16-17' fill='none' stroke='%23e9efe7' stroke-width='1.5'/%3E%3C/svg%3E">
   <title>API 对接文档 · 音昱 Wellness</title>
@@ -33,7 +33,7 @@
     <aside class="sidebar" aria-label="API 文档目录">
       <label class="search-label"><span>搜索接口、字段或业务规则</span><input class="search-input" id="api-search" type="search" placeholder="例如：签到、退款、bookings" autocomplete="off"><span class="search-hint">按 / 快速搜索，Esc 清空</span></label>
       <p class="search-results" id="search-results" aria-live="polite"></p>
-      <p class="toc-title">API REFERENCE · 158 ENDPOINTS</p>
+      <p class="toc-title">API REFERENCE · 159 ENDPOINTS</p>
       <nav><ul class="toc-list"><li><a href="#1-接入基础">1. 接入基础</a></li>
 <li><a href="#2-通用数据结构">2. 通用数据结构</a></li>
 <li><a href="#3-健康检查与员工认证-9">3. 健康检查与员工认证（9）</a></li>
@@ -50,7 +50,7 @@
 <li><a href="#14-典型业务调用顺序">14. 典型业务调用顺序</a></li>
 <li><a href="#15-对接检查清单">15. 对接检查清单</a></li>
 <li><a href="#16-回收站与-180-天保留-4">16. 回收站与 180 天保留（4）</a></li>
-<li><a href="#17-品牌-pdf-导出与账单-3">17. 品牌 PDF 导出与账单（3）</a></li>
+<li><a href="#17-品牌-pdf-导出与账单-4">17. 品牌 PDF 导出与账单（4）</a></li>
 <li><a href="#18-会员群发通知-4">18. 会员群发通知（4）</a></li></ul></nav>
       <div class="sidebar-bottom"><a href="/openapi.json" target="_blank" rel="noreferrer">下载 OpenAPI JSON ↗</a><a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md" target="_blank" rel="noreferrer">GitHub Markdown 源文档 ↗</a><a href="/help.html">← 返回系统操作指南</a></div>
     </aside>
@@ -71,7 +71,7 @@
 <option value="14-典型业务调用顺序">14. 典型业务调用顺序</option>
 <option value="15-对接检查清单">15. 对接检查清单</option>
 <option value="16-回收站与-180-天保留-4">16. 回收站与 180 天保留（4）</option>
-<option value="17-品牌-pdf-导出与账单-3">17. 品牌 PDF 导出与账单（3）</option>
+<option value="17-品牌-pdf-导出与账单-4">17. 品牌 PDF 导出与账单（4）</option>
 <option value="18-会员群发通知-4">18. 会员群发通知（4）</option></select></label>
       <div class="search-empty" id="search-empty" hidden>没有匹配的接口。可尝试“预约”“卡”“settings”或清空搜索。</div>
       <h1 id="音昱-wellness-api-对接文档">音昱 Wellness API 对接文档<a class="anchor" href="#音昱-wellness-api-对接文档" aria-label="链接到此节">#</a></h1>
@@ -904,12 +904,12 @@
 <h3 id="10-1-读取系统设置">10.1 读取系统设置<a class="anchor" href="#10-1-读取系统设置" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/settings">
 <h4 id="get-api-admin-settings"><span class="method method-get">GET</span><a href="#get-api-admin-settings" class="route">/api/admin/settings</a></h4>
-<ul><li><strong>权限</strong>：管理员；<strong>响应</strong>：AppSettings。</li><li>字段：<code>venue_name</code>、<code>venue_name_en</code>、<code>address</code>、<code>address_en</code>、<code>phone</code>、<code>logo_url</code>、<code>favicon_url</code>、<code>booking_cutoff_minutes</code>、<code>no_show_block_days</code>、<code>reminder_hours</code>、<code>revenue_mode</code>、<code>demo_login_enabled</code>、<code>demo_login_locked</code>、<code>captcha_enabled</code>、<code>mfa_enabled</code>。</li><li><code>revenue_mode</code> 是购卡营收口径：<code>auto</code>（按卡种自动）/ <code>immediate</code>（购卡即全额确认营收）/ <code>amortized</code>（按有效期每日均摊确认营收）；私教与评估卡始终在实际消课后确认营收。</li><li><code>demo_login_enabled</code> 控制登录页是否预填演示账号；<code>captcha_enabled</code> 控制账号密码登录是否需要图片验证码；<code>mfa_enabled</code> 控制口令通过后是否还要短信二次验证。</li><li><code>demo_login_locked</code> 为真表示环境变量 <code>LOGIN_DEMO_CREDENTIALS</code> 已强制关闭演示账号，此时后台勾选不会生效。</li></ul>
+<ul><li><strong>权限</strong>：管理员；<strong>响应</strong>：AppSettings。</li><li>字段：<code>venue_name</code>、<code>venue_name_en</code>、<code>address</code>、<code>address_en</code>、<code>phone</code>、<code>logo_url</code>、<code>favicon_url</code>、<code>booking_cutoff_minutes</code>、<code>no_show_block_days</code>、<code>reminder_hours</code>、<code>revenue_mode</code>、<code>demo_login_enabled</code>、<code>demo_login_locked</code>、<code>captcha_enabled</code>、<code>mfa_enabled</code>、<code>receipt_template</code>、<code>receipt_options</code>、<code>receipt_templates</code>。</li><li><code>receipt_template</code> 是账单小票的版式：<code>classic</code>（经典明细）/ <code>modern</code>（现代分层）/ <code>minimal</code>（极简账目）；<code>receipt_options</code> 是该版式的排版开关对象；<code>receipt_templates</code> 返回可选版式的清单（<code>id</code>、<code>name</code>、<code>description</code>），供后台下拉与预览使用。</li><li><code>revenue_mode</code> 是购卡营收口径：<code>auto</code>（按卡种自动）/ <code>immediate</code>（购卡即全额确认营收）/ <code>amortized</code>（按有效期每日均摊确认营收）；私教与评估卡始终在实际消课后确认营收。</li><li><code>demo_login_enabled</code> 控制登录页是否预填演示账号；<code>captcha_enabled</code> 控制账号密码登录是否需要图片验证码；<code>mfa_enabled</code> 控制口令通过后是否还要短信二次验证。</li><li><code>demo_login_locked</code> 为真表示环境变量 <code>LOGIN_DEMO_CREDENTIALS</code> 已强制关闭演示账号，此时后台勾选不会生效。</li></ul>
 </section>
 <h3 id="10-2-更新系统设置">10.2 更新系统设置<a class="anchor" href="#10-2-更新系统设置" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="put /api/admin/settings">
 <h4 id="put-api-admin-settings"><span class="method method-put">PUT</span><a href="#put-api-admin-settings" class="route">/api/admin/settings</a></h4>
-<ul><li><strong>权限</strong>：管理员；<strong>Body</strong>：上述字段，但品牌 URL 不接受此接口修改。</li><li>自助截止 0–10080 分钟，爽约限制 0–365 天，提醒提前量 1–168 小时。</li><li><code>revenue_mode</code> 只能取 <code>auto</code> / <code>immediate</code> / <code>amortized</code>，其他值返回 <code>400</code>；修改后立即对新的购卡与升卡生效。</li><li><code>demo_login_enabled</code>、<code>captcha_enabled</code>、<code>mfa_enabled</code> 接受布尔值；<code>demo_login_locked</code> 只读，不可通过接口修改。</li><li><strong>响应</strong>：完整 AppSettings；未传字段保持原值。</li></ul>
+<ul><li><strong>权限</strong>：管理员；<strong>Body</strong>：上述字段，但品牌 URL 不接受此接口修改。</li><li>自助截止 0–10080 分钟，爽约限制 0–365 天，提醒提前量 1–168 小时。</li><li><code>revenue_mode</code> 只能取 <code>auto</code> / <code>immediate</code> / <code>amortized</code>，其他值返回 <code>400</code>；修改后立即对新的购卡与升卡生效。</li><li><code>demo_login_enabled</code>、<code>captcha_enabled</code>、<code>mfa_enabled</code> 接受布尔值；<code>demo_login_locked</code> 只读，不可通过接口修改。</li><li><code>receipt_template</code> 只接受 <code>classic</code> / <code>modern</code> / <code>minimal</code>，其他值返回 <code>400</code>「不支持的小票模板」。</li><li><code>receipt_options</code> 必须是对象，否则返回 <code>400</code>「小票排版选项格式不正确」；可识别 <code>header_title</code>（抬头主标题）、<code>header_subtitle</code>（抬头副标题）、<code>footer_note</code>（底部留言）三个文本项，以及 <code>show_logo</code>、<code>show_receipt_no</code>、<code>show_member</code>、<code>show_tax</code>、<code>show_signature</code>、<code>show_footer</code> 六个开关；缺省的键按默认值补齐后存储。</li><li><strong>响应</strong>：完整 AppSettings；未传字段保持原值。</li></ul>
 </section>
 <h3 id="10-3-上传-logo-favicon">10.3 上传 Logo / favicon<a class="anchor" href="#10-3-上传-logo-favicon" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/settings/branding/{kind}">
@@ -1204,7 +1204,7 @@ const dashboard = await api(&quot;/api/admin/dashboard&quot;, {
 <h4 id="delete-api-admin-recycle-resource-entity-id-permanent"><span class="method method-delete">DELETE</span><a href="#delete-api-admin-recycle-resource-entity-id-permanent" class="route">/api/admin/recycle/{resource}/{entity_id}/permanent</a></h4>
 <ul><li><strong>权限</strong>：管理员登录会话；<strong>Body</strong>：无；<strong>响应</strong>：<code>{ ok, message }</code>。</li><li>只有服务器确认删除时间已满 180 天才执行，提前返回 <code>400</code> 和可删除时间。外键关联未清理时返回 <code>409</code>。</li><li>合同/评估附件会同时删除磁盘文件；其他业务记录删除后不可恢复，操作写入审计日志。</li></ul>
 </section>
-<h2 id="17-品牌-pdf-导出与账单-3">17. 品牌 PDF 导出与账单（3）<a class="anchor" href="#17-品牌-pdf-导出与账单-3" aria-label="链接到此节">#</a></h2>
+<h2 id="17-品牌-pdf-导出与账单-4">17. 品牌 PDF 导出与账单（4）<a class="anchor" href="#17-品牌-pdf-导出与账单-4" aria-label="链接到此节">#</a></h2>
 <p>以下接口均返回 <code>application/pdf</code> 文件流和 <code>Cache-Control: no-store</code>；可使用员工 Bearer Token，API Key 还需具备 <code>read</code> 范围。各接口的读取能力见下。PDF 使用场馆名称、地址、电话和已上传 Logo；未上传时使用系统默认品牌标识。表格采用 A4 横向、重复表头、交替行底色、筛选条件和页码，适合直接发送或打印。</p>
 <h3 id="17-1-导出某日教室安排">17.1 导出某日教室安排<a class="anchor" href="#17-1-导出某日教室安排" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/rooms/overview.pdf">
@@ -1219,7 +1219,12 @@ const dashboard = await api(&quot;/api/admin/dashboard&quot;, {
 <h3 id="17-3-导出账单小票-pdf">17.3 导出账单小票 PDF<a class="anchor" href="#17-3-导出账单小票-pdf" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/transactions/{transaction_id}/receipt.pdf">
 <h4 id="get-api-admin-transactions-transaction-id-receipt-pdf"><span class="method method-get">GET</span><a href="#get-api-admin-transactions-transaction-id-receipt-pdf" class="route">/api/admin/transactions/{transaction_id}/receipt.pdf</a></h4>
-<ul><li><strong>权限</strong>：财务查看（<code>finance.view</code>）。</li><li><strong>响应</strong>：单页 <strong>75 × 145 mm</strong> 小票；待核销或已取消记录返回 <code>400</code>。</li><li>包含 Octave/自定义品牌 Logo、健康管理 Wellness、日期时间、项目、金额、入账类型、客户、结账方式、备注、入账人、6% 增值税与去税金额、签字栏及场馆地址电话。</li><li>去税金额按“含税金额 ÷ 1.06”计算，增值税为含税金额减去去税金额；退款或冲销记录以负数展示。</li></ul>
+<ul><li><strong>权限</strong>：财务查看（<code>finance.view</code>）。</li><li><strong>响应</strong>：单页 <strong>75 mm 宽</strong>的热敏小票，页高按内容自动计算（不再固定留大片空白）；待核销或已取消记录返回 <code>400</code>。</li><li>版式由系统设置里的 <code>receipt_template</code> 决定，三套可选：<code>classic</code>（经典明细）、<code>modern</code>（现代分层）、<code>minimal</code>（极简账目）；抬头、副标题、底部留言与各信息块是否显示由 <code>receipt_options</code> 控制。</li><li>包含品牌 Logo、场馆名称、日期时间、项目、金额、入账类型、客户、结账方式、备注、入账人、6% 增值税与去税金额、签字栏及场馆地址电话。</li><li>去税金额按“含税金额 ÷ 1.06”计算，增值税为含税金额减去去税金额；退款或冲销记录以负数展示。</li><li>中文字体以嵌入方式写入 PDF（<code>/FontFile2</code>），热敏打印机不会出现缺字或方框。</li></ul>
+</section>
+<h3 id="17-4-小票排版预览">17.4 小票排版预览<a class="anchor" href="#17-4-小票排版预览" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/admin/settings/receipt-preview.pdf">
+<h4 id="get-api-admin-settings-receipt-preview-pdf"><span class="method method-get">GET</span><a href="#get-api-admin-settings-receipt-preview-pdf" class="route">/api/admin/settings/receipt-preview.pdf</a></h4>
+<ul><li><strong>权限</strong>：设置查看（<code>settings.view</code>）。</li><li><strong>Query</strong>：<code>template</code>（<code>classic</code> / <code>modern</code> / <code>minimal</code>，留空则用当前设置）、<code>options</code>（排版选项的 JSON 字符串，留空则用当前设置）。</li><li><strong>响应</strong>：单页 PDF，内容为一张样例小票（示例会员、团课十次卡、金额与结账方式均为假数据），用于后台「系统设置 → 小票模板」预览当前排版。</li><li>该接口不读写任何业务数据，也不会影响正式小票。</li></ul>
 </section>
 <h2 id="18-会员群发通知-4">18. 会员群发通知（4）<a class="anchor" href="#18-会员群发通知-4" aria-label="链接到此节">#</a></h2>
 <p>面向全体会员或指定会员的短信群发通知，可指定发送日期，到点由后台计划任务自动发送；也可立即发送或取消。</p>
@@ -1243,7 +1248,7 @@ const dashboard = await api(&quot;/api/admin/dashboard&quot;, {
 <h4 id="post-api-admin-notices-notice-id-cancel"><span class="method method-post">POST</span><a href="#post-api-admin-notices-notice-id-cancel" class="route">/api/admin/notices/{notice_id}/cancel</a></h4>
 <ul><li><strong>权限</strong>：需 <code>members.write</code>；<strong>Body</strong>：无。</li><li><strong>响应</strong>：<code>{ ok: true, notice }</code>，<code>status=cancelled</code>，不再发送。</li></ul>
 </section>
-      <footer class="docs-footer"><span>音昱 Wellness · API v1.0.0 · 158 个业务接口</span><span><a href="/help.html">系统操作指南</a> · <a href="/openapi.json">OpenAPI 3</a> · 文档源：<a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md">docs/API.md</a></span></footer>
+      <footer class="docs-footer"><span>音昱 Wellness · API v1.0.0 · 159 个业务接口</span><span><a href="/help.html">系统操作指南</a> · <a href="/openapi.json">OpenAPI 3</a> · 文档源：<a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md">docs/API.md</a></span></footer>
     </main>
   </div>
   <script>

@@ -33,6 +33,9 @@ def _product_benefits(product: CardProduct) -> list[dict]:
             quantity = int(item.get("remaining", item.get("quantity", 0)))
         except (TypeError, ValueError):
             continue
+        # 不限次权益的次数只是展示用的占位值，消费时不扣减。
+        if item.get("unlimited"):
+            quantity = int(item.get("quantity", 0) or 0)
         benefits.append({**item, "remaining": quantity})
     return benefits
 

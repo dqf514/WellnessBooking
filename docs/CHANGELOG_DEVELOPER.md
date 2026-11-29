@@ -1,6 +1,6 @@
 # 音昱 Wellness OS 更新日志（开发者版）
 
-**更新周期：** 2026-11-09 至 2026-11-28
+**更新周期：** 2026-11-09 至 2026-11-29
 **交付范围：** 会员端、员工及管理后台、后端服务、开放 API、短信与数据运维、帮助文档
 **提交规模：** 14 次 Git 提交
 **最终版本：** `2d110f8`
@@ -1429,3 +1429,71 @@
   - `.amount-cell` / `.negative-amount` 增加 `white-space: nowrap`，避免金额被挤成两行。
 - 窄屏（≤960px）：卡片间距 13px → 9px，`td` 内边距 11px 12px → 9px 12px，首格 13px 14px → 11px 14px；次要信息回到独立一行（`display: block; margin: 3px 0 0`，去掉「·」分隔符），会员姓名与编号也回到上下两行（规则放在文件末尾的 `@media (max-width: 960px)` 块里，确保覆盖后置的 `.members-table` 规则）。
 - 实测（1600×950，浏览器实测行高）：会员名单 75 → 41 像素（50 行共 3731 → 2025 像素）、预约课表 81 → 63 像素、财务流水 100 → 63 像素（48 行共 4781 → 3006 像素）、卡课产品 71 → 45 像素（40 行共 2835 → 1800 像素）；会员档案抽屉内的记录表 9 行每行 35 像素。同一屏可见的会员行数由约 9 行增加到约 16 行。
+
+## 三十九、小票版式重构与《1129-2》补充需求（2026-11-29）
+
+两条线并行落地：账单小票由「一行行文字堆叠」重做成三套可切换、可自定义的专业模板；《1129-2》的 8 条补充修改逐条修完。
+
+### 1. 小票模板：新增 `backend/app/receipt_service.py`
+
+- `RECEIPT_TEMPLATES`：`classic`（经典明细）/ `modern`（现代分层）/ `minimal`（极简账目），每项带 `id` / `name` / `description`，供后台渲染与下拉使用；`TEMPLATE_IDS` 与 `DEFAULT_TEMPLATE = "classic"`。
+- `DEFAULT_OPTIONS`：`header_title` / `header_subtitle` / `footer_note` 三个文本项 + `show_logo` / `show_receipt_no` / `show_member` / `show_tax` / `show_signature` / `show_footer` 六个开关。
+- `normalize_options(raw)`：合并默认值、按 `BOOL_OPTIONS` 强制布尔、按 `TEXT_OPTIONS` 只保留字符串键；`normalize_template(value)` 对未知 id 一律回落 `classic`（不抛错，旧数据安全）。
+- `receipt_settings(row)`：从 `AppSettings` 行读出 `{ template, options }`，兼容 `receipt_template` / `receipt_options` 为空的旧库。
+
+### 2. 数据库字段（`models.py` + `database.py` 双改）
+
+- `AppSettings` 新增 `receipt_template: Mapped[str] = mapped_column(String(24), default="classic")` 与 `receipt_options: Mapped[str] = mapped_column(Text, default="")`。
+- `ensure_schema()` 的 `app_settings` additions 同步补 `"receipt_template": "VARCHAR(24) DEFAULT 'classic'"` 与 `"receipt_options": "TEXT DEFAULT ''"`，已有库启动即自动加列。
+
+### 3. `backend/app/pdf_service.py` 的小票重写
+
+- 固定宽度 75 mm，页高改为**自适应**：先 `_measure_height(story, width)` 量出内容高度，再 `page_height = max(55mm, content + 上下边距 + 3mm)`，用 `BaseDocTemplate` + `PageTemplate` + 零内边距 `Frame`（`leftPadding/rightPadding/topPadding/bottomPadding` 全为 0）排版 —— 顶部那片空白由此消失。
+- 新增自定义 `Flowable`：`LabeledAmount(label, value)`，左侧标签、中间虚线引导、右侧金额右对齐，替代原来手写的字符串拼接行。
+- 新增 `_receipt_section()` / `_receipt_kv()` / `_receipt_tax()` 三个表格构造器：分区小标题（浅绿底 + 金色下边线）、两列一行的键值表（`colWidths=[16mm,17.5mm,16mm,17.5mm]`）、两列的税额表（`colWidths=[45mm,22mm]`，金额右对齐）。
+- 三个版式构造器 `_receipt_classic()` / `_receipt_modern()` / `_receipt_minimal()` 共享 `_receipt_context()`（抬头、项目、金额、税额、单号、时间、客户、结账方式、备注、经办人、场馆信息）与 `_receipt_footer()` / `_receipt_signature()`；`modern` 的合计行用深绿底反白字做高亮。
+- `sample_receipt_transaction()`：构造一条**不落库**的样例流水（示例会员 / 团课十次卡 / ¥1280 / 微信 / 前台小王），专供预览接口使用。
+
+### 4. 中文字体改为嵌入（新增 `backend/app/pdf_fonts.py`）
+
+- 根因：reportlab 自带的 `UnicodeCIDFont("STSong-Light")` 是非嵌入 CID 字体，生成的 PDF 里没有 `/FontFile*`，没有 Adobe-GB1 替代字体的热敏打印机会漏字。
+- `pdf_fonts.register_cjk_font()` 按优先级找可嵌入的中文 TTF 并 `TTFont(path, subfontIndex=N)` 注册：环境变量 `WELLNESS_PDF_FONT` → `backend/assets/fonts` 下的字体 → 系统字体清单（微软雅黑 / 黑体 / 宋体 / PingFang / Noto CJK / 文泉驿等）；全部失败才退回 `STSong-Light`。
+- `member_guide_service.py` 同步改用该字体，会员操作指南 PDF 一并受益。
+
+### 5. 后台接口
+
+- `PUT /api/admin/settings`：新增 `receipt_template`（不在 `TEMPLATE_IDS` 内返回 `400`「不支持的小票模板」）与 `receipt_options`（非对象返回 `400`「小票排版选项格式不正确」，存储前经 `normalize_options` 整理成完整 JSON）。
+- `GET /api/admin/settings`：返回 `receipt_template`、`receipt_options`（已解析成对象）与 `receipt_templates`（可选版式清单）。
+- 新增 `GET /api/admin/settings/receipt-preview.pdf`（`require_settings_view`）：Query `template` / `options`，用 `SimpleNamespace` 造一份**脱离数据库的设置副本**渲染样例小票，绝不改动 `AppSettings` 那张 ORM 行；`Content-Disposition: inline`，`Cache-Control: no-store`。
+- 接口总数 158 → 159；`docs/API.md` 第 10.1 / 10.2 / 17.3 节补充新字段与新接口，第 17 章计数由 3 改为 4；`public/api-docs.html` 由 `docs/build_api_docs.py` 重新生成（159 个接口）。
+
+### 6. 《1129-2》补充需求逐条落地
+
+- **数字 / 金额输入框默认留空**：新增 `src/components/NumberInput.tsx`——显示值把 `""` 与 `0` 都渲染成空串，`touched` 标志区分「用户自己输入的 0」与「默认值 0」，聚焦即 `select()` 全选；占位的 0 也不写（`placeholder` 不再默认给 "0"）。全站父组件改为受控字符串状态，保存时再 `Number()`。
+- **会员档案购卡 / 停卡后刷新**：`MemberProfileDrawer` 在购卡、停卡、转卡、共享、销卡成功后统一触发档案重载，卡区当场更新。
+- **请假 / 停卡状态**：`card_state.py` 的 `CARD_DISPLAY_LABELS[FROZEN]` 由「已冻结」改为「请假/停卡中」；新增 `is_frozen_now(card, on_date)` 判断「此刻是否处于停卡区间」（`frozen_until < 今天` 不算、`frozen_from > 今天` 不算），`card_display_status()` 在有效卡判断之前先查停卡区间，因此**停卡中的卡仍算有效卡**（不会从「有效卡」筛选里消失），只是状态标签标成黄色。前端 `src/lib/cardCopy.ts` 的 `CARD_STATUS_COPY` 同步改写，`frozen` 色调保持 `amber`（与「未激活」同色）。
+- **年卡剩余次数放大改绿**：`src/styles.css` 新增 `.profile-cards article small.profile-card-benefits { color: var(--pine-700); font-size: 13px; font-weight: 600; }` 与 `.profile-card-freeze { color: #79512d; font-size: 13px; font-weight: 600; }`，把 11 像素的灰字提到 13 像素加粗并改成深绿 / 琥珀。
+- **年度身心套餐团课改为不限次**：
+  - `backend/app/utils.py::valid_benefits()` 识别 `unlimited` 开关并写入权益条目；
+  - `backend/app/card_service.py::_product_benefits()` 对不限次项不再把 `remaining` 递减为 0；
+  - `backend/app/booking_service.py` 新增常量 `UNLIMITED_QUANTITY = 10 ** 9`：`_card_quantity_for()` 遇到不限次直接返回占位值让可用性判断通过；`_consume()` 只占位不扣次数；`_restore()` 撤销签到时也不还次数；
+  - 新增 `backend/app/data_fixes.py::apply_data_fixes()`：把 `category in ("package", "annual")` 的产品里那条 `quantity == 365` 的团课权益改为 `quantity = 999, unlimited = True`，**产品与已开出的会员卡一起改**；在 `main.py` 的 lifespan 里于 `run_seed()` 之后调用，异常只回滚不阻断启动（改完即幂等，不会重复执行）。
+  - `backend/app/seed.py` 的演示产品同步改为不限次。
+- **多权益年卡的「手动调整剩余次数」**：`MemberProfileDrawer` 的 `cardAction === "adjust"` 分支在卡含分项权益时**按 `benefit.course_type` 逐项渲染输入框**（不限次项只显示「有效期内不限次，不需要调整」），保存时提交逐项 `remaining`；后端 `PATCH /api/admin/cards/{id}` 按权益类别写回 `benefits_json`。原先只写 `remaining_sessions` 这个「死字段」，而 `product_categories(card.product)` 对 `package` 类目不匹配任何课种，所以改动无效。
+- **小票顶部空白与中文字体**：见上文第 3、4 节。
+- **会员端「引导者」教练详情**：`src/pages/PublicHome.tsx` 新增 `guideTeacher` 状态，`.teacher-card` 改为 `role="button" tabIndex={0}` 并绑定 `onClick` / `onKeyDown`（Enter、空格），点开渲染 `<Modal>` 展示照片、擅长方向、简介与英文名；卡片内新增「查看教练介绍 →」提示行，**必须排在简介 `<p>` 之前**（移动端 `.teacher-card > p:last-child { display: none; }` 依赖简介是最后一个 `<p>`）。样式见 `.teacher-card` / `.teacher-more` / `.guide-detail` 三组新规则。
+
+### 7. 前端新增页面
+
+- `src/pages/admin/settings/ReceiptSettings.tsx`：三套版式以 `.receipt-template` 卡片单选、自定义抬头与留言、六个显示开关（`TOGGLES` 数组）、「预览当前排版」按钮（`viewFile("/api/admin/settings/receipt-preview.pdf?…")` 新窗口打开）；`useCan("settings.write")` 控制编辑与保存按钮的可用性。
+- `src/pages/admin/SettingsPage.tsx`：标签页数组在「场馆与预约」之后插入 `{ key: "receipt", label: "小票模板" }`，渲染链加 `{tab === "receipt" && <ReceiptSettings/>}`。
+- `src/styles.css`：新增 `.receipt-templates`（三列网格，窄屏单列）、`.receipt-template`（选中态描边 + 外发光）、`.teacher-*` 与 `.guide-detail` 系列规则。
+
+### 8. 验证
+
+- `npm run build`（`tsc -b` + vite build）通过，无未使用变量。
+- 小票：三套模板各自渲染为**单页** PDF（classic 350 pt / modern 302 pt / minimal 282 pt），PDF 内含 `/FontFile2`（中文字体已嵌入）；用 pymupdf 栅格化后逐张目视核对排版。
+- 接口：`GET /api/admin/settings/receipt-preview.pdf` 返回 `200` 与 `application/pdf`；`PUT /api/admin/settings` 传非法模板返回 `400`「不支持的小票模板」，传非对象 `receipt_options` 返回 `400`「小票排版选项格式不正确」；保存后 `GET` 回读一致。
+- 数据修正：产品 11（年度身心套餐）与 33（音昱听堂年卡会籍套餐）已转换，30 次 / 90 次的限时次卡未受影响。
+- 分项调整：`PATCH /api/admin/cards/{id}` 传逐项 `remaining` 后，`benefits_json` 中对应类别的 `remaining` 正确写回。
+- 引导者页面：83 个 `.teacher-more` 元素正常渲染，点击卡片成功弹出教练详情弹窗。

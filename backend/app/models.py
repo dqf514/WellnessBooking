@@ -373,6 +373,9 @@ class AppSettings(Base):
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     # 执行过「一键清除」后置位：不再自动写入演示数据，重启后台也不会冒出示例会员。
     demo_data_disabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    # 账单小票：模板（classic / modern / minimal）与自定义排版选项（JSON 文本）。
+    receipt_template: Mapped[str] = mapped_column(String(24), default="classic")
+    receipt_options: Mapped[str] = mapped_column(Text, default="")
 
 
 class SmsSettings(Base):

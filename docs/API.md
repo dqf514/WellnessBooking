@@ -1293,7 +1293,8 @@ ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提�
 #### GET /api/admin/settings
 
 - **权限**：管理员；**响应**：AppSettings。
-- 字段：`venue_name`、`venue_name_en`、`address`、`address_en`、`phone`、`logo_url`、`favicon_url`、`booking_cutoff_minutes`、`no_show_block_days`、`reminder_hours`、`revenue_mode`、`demo_login_enabled`、`demo_login_locked`、`captcha_enabled`、`mfa_enabled`。
+- 字段：`venue_name`、`venue_name_en`、`address`、`address_en`、`phone`、`logo_url`、`favicon_url`、`booking_cutoff_minutes`、`no_show_block_days`、`reminder_hours`、`revenue_mode`、`demo_login_enabled`、`demo_login_locked`、`captcha_enabled`、`mfa_enabled`、`receipt_template`、`receipt_options`、`receipt_templates`。
+- `receipt_template` 是账单小票的版式：`classic`（经典明细）/ `modern`（现代分层）/ `minimal`（极简账目）；`receipt_options` 是该版式的排版开关对象；`receipt_templates` 返回可选版式的清单（`id`、`name`、`description`），供后台下拉与预览使用。
 - `revenue_mode` 是购卡营收口径：`auto`（按卡种自动）/ `immediate`（购卡即全额确认营收）/ `amortized`（按有效期每日均摊确认营收）；私教与评估卡始终在实际消课后确认营收。
 - `demo_login_enabled` 控制登录页是否预填演示账号；`captcha_enabled` 控制账号密码登录是否需要图片验证码；`mfa_enabled` 控制口令通过后是否还要短信二次验证。
 - `demo_login_locked` 为真表示环境变量 `LOGIN_DEMO_CREDENTIALS` 已强制关闭演示账号，此时后台勾选不会生效。
@@ -1306,6 +1307,8 @@ ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提�
 - 自助截止 0–10080 分钟，爽约限制 0–365 天，提醒提前量 1–168 小时。
 - `revenue_mode` 只能取 `auto` / `immediate` / `amortized`，其他值返回 `400`；修改后立即对新的购卡与升卡生效。
 - `demo_login_enabled`、`captcha_enabled`、`mfa_enabled` 接受布尔值；`demo_login_locked` 只读，不可通过接口修改。
+- `receipt_template` 只接受 `classic` / `modern` / `minimal`，其他值返回 `400`「不支持的小票模板」。
+- `receipt_options` 必须是对象，否则返回 `400`「小票排版选项格式不正确」；可识别 `header_title`（抬头主标题）、`header_subtitle`（抬头副标题）、`footer_note`（底部留言）三个文本项，以及 `show_logo`、`show_receipt_no`、`show_member`、`show_tax`、`show_signature`、`show_footer` 六个开关；缺省的键按默认值补齐后存储。
 - **响应**：完整 AppSettings；未传字段保持原值。
 
 ### 10.3 上传 Logo / favicon
@@ -1810,7 +1813,7 @@ const dashboard = await api("/api/admin/dashboard", {
 - 合同/评估附件会同时删除磁盘文件；其他业务记录删除后不可恢复，操作写入审计日志。
 
 
-## 17. 品牌 PDF 导出与账单（3）
+## 17. 品牌 PDF 导出与账单（4）
 
 以下接口均返回 `application/pdf` 文件流和 `Cache-Control: no-store`；可使用员工 Bearer Token，API Key 还需具备 `read` 范围。各接口的读取能力见下。PDF 使用场馆名称、地址、电话和已上传 Logo；未上传时使用系统默认品牌标识。表格采用 A4 横向、重复表头、交替行底色、筛选条件和页码，适合直接发送或打印。
 
@@ -1835,9 +1838,20 @@ const dashboard = await api("/api/admin/dashboard", {
 #### GET /api/admin/transactions/{transaction_id}/receipt.pdf
 
 - **权限**：财务查看（`finance.view`）。
-- **响应**：单页 **75 × 145 mm** 小票；待核销或已取消记录返回 `400`。
-- 包含 Octave/自定义品牌 Logo、健康管理 Wellness、日期时间、项目、金额、入账类型、客户、结账方式、备注、入账人、6% 增值税与去税金额、签字栏及场馆地址电话。
+- **响应**：单页 **75 mm 宽**的热敏小票，页高按内容自动计算（不再固定留大片空白）；待核销或已取消记录返回 `400`。
+- 版式由系统设置里的 `receipt_template` 决定，三套可选：`classic`（经典明细）、`modern`（现代分层）、`minimal`（极简账目）；抬头、副标题、底部留言与各信息块是否显示由 `receipt_options` 控制。
+- 包含品牌 Logo、场馆名称、日期时间、项目、金额、入账类型、客户、结账方式、备注、入账人、6% 增值税与去税金额、签字栏及场馆地址电话。
 - 去税金额按“含税金额 ÷ 1.06”计算，增值税为含税金额减去去税金额；退款或冲销记录以负数展示。
+- 中文字体以嵌入方式写入 PDF（`/FontFile2`），热敏打印机不会出现缺字或方框。
+
+### 17.4 小票排版预览
+
+#### GET /api/admin/settings/receipt-preview.pdf
+
+- **权限**：设置查看（`settings.view`）。
+- **Query**：`template`（`classic` / `modern` / `minimal`，留空则用当前设置）、`options`（排版选项的 JSON 字符串，留空则用当前设置）。
+- **响应**：单页 PDF，内容为一张样例小票（示例会员、团课十次卡、金额与结账方式均为假数据），用于后台「系统设置 → 小票模板」预览当前排版。
+- 该接口不读写任何业务数据，也不会影响正式小票。
 
 ## 18. 会员群发通知（4）
 

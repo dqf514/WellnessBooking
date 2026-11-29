@@ -1,14 +1,54 @@
 // 系统版本与更新日志：后台“系统设置 → 更新日志”展示，按日期为分界列出主要内容。
 export const APP_VERSION = "1.1.0";
-export const APP_RELEASE_DATE = "2026-11-28";
+export const APP_RELEASE_DATE = "2026-11-29";
 export const API_VERSION = "v1.0.0";
-export const API_ENDPOINT_COUNT = 158;
+export const API_ENDPOINT_COUNT = 159;
 
 export interface ChangelogText { zh: string; en: string }
 export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] }
 export interface ChangelogRelease { date: string; version: string; title: ChangelogText; summary: ChangelogText; groups: ChangelogGroup[] }
 
 export const changelogReleases: ChangelogRelease[] = [
+  {
+    date: "2026-11-29",
+    version: APP_VERSION,
+    title: { zh: "小票三套版式可自定义，1129 补充需求逐条修完", en: "Three receipt layouts you can customise, and the 1129 follow-up requests fixed" },
+    summary: { zh: "这一批两条线并行。一是《1129-2》的 8 条补充修改逐条落地：数字与金额输入框不再默认显示一个 0（空着就是空着，聚焦即全选，直接输入即可覆盖）；从私教签到或预约名单进会员档案后，购卡、停卡会立刻刷新会员卡区；请假 / 停卡的状态改写为「请假/停卡中」并放大显示，用与「未激活」同款的黄色；年度身心套餐的团课权益由 365 次改为一年内不限次，已有卡与在售产品一并转换；年卡分项权益的剩余次数字号放大并改成绿色；多权益年卡的「手动调整剩余次数」改为按类别分别调整；小票顶部空白去掉、中文字体改为嵌入方式随 PDF 一起带走；会员端「引导者」的教练卡片可点开查看详情。二是小票版式重新设计：做了经典明细、现代分层、极简账目三套专业模板，后台「系统设置 → 小票模板」可随时切换，也能自定义抬头、底部留言并按需开关各个信息块，改完点「预览当前排版」立刻出样例小票，不影响正式数据。", en: "Two tracks in one batch. First, the eight follow-up items of MODIFY1129-2: number and amount fields no longer come pre-filled with a zero (they stay blank and select on focus, so typing overwrites), buying a card or freezing one from inside a member profile refreshes the card list immediately, the frozen status now reads “On leave” in an enlarged amber badge, the annual wellness package’s group-class entitlement became unlimited within the year (both the products on sale and the cards already issued were converted), the remaining sessions of an annual card are now larger and green, “adjust remaining sessions” on a multi-benefit card is now adjusted per benefit type, the blank strip at the top of the receipt is gone and the Chinese font is embedded in the PDF, and the coach cards on the member site’s guide page now open a detail dialog. Second, the receipt was redesigned: three ready-made layouts — Classic, Modern and Minimal — selectable under “Settings → Receipt template”, with a custom header, footer note and per-block switches, plus a live sample preview that never touches real records." },
+    groups: [
+      { title: { zh: "数字与金额输入框默认留空", en: "Number fields start blank" }, points: [
+        { zh: "售价、实收价格、有效期、总次数、排序编号、均摊天数等数字框不再预先显示一个 0", en: "Price, amount, validity, session count and similar fields no longer come pre-filled with a zero" },
+        { zh: "点进输入框自动全选，直接键入即可覆盖旧值，不用先手动删掉那个 0", en: "Focusing on the field selects its contents, so typing overwrites it straight away" },
+        { zh: "自己输入的 0 会被如实保留（例如售价 0 表示免费体验）", en: "A zero you type yourself is kept — a price of 0 still means a free session" },
+        { zh: "全站统一：卡课产品、排课、购卡升卡、财务入账与系统设置都用同一种输入框", en: "Applied across products, scheduling, purchases, the finance ledger and settings" },
+      ] },
+      { title: { zh: "会员档案与会员卡显示", en: "Member profile and card display" }, points: [
+        { zh: "从私教签到或预约名单进档案后购卡、停卡，会员卡区域立刻刷新，不必关掉抽屉重进", en: "Buying or freezing a card inside the profile now refreshes the card list on the spot" },
+        { zh: "卡状态由「已冻结」改写为「请假/停卡中」，用与「未激活」同款的黄色标签", en: "The frozen status now reads “On leave” in the same amber as “Not activated”" },
+        { zh: "请假 / 停卡的标签与区间字号放大，停到哪天单独标出，不用再翻备注", en: "The leave badge and its date range are larger, and the range is shown on its own" },
+        { zh: "年度身心套餐的团课权益改为一年内不限次；编辑器里每项权益都可勾「不限次」", en: "The annual package’s group classes are now unlimited for the year, and each benefit can be marked unlimited" },
+        { zh: "已售出的卡与在售产品一并转换，限时次卡不受影响", en: "Cards already issued and the products on sale are converted alike; limited-count cards are untouched" },
+        { zh: "年卡分项权益的剩余次数放大并改成绿色，一行看清还剩多少", en: "Remaining sessions per benefit are larger and green, so the balance reads at a glance" },
+        { zh: "多权益年卡的「手动调整剩余次数」改为按类别分别调整，保存后逐项生效", en: "Adjusting remaining sessions on a multi-benefit card is now per benefit type, and each takes effect" },
+      ] },
+      { title: { zh: "小票三套版式", en: "Three receipt layouts" }, points: [
+        { zh: "经典明细：居中抬头 + 明细表格 + 税额拆分，稳重通用", en: "Classic: centred header, itemised table and tax breakdown" },
+        { zh: "现代分层：色块抬头 + 分区小标题 + 金额高亮，层次感最强", en: "Modern: colour-blocked header, section headings and a highlighted total" },
+        { zh: "极简账目：无图无装饰的紧凑账目单，点线引导便于核对", en: "Minimal: an undecorated compact slip with dotted leaders" },
+        { zh: "小票顶部空白去掉，页高按内容自适应；中文字体嵌入 PDF，热敏打印机不再缺字", en: "The blank top strip is gone, the page height follows the content, and the Chinese font is embedded in the PDF" },
+      ] },
+      { title: { zh: "后台自定义小票排版", en: "Customise the receipt in the back office" }, points: [
+        { zh: "新增「系统设置 → 小票模板」页，三套版式以卡片形式并排展示", en: "A new “Settings → Receipt template” page shows the three layouts side by side" },
+        { zh: "可自定义抬头主标题、抬头副标题与底部留言，留空则沿用场馆资料", en: "Custom header, sub-header and footer note; leave them blank to fall back to the venue details" },
+        { zh: "Logo、小票编号与时间、客户姓名、税额明细、签字栏、门店地址六个信息块可按需开关", en: "Six blocks — logo, receipt number, member name, tax breakdown, signature line and venue contact — can be switched on and off" },
+        { zh: "「预览当前排版」立刻弹出一张样例小票，用的是假数据，不影响正式流水", en: "“Preview the layout” opens a sample receipt built from dummy data" },
+      ] },
+      { title: { zh: "会员端引导者", en: "The member site’s guide page" }, points: [
+        { zh: "教练卡片整张可点，头像、姓名与擅长方向都进得去", en: "The whole coach card is clickable — photo, name and speciality" },
+        { zh: "点开弹出教练详情：照片、擅长方向、个人介绍与英文名", en: "A dialog opens with the photo, speciality, biography and English name" },
+        { zh: "卡片上新增「查看教练介绍 →」提示，键盘也能 Tab 聚焦、回车打开", en: "A “View profile →” hint appears, and the card is reachable by keyboard" },
+      ] },
+    ],
+  },
   {
     date: "2026-11-28",
     version: APP_VERSION,

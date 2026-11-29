@@ -12,6 +12,9 @@ from .utils import add_days, json_loads, session_datetime, today
 
 ACTIVE_BOOKING_STATUSES = {"booked", "checked_in", "completed", "no_show"}
 
+# 不限次权益的“剩余次数”占位值：只用于让可用性判断通过，不做真实扣减。
+UNLIMITED_QUANTITY = 10 ** 9
+
 # 健康评估也是一种课程：名称里带「健康评估 / 体测 / Assessment」的产品或课程都按评估类别处理，
 # 这样前台把评估类产品归到团课或私教类别时，评估课照样可以消课。
 ASSESSMENT_KEYWORDS = ("健康评估", "体测", "assessment", "wellness assessment")
@@ -71,6 +74,9 @@ def _card_quantity_for(card: MemberCard, categories: list[str]) -> int | None:
     if benefit_type:
         for benefit in benefits:
             if benefit.get("course_type") == benefit_type:
+                if benefit.get("unlimited"):
+                    # 不限次权益：有效期内一直可用。
+                    return UNLIMITED_QUANTITY
                 return int(benefit.get("remaining", benefit.get("quantity", 0)))
     if product_categories(card.product) & set(categories):
         return card.remaining_sessions
@@ -169,6 +175,10 @@ def _consume(db: Session, card: MemberCard, categories: list[str], benefit_type:
     if benefit_type:
         for benefit in benefits:
             if benefit.get("course_type") == benefit_type:
+                if benefit.get("unlimited"):
+                    # 不限次权益：只占位不扣次数。
+                    changed = True
+                    break
                 remaining = int(benefit.get("remaining", benefit.get("quantity", 0)))
                 if remaining <= 0:
                     raise HTTPException(400, "会员卡对应权益次数不足")
@@ -199,6 +209,10 @@ def _restore(db: Session, card: MemberCard, categories: list[str], benefit_type:
         target = benefit_type or _benefit_type_for(card, categories)
         for benefit in benefits:
             if target and benefit.get("course_type") == target:
+                if benefit.get("unlimited"):
+                    # 不限次权益本来就没扣次数，撤销签到时也不用还。
+                    changed = True
+                    break
                 quantity = int(benefit.get("quantity", 0))
                 benefit["remaining"] = min(quantity, int(benefit.get("remaining", 0)) + 1)
                 changed = True

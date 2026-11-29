@@ -75,7 +75,7 @@ def run_seed() -> None:
                 ("20 节 1:1 私教", "20 Personal Training Sessions", "private", 20000, 365, 20, [], False),
                 ("健康评估单次", "Single Assessment", "assessment", 1180, 90, 1, [], True),
                 ("工作坊 12 次卡", "12 Workshop Pass", "workshop", 6800, 365, 12, [], False),
-                ("年度身心套餐", "Annual Wellness Package", "package", 38000, 365, None, [{"course_type": "assessment", "quantity": 4}, {"course_type": "group", "quantity": 365}, {"course_type": "private", "quantity": 20}, {"course_type": "workshop", "quantity": 3}], False),
+                ("年度身心套餐", "Annual Wellness Package", "package", 38000, 365, None, [{"course_type": "assessment", "quantity": 4}, {"course_type": "group", "quantity": 999, "unlimited": True}, {"course_type": "private", "quantity": 20}, {"course_type": "workshop", "quantity": 3}], False),
             ]
             for name, name_en, category, price, days, total, benefits, online in products:
                 db.add(CardProduct(name=name, name_en=name_en, category=category, price=price, original_price=price, validity_days=days, total_sessions=total, benefits_json=json.dumps(benefits), online_sale=online, description="有效期内按卡种权益预约，购卡价格和次数可由前台按实际成交调整。"))

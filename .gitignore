@@ -25,8 +25,13 @@ backend/uploads/
 /20261110/
 /MODIFY*.docx
 /MODIFY*.pdf
+/1129-2.docx
+/1129-2.pdf
 /logos/
 /docs/CHANGELOG_CLIENT.pdf
+
+# 交付用的补丁压缩包，不入库
+/wellnessbooking-fixes-*.zip
 
 # 勤鸟导出的历史数据含会员姓名、手机号、身份证号等个人信息，不入库
 /historicalData/

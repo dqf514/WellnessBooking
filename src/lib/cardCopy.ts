@@ -10,7 +10,7 @@ export const CARD_STATUS_COPY: Record<string, [string, string]> = {
   used_up: ["已用完", "Used up"],
   void: ["已销卡", "Cancelled"],
   upgraded: ["已升卡", "Upgraded"],
-  frozen: ["已冻结", "Frozen"],
+  frozen: ["请假/停卡中", "On leave"],
 };
 
 export const CARD_STATUS_TONES: Record<string, "neutral" | "green" | "red" | "amber" | "blue"> = {
@@ -23,16 +23,18 @@ export const CARD_STATUS_TONES: Record<string, "neutral" | "green" | "red" | "am
   frozen: "amber",
 };
 
-/** 卡片显示状态；老数据没有该字段时按开始时间与剩余次数兜底判断。 */
-export function cardDisplayStatus(card: { display_status?: string; status?: string; start_pending?: boolean; expires_on?: string; total_sessions?: number | null; remaining_sessions?: number | null }): string {
+/** 卡片显示状态；老数据没有该字段时按开始时间、剩余次数与停卡区间兜底判断。 */
+export function cardDisplayStatus(card: { display_status?: string; status?: string; start_pending?: boolean; expires_on?: string; total_sessions?: number | null; remaining_sessions?: number | null; frozen_from?: string; frozen_until?: string }): string {
   if (card.display_status) return card.display_status;
   if (card.status === "cancelled") return "void";
   if (card.status === "upgraded") return "upgraded";
   if (card.status === "frozen") return "frozen";
   if (card.status === "used") return "used_up";
   if (card.start_pending) return "pending";
-  if (card.expires_on && card.expires_on < new Date().toISOString().slice(0, 10)) return "expired";
+  const today = new Date().toISOString().slice(0, 10);
+  if (card.expires_on && card.expires_on < today) return "expired";
   if (card.total_sessions !== null && card.total_sessions !== undefined && (card.remaining_sessions ?? 0) <= 0) return "used_up";
+  if (card.frozen_until && card.frozen_until >= today && (!card.frozen_from || card.frozen_from <= today)) return "frozen";
   return "active";
 }
 

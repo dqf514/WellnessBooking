@@ -6,12 +6,12 @@ from reportlab.lib.enums import TA_CENTER, TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
-from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 from reportlab.platypus import Flowable, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-pdfmetrics.registerFont(UnicodeCIDFont("STSong-Light"))
-FONT = "STSong-Light"
+from .pdf_fonts import register_cjk_font
+
+# 与小票一致：用可嵌入的中文 TTF，避免打印机缺字。
+FONT = register_cjk_font()
 PINE = colors.HexColor("#173f35")
 PINE_SOFT = colors.HexColor("#e8efe9")
 GOLD = colors.HexColor("#b89b5e")

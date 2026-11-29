@@ -130,6 +130,9 @@ def valid_benefits(value) -> list[dict]:
         if quantity < 0:
             raise HTTPException(400, "权益次数不能为负数")
         entry = {**item, "course_type": course_type, "quantity": quantity}
+        # 不限次权益：有效期内随便用，次数不再作为限制条件。
+        if item.get("unlimited") not in (None, ""):
+            entry["unlimited"] = as_bool(item.get("unlimited"), "权益不限次")
         if "remaining" in item:
             remaining = as_int(item.get("remaining"), "权益剩余次数")
             if remaining < 0:

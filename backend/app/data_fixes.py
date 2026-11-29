@@ -1,0 +1,74 @@
+"""一次性数据修正：年卡 / 组合套餐的团课权益改为「一年内不限次数」。
+
+2026-11-29 的需求：年度身心套餐的团课权益原本是 365 次，实际希望是一年内不限次。
+这里只改「年卡 / 组合套餐」这类带分项权益的产品里那条 365 次的团课权益，
+产品表和已开出的会员卡一起改，改完就不再重复执行。
+"""
+
+import json
+
+from .database import SessionLocal
+from .models import CardProduct, MemberCard
+
+# 旧额度 → 改成不限次时展示用的占位次数。
+OLD_GROUP_QUANTITY = 365
+PLACEHOLDER_QUANTITY = 999
+PACKAGE_CATEGORIES = ("package", "annual")
+
+
+def _upgrade_benefits(benefits: object) -> list[dict] | None:
+    """把分项权益里的 365 次团课改成不限次；没有需要改的就返回 None。"""
+    if not isinstance(benefits, list):
+        return None
+    changed = False
+    result: list[dict] = []
+    for item in benefits:
+        if not isinstance(item, dict):
+            result.append(item)
+            continue
+        entry = dict(item)
+        course_type = str(entry.get("course_type", ""))
+        try:
+            quantity = int(entry.get("quantity", 0) or 0)
+        except (TypeError, ValueError):
+            quantity = 0
+        if course_type == "group" and not entry.get("unlimited") and quantity == OLD_GROUP_QUANTITY:
+            entry["quantity"] = PLACEHOLDER_QUANTITY
+            entry["unlimited"] = True
+            changed = True
+        result.append(entry)
+    return result if changed else None
+
+
+def apply_data_fixes() -> None:
+    db = SessionLocal()
+    try:
+        products = db.query(CardProduct).filter(CardProduct.category.in_(PACKAGE_CATEGORIES)).all()
+        target_ids: list[int] = []
+        for product in products:
+            try:
+                raw = json.loads(product.benefits_json or "[]")
+            except (TypeError, ValueError):
+                continue
+            upgraded = _upgrade_benefits(raw)
+            if upgraded is None:
+                continue
+            product.benefits_json = json.dumps(upgraded, ensure_ascii=False)
+            target_ids.append(product.id)
+        if target_ids:
+            db.flush()
+            # 已开出的卡同步改：会员手上的年卡立刻变成团课不限次。
+            for card in db.query(MemberCard).filter(MemberCard.product_id.in_(target_ids)).all():
+                try:
+                    raw = json.loads(card.benefits_json or "[]")
+                except (TypeError, ValueError):
+                    continue
+                upgraded = _upgrade_benefits(raw)
+                if upgraded is None:
+                    continue
+                card.benefits_json = json.dumps(upgraded, ensure_ascii=False)
+        db.commit()
+    except Exception:  # 数据修正失败不能阻断服务启动
+        db.rollback()
+    finally:
+        db.close()

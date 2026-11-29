@@ -35,15 +35,23 @@ CARD_DISPLAY_LABELS = {
     USED_UP: "已用完",
     VOID: "已销卡",
     UPGRADED: "已升卡",
-    FROZEN: "已冻结",
+    FROZEN: "请假/停卡中",
 }
 
 # 会员列表与会员档案的持卡状态筛选项（多选）。
 CARD_FILTER_STATUSES = [ACTIVE, PENDING, EXPIRED, USED_UP]
 
 
+def is_frozen_now(card: MemberCard, on_date: str | None = None) -> bool:
+    """这张卡此刻是否处于请假 / 停卡区间：冻结截止日之前不生效，开始日之后才算。"""
+    current = on_date or today()
+    if not card.frozen_until or card.frozen_until < current:
+        return False
+    return not card.frozen_from or card.frozen_from <= current
+
+
 def card_display_status(card: MemberCard) -> str:
-    """卡片的显示状态：先看卡状态，再看是否激活、是否过期、次数是否用完。"""
+    """卡片的显示状态：先看卡状态，再看是否激活、是否过期、次数是否用完、是否停卡中。"""
     status = card.status or "active"
     if status == "cancelled":
         return VOID
@@ -60,6 +68,9 @@ def card_display_status(card: MemberCard) -> str:
         return EXPIRED
     if card.total_sessions is not None and (card.remaining_sessions or 0) <= 0:
         return USED_UP
+    # 请假 / 停卡期间单独标出来，前台一眼能看出这张卡正在冻结。
+    if is_frozen_now(card):
+        return FROZEN
     return ACTIVE
 
 

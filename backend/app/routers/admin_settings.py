@@ -1,4 +1,5 @@
 import hashlib
+import json
 import re
 import struct
 import time
@@ -16,6 +17,7 @@ from ..models import AppSettings, OperationLog, RolePermission, SmsSendLog, SmsS
 from ..phone_service import claim_phone
 from ..permissions import CAPABILITIES, ROLE_LABELS, load_overrides, permission_matrix, role_capabilities
 from ..recycle_service import move_to_recycle
+from ..receipt_service import RECEIPT_TEMPLATES, TEMPLATE_IDS, normalize_options, normalize_template, receipt_settings
 from ..runtime_flags import demo_login_locked
 from ..security import hash_password
 from ..serializers import user_dict
@@ -27,7 +29,8 @@ router = APIRouter(prefix="/api/admin", tags=["admin-settings"])
 
 
 def _settings_dict(row: AppSettings) -> dict:
-    return {"venue_name": row.venue_name, "venue_name_en": row.venue_name_en, "address": row.address, "address_en": row.address_en, "phone": row.phone, "logo_url": row.logo_url, "favicon_url": row.favicon_url, "booking_cutoff_minutes": row.booking_cutoff_minutes, "no_show_block_days": row.no_show_block_days, "reminder_hours": row.reminder_hours, "revenue_mode": row.revenue_mode or "auto", "demo_login_enabled": bool(row.demo_login_enabled), "demo_login_locked": demo_login_locked(), "captcha_enabled": bool(row.captcha_enabled), "mfa_enabled": bool(row.mfa_enabled)}
+    receipt = receipt_settings(row)
+    return {"venue_name": row.venue_name, "venue_name_en": row.venue_name_en, "address": row.address, "address_en": row.address_en, "phone": row.phone, "logo_url": row.logo_url, "favicon_url": row.favicon_url, "booking_cutoff_minutes": row.booking_cutoff_minutes, "no_show_block_days": row.no_show_block_days, "reminder_hours": row.reminder_hours, "revenue_mode": row.revenue_mode or "auto", "demo_login_enabled": bool(row.demo_login_enabled), "demo_login_locked": demo_login_locked(), "captcha_enabled": bool(row.captcha_enabled), "mfa_enabled": bool(row.mfa_enabled), "receipt_template": receipt["template"], "receipt_options": receipt["options"], "receipt_templates": RECEIPT_TEMPLATES}
 
 
 @router.get("/settings")
@@ -47,6 +50,17 @@ def put_app_settings(payload: dict = Body(...), db: Session = Depends(get_db), u
     row.mfa_enabled = False if row.mfa_enabled is None else as_bool(row.mfa_enabled, "短信二次验证开关")
     if row.revenue_mode not in SYSTEM_REVENUE_MODES:
         raise HTTPException(400, "营收口径不合法")
+    # 小票模板与排版选项：模板 id 必须合法，选项统一整理成完整字典再存 JSON。
+    if "receipt_template" in payload:
+        template = str(payload.get("receipt_template") or "").strip()
+        if template not in TEMPLATE_IDS:
+            raise HTTPException(400, "不支持的小票模板")
+        row.receipt_template = template
+    if "receipt_options" in payload:
+        options = payload.get("receipt_options")
+        if not isinstance(options, dict):
+            raise HTTPException(400, "小票排版选项格式不正确")
+        row.receipt_options = json.dumps(normalize_options(options), ensure_ascii=False)
     # 先做类型与范围校验，避免把非法数值写进数据库后触发 500。
     cutoff = as_int(row.booking_cutoff_minutes, "自助预约截止（分钟）")
     block_days = as_int(row.no_show_block_days, "爽约禁止预约天数")
