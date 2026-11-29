@@ -263,15 +263,15 @@ def sms_balance(db: Session = Depends(get_db), _: User = Depends(require_setting
 
 
 @router.get("/logs")
-def operation_logs(kind: str = Query("operation"), page: int = Query(1, ge=1), q: str = Query(""), db: Session = Depends(get_db), _: User = Depends(require_settings_view)):
+def operation_logs(kind: str = Query("operation"), page: int = Query(1, ge=1), page_size: int = Query(50, ge=10, le=200), q: str = Query(""), db: Session = Depends(get_db), _: User = Depends(require_settings_view)):
     model = SmsSendLog if kind == "sms" else OperationLog
     query = db.query(model)
     if q:
         query = query.filter(SmsSendLog.phone.like(f"%{q}%")) if kind == "sms" else query.filter(OperationLog.actor_username.like(f"%{q}%"))
     total = query.count()
-    rows = query.order_by(model.id.desc()).offset((page - 1) * 50).limit(50).all()
+    rows = query.order_by(model.id.desc()).offset((page - 1) * page_size).limit(page_size).all()
     if kind == "sms":
         items = [{"id": row.id, "created_at": dt(row.created_at), "purpose": row.purpose, "phone": row.phone, "booking_id": row.booking_id, "content": row.content, "status": row.status, "reason": row.reason, "provider_json": row.provider_json} for row in rows]
     else:
         items = [{"id": row.id, "created_at": dt(row.created_at), "actor_username": row.actor_username, "actor_role": row.actor_role, "category": row.category, "action": row.action, "entity": row.entity, "entity_id": row.entity_id, "detail_json": row.detail_json} for row in rows]
-    return {"items": items, "total": total, "page": page, "page_size": 50}
+    return {"items": items, "total": total, "page": page, "page_size": page_size}

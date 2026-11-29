@@ -372,6 +372,21 @@
             <figcaption><b>图 115 · 会员卡默认只看有效卡。</b>这位会员共 40 张卡，默认只列出 5 张还能用的卡；点「全部卡」是 40 张，点「失效卡」是 35 张。</figcaption>
           </figure>
         </article>
+
+        <article class="change">
+          <div class="change-head"><span class="change-id">P10</span><h3>操作日志与短信发送日志都支持分页</h3><span class="change-tag">已完成</span></div>
+          <ul>
+            <li>「系统设置 → 操作日志」下的<b>操作审计</b>与<b>短信发送日志</b>以前只显示最近 50 条，翻不到更早的记录；现在两个标签页底下都有分页条。</li>
+            <li>分页条左边写清<b>总条数</b>与<b>每页条数</b>，每页条数可选 20 / 50 / 100 条，用<b>首页、上一页、下一页、末页</b>翻查历史。</li>
+            <li>切换标签页或点「查询」会回到第 1 页；按操作账号或手机号筛选之后，分页按筛选结果计算。</li>
+            <li>接口侧新增可选参数 <b>page_size</b>（10–200，默认 50），返回里带上实际的 <b>page</b> 与 <b>page_size</b>。</li>
+            <li>实测：操作审计共 <b>22132 条</b>，按每页 50 条共 <b>443 页</b>，翻到第 2 页拿到的是更早的记录。</li>
+          </ul>
+          <figure>
+            <img src="changelog-images/116-logs-pagination.png" alt="操作日志分页条" loading="lazy">
+            <figcaption><b>图 116 · 操作日志的分页条。</b>「共 22132 条 · 每页 50 条」，可切换每页条数，并用首页 / 上一页 / 下一页 / 末页翻查。</figcaption>
+          </figure>
+        </article>
       </section>
 
       <section id="batch-1129" class="section">

@@ -1227,11 +1227,11 @@ body:has(.modal-backdrop .notice-error) .notice-error:not(.modal-backdrop .notic
 .members-table td.col-phone, .members-table td.col-price, .members-table td.col-expiry { white-space: nowrap; }
 .members-table .member-cards { display: flex; flex-wrap: wrap; gap: 5px; }
 .members-table .member-cards .badge { max-width: 100%; height: auto; padding: 3px 8px; border-radius: 11px; white-space: normal; text-align: left; }
-.member-pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; justify-content: space-between; padding: 14px 15px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
-.member-pagination > div { display: flex; align-items: center; gap: 9px; }
-.member-pagination select { width: auto; min-height: 32px; padding: 4px 8px; }
-.member-pagination .button { flex: 0 0 auto; white-space: nowrap; }
-.member-pagination .page-current { min-width: 52px; color: var(--ink); font-size: 13px; font-weight: 600; text-align: center; }
+.member-pagination, .logs-pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; justify-content: space-between; padding: 14px 15px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.member-pagination > div, .logs-pagination > div { display: flex; align-items: center; gap: 9px; }
+.member-pagination select, .logs-pagination select { width: auto; min-height: 32px; padding: 4px 8px; }
+.member-pagination .button, .logs-pagination .button { flex: 0 0 auto; white-space: nowrap; }
+.member-pagination .page-current, .logs-pagination .page-current { min-width: 52px; color: var(--ink); font-size: 13px; font-weight: 600; text-align: center; }
 .member-switcher-search-bar { position: sticky; top: 0; z-index: 3; padding: 17px 0 0; background: #f4f6f1; }
 .member-switcher-search-bar .member-switcher-search { display: block; width: 100%; min-height: 34px; margin-bottom: 9px; padding: 6px 9px; font-size: 12px; }
 @media (max-width: 960px) {
@@ -1254,7 +1254,7 @@ body:has(.modal-backdrop .notice-error) .notice-error:not(.modal-backdrop .notic
 .profile-card-filters button.active { border-color: var(--pine-900); background: var(--pine-900); color: #fff; }
 .profile-card-group { margin: 16px 0 2px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: 13px; }
 /* 会员列表分页：首页 / 页码输入 / 末页 */
-.member-pagination .page-jump { width: 58px; min-height: 32px; padding: 4px 6px; text-align: center; }
+.member-pagination .page-jump, .logs-pagination .page-jump { width: 58px; min-height: 32px; padding: 4px 6px; text-align: center; }
 /* 会员档案上课记录：分页加载 */
 .profile-records-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 12px; color: var(--muted); font-size: 12px; }
 /* 权限矩阵勾选框 */

@@ -1417,8 +1417,8 @@ ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提�
 #### GET /api/admin/logs
 
 - **权限**：管理员。
-- **Query**：`kind=operation|sms`（默认 `operation`）、`page`（≥1）、`q`（操作人用户名或短信手机号模糊搜索）。
-- **响应**：`{ items, total, page, page_size: 50 }`。
+- **Query**：`kind=operation|sms`（默认 `operation`）、`page`（≥1）、`page_size`（10–200，默认 50）、`q`（操作人用户名或短信手机号模糊搜索）。
+- **响应**：`{ items, total, page, page_size }`，`total` 为符合筛选条件的总条数。
 - 操作日志项：`id`、`created_at`、`actor_username`、`actor_role`、`category`、`action`、`entity`、`entity_id`、`detail_json`。
 - 短信日志项：`id`、`created_at`、`purpose`、`phone`、`booking_id`、`content`、`status`、`reason`、`provider_json`。两个 JSON 字段当前是字符串，不是已解析对象。
 

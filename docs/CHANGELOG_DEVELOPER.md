@@ -1398,3 +1398,15 @@
 - 同一文件补充空态提示：筛选后一张卡都没有、但该会员确实有卡时，显示「没有有效卡 / 没有失效卡」；一张卡都没有的会员仍显示「尚未购卡」。
 - 「会员卡」标题旁的数字仍取 `detail.cards.length + detail.shared_cards.length`，是卡总数，不随筛选变化。
 - 实测（会员 韩露，共 40 张卡）：默认「有效卡」显示 5 张（团课 1、私教 3、年卡/组合套餐 1），「全部卡」40 张，「失效卡」35 张，5 + 35 = 40 吻合。
+
+### 12. 操作日志与短信发送日志分页
+
+- `backend/app/routers/admin_settings.py::operation_logs()`：新增可选 Query 参数 `page_size`（`ge=10, le=200`，默认 50），分页 offset / limit 改用该值；响应里的 `page_size` 由写死的 50 改为实际值。`total` 仍是符合筛选条件的总条数。GET 接口走 `required_api_key_scope` 的 `read` 分支，无需改 scope 映射。
+- `src/pages/admin/settings/LogsSettings.tsx`：
+  - 新增 `page` / `pages` / `pageSize` 状态，`load(target, size)` 带上 `page` 与 `page_size` 参数，并按 `total / page_size` 算出总页数；响应回填 `page`、`page_size`。
+  - 切换标签页（`useEffect`）与点「查询」都回到第 1 页；每页条数下拉切换后同样回到第 1 页。
+  - 表格下方新增分页条（`.logs-pagination`）：总条数与每页条数、每页条数下拉（20 / 50 / 100）、首页 / 上一页 / 页码 / 下一页 / 末页；首页与末页按钮在首末页自动禁用。
+  - 筛选汇总文案由「共 N 条，显示最近 50 条」改为「共 N 条」，条数说明移到分页条上。
+- `src/styles.css`：`.member-pagination` 的六条规则同时作用于 `.logs-pagination`（分页条样式复用，未另起一套）。
+- `docs/API.md` 11.5 补充 `page_size` 参数说明；`public/api-docs.html` 重新生成（接口数仍为 158）。
+- 实测：操作审计共 22132 条，50 条一页共 443 页，第 1 页 50 行、第 2 页 50 行且为更早记录；短信日志共 21 条（1 页）。`page_size=500` 返回 422。

@@ -56,6 +56,11 @@ export const changelogReleases: ChangelogRelease[] = [
         { zh: "「全部卡」「失效卡」随时可切换，切换只影响显示范围，不动数据", en: "“All cards” and “Invalid cards” are one click away; switching only changes what is shown" },
         { zh: "标题旁的「会员卡 40」仍是卡总数，不受筛选影响", en: "The count next to the heading is still the total number of cards, whatever is filtered" },
       ] },
+      { title: { zh: "操作日志与短信日志支持分页", en: "Audit and SMS logs are paged" }, points: [
+        { zh: "「系统设置 → 操作日志」的操作审计与短信发送日志以前只显示最近 50 条，现在都能翻页查历史", en: "The audit trail and SMS logs under “Settings → Logs” used to stop at the latest 50 rows; both can now be paged through" },
+        { zh: "每页条数可选 20 / 50 / 100，配首页、上一页、下一页、末页", en: "Choose 20, 50 or 100 rows per page, with first / previous / next / last buttons" },
+        { zh: "切换标签页或点查询回到第 1 页，分页按筛选结果计算", en: "Switching tabs or running a search returns to page 1; paging follows the filtered result" },
+      ] },
     ],
   },
   {
