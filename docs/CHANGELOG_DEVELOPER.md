@@ -1410,3 +1410,22 @@
 - `src/styles.css`：`.member-pagination` 的六条规则同时作用于 `.logs-pagination`（分页条样式复用，未另起一套）。
 - `docs/API.md` 11.5 补充 `page_size` 参数说明；`public/api-docs.html` 重新生成（接口数仍为 158）。
 - 实测：操作审计共 22132 条，50 条一页共 443 页，第 1 页 50 行、第 2 页 50 行且为更早记录；短信日志共 21 条（1 页）。`page_size=500` 返回 422。
+
+### 13. 全站数据列表行距收紧
+
+- 只改 `src/styles.css`，未动任何 TSX 与后端代码；所有后台与弹窗里的 `.data-table` 一次性生效。
+- 基础表格（`.data-table`）：
+  - `th` 内边距 `13px 15px` → `10px 14px`，`td` 内边距 `14px 15px` → `7px 14px`。
+  - 次要信息由独立一行改为**与主信息同行**：`.data-table td > small { display: inline-block; margin: 0 0 0 8px; white-space: nowrap; vertical-align: baseline; }`，并用 `.data-table td > small::before { content: "·"; margin-right: 6px; color: #b6c0b8; }` 做分隔；`.data-table td > small:empty { display: none; }` 避免空标签留下一个孤零零的「·」。
+  - `.capacity-link` 的 `min-height` 由 40px 收到 32px；`.table-actions .text-button` 的 `min-height` 由 36px 收到 30px；`.table-actions` 的 `gap: 2px` 与 `min-width: 180px` 保持不变。
+  - `.member-cell` 的 `gap` 9px → 7px、`min-width` 130px → 110px。
+- 会员名单：
+  - `.member-photo` 由 35×35 收到 24×24，并新增 `.member-cell .user-avatar { width: 24px; height: 24px; font-size: 12px; }`（`.user-avatar` 是全局类，不能直接改，只在表格内收小）。
+  - `.members-table .member-name-button` 由 `display: block` 改为 `display: inline`，编号 `#0042` 跟在姓名后面同行显示；新增 `.members-table .member-cell-info small { display: inline-block; margin: 0 0 0 8px; }` 与对应的 `::before` 分隔符。
+- 后台 / 弹窗字号与控件（`:is(.admin-content, .modal)` 作用域内）：
+  - 表格字号 15px → 14px，`th` 12px → 11px，`small` 12px → 11px，`td::before` 12px → 11px。
+  - `.table-actions .text-button` 字号 14px → 13px（`min-height: 30px`）；新增 `.data-table .table-actions .button { min-height: 30px; padding: 4px 10px; font-size: 13px; }` 让行内的小按钮不再撑高整行。
+  - 新增 `.data-table .badge { min-height: 22px; padding: 2px 7px; font-size: 11px; }`。
+  - `.amount-cell` / `.negative-amount` 增加 `white-space: nowrap`，避免金额被挤成两行。
+- 窄屏（≤960px）：卡片间距 13px → 9px，`td` 内边距 11px 12px → 9px 12px，首格 13px 14px → 11px 14px；次要信息回到独立一行（`display: block; margin: 3px 0 0`，去掉「·」分隔符），会员姓名与编号也回到上下两行（规则放在文件末尾的 `@media (max-width: 960px)` 块里，确保覆盖后置的 `.members-table` 规则）。
+- 实测（1600×950，浏览器实测行高）：会员名单 75 → 41 像素（50 行共 3731 → 2025 像素）、预约课表 81 → 63 像素、财务流水 100 → 63 像素（48 行共 4781 → 3006 像素）、卡课产品 71 → 45 像素（40 行共 2835 → 1800 像素）；会员档案抽屉内的记录表 9 行每行 35 像素。同一屏可见的会员行数由约 9 行增加到约 16 行。

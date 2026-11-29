@@ -61,6 +61,12 @@ export const changelogReleases: ChangelogRelease[] = [
         { zh: "每页条数可选 20 / 50 / 100，配首页、上一页、下一页、末页", en: "Choose 20, 50 or 100 rows per page, with first / previous / next / last buttons" },
         { zh: "切换标签页或点查询回到第 1 页，分页按筛选结果计算", en: "Switching tabs or running a search returns to page 1; paging follows the filtered result" },
       ] },
+      { title: { zh: "全站数据列表行距收紧", en: "Tighter rows across every data list" }, points: [
+        { zh: "表格行距整体收窄：每页 20 条时，同一屏从看八九行变成能看十六行", en: "Row spacing tightened across the board: a page of twenty rows now shows sixteen on one screen instead of eight or nine" },
+        { zh: "姓名后面的编号、生日、楼层等次要信息改为与主信息同行显示，用「·」隔开", en: "Secondary details such as IDs, birth dates and floors now sit on the same line as the main value, separated by a middot" },
+        { zh: "实测行高：会员名单 75 → 41 像素，财务流水 100 → 63 像素，卡课产品 71 → 45 像素", en: "Measured row heights: member list 75 → 41 px, finance ledger 100 → 63 px, products 71 → 45 px" },
+        { zh: "手机窄屏的卡片排版同步收紧，次要信息仍单独占一行保持易读", en: "The narrow-screen card layout tightens as well, while secondary details keep their own line for readability" },
+      ] },
     ],
   },
   {
