@@ -6,7 +6,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from .models import Member, MemberCard, MemberNotice
-from .sms_service import deliver, get_settings
+from .sms_service import deliver, get_settings, password_md5, sp_id
 
 SCOPE_LABELS = {"all": "全部会员", "card_holders": "已购卡客户", "selected": "指定会员"}
 
@@ -78,6 +78,10 @@ def send_notice(db: Session, notice: MemberNotice) -> dict:
 
 def send_due_notices(db: Session) -> int:
     """计划任务：把到期的通知计划发出去（每天 00:00 之后首次轮询即触发）。"""
+    settings = get_settings(db)
+    # 通道没开启或没配账号时不去打扰网关，也不写发送日志；等条件具备后再发。
+    if not settings.enabled or not sp_id(settings) or not password_md5(settings):
+        return 0
     today = datetime.now().strftime("%Y-%m-%d")
     rows = db.query(MemberNotice).filter(MemberNotice.status == "scheduled", MemberNotice.send_on <= today).order_by(MemberNotice.id).all()
     count = 0

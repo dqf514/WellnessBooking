@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 from io import BytesIO
 from pathlib import Path
@@ -223,8 +224,57 @@ RECEIPT_BOTTOM_MARGIN = 3 * mm
 RECEIPT_CONTENT_WIDTH = RECEIPT_WIDTH - RECEIPT_MARGIN_X * 2
 
 
+def _fit_text(text: str, font: str, size: float, max_width: float) -> str:
+    """按可用宽度截断文本并加省略号，避免长名字压到右侧金额上。"""
+    if max_width <= 0:
+        return ""
+    if pdfmetrics.stringWidth(text, font, size) <= max_width:
+        return text
+    low, high = 0, len(text)
+    while low < high:
+        mid = (low + high + 1) // 2
+        if pdfmetrics.stringWidth(text[:mid] + "…", font, size) <= max_width:
+            low = mid
+        else:
+            high = mid - 1
+    return f"{text[:low]}…" if low else ""
+
+
+_TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9.,/#:%()&-]*|\s+|.", re.S)
+
+
+def _wrap_text(text: str, font: str, size: float, max_width: float) -> list[str]:
+    """按宽度折行：中文逐字断行，英文单词尽量不拆开。"""
+    lines: list[str] = []
+    current = ""
+    for token in _TOKEN.findall(text):
+        if not current and token.isspace():
+            continue
+        if pdfmetrics.stringWidth(current + token, font, size) <= max_width:
+            current += token
+            continue
+        if current.strip():
+            lines.append(current.rstrip())
+            current = ""
+        if pdfmetrics.stringWidth(token, font, size) <= max_width:
+            current = token.lstrip()
+            continue
+        for char in token:  # 单个词都放不下，只能逐字切
+            if pdfmetrics.stringWidth(current + char, font, size) <= max_width:
+                current += char
+            else:
+                lines.append(current)
+                current = char
+    if current.strip():
+        lines.append(current.rstrip())
+    return lines or [""]
+
+
 class LabeledAmount(Flowable):
-    """一行「标签 …… 金额」：标签靠左，中间点线连接，金额靠右。"""
+    """一行「标签 …… 金额」：标签靠左，中间点线连接，金额靠右。
+
+    一行放不下时自动改成上下两行（标签在上、内容折行在下），绝不出现文字重叠。
+    """
 
     def __init__(self, label, value, *, size: float = 9, label_color=MUTED, value_color=INK, strong: bool = False, rule: bool = True):
         super().__init__()
@@ -235,25 +285,52 @@ class LabeledAmount(Flowable):
         self.value_color = value_color
         self.strong = strong
         self.rule = rule
+        self.value_size = size * (1.25 if strong else 1)
+        self.stacked = False
+        self.lines: list[str] = []
+
+    def _plan(self, avail_width: float) -> None:
+        label_width = pdfmetrics.stringWidth(self.label, FONT, self.size)
+        value_width = pdfmetrics.stringWidth(self.value, FONT, self.value_size)
+        # 标签与内容之间至少留 6pt 空隙；放不下就换行排，绝不压字。
+        self.stacked = label_width + value_width + 6 > avail_width
+        self.lines = _wrap_text(self.value, FONT, self.value_size, avail_width) if self.stacked else [self.value]
 
     def wrap(self, avail_width, avail_height):
         self.width = avail_width
-        self.height = self.size * 1.8
+        self._plan(avail_width)
+        if self.stacked:
+            self.height = self.size * 1.5 + len(self.lines) * self.value_size * 1.35
+        else:
+            self.height = self.size * 1.8
         return self.width, self.height
 
     def draw(self):
         canvas = self.canv
-        value_size = self.size * (1.25 if self.strong else 1)
+        if self.stacked:
+            label = _fit_text(self.label, FONT, self.size, self.width)
+            canvas.setFont(FONT, self.size)
+            canvas.setFillColor(self.label_color)
+            canvas.drawString(0, self.height - self.size * 0.9, label)
+            canvas.setFont(FONT, self.value_size)
+            canvas.setFillColor(self.value_color)
+            baseline = self.height - self.size * 1.5 - self.value_size * 0.85
+            for line in self.lines:
+                canvas.drawString(0, baseline, line)
+                baseline -= self.value_size * 1.35
+            return
         baseline = self.size * 0.6
+        value_width = pdfmetrics.stringWidth(self.value, FONT, self.value_size)
+        label = _fit_text(self.label, FONT, self.size, self.width - value_width - 6)
         canvas.setFont(FONT, self.size)
         canvas.setFillColor(self.label_color)
-        canvas.drawString(0, baseline, self.label)
-        canvas.setFont(FONT, value_size)
+        canvas.drawString(0, baseline, label)
+        canvas.setFont(FONT, self.value_size)
         canvas.setFillColor(self.value_color)
         canvas.drawRightString(self.width, baseline, self.value)
         if self.rule:
-            left = canvas.stringWidth(self.label, FONT, self.size) + 3
-            right = self.width - canvas.stringWidth(self.value, FONT, value_size) - 3
+            left = pdfmetrics.stringWidth(label, FONT, self.size) + 3
+            right = self.width - value_width - 3
             if right > left:
                 canvas.saveState()
                 canvas.setStrokeColor(LINE)
@@ -283,19 +360,40 @@ def _receipt_section(title: str, *, size: float = 8) -> Table:
 
 
 def _receipt_kv(pairs: list[tuple[str, str]]) -> Table:
-    """两列信息网格：标签浅灰，值深色，行间一条细线。"""
+    """两列信息网格：标签浅灰，值深色，行间一条细线。
+
+    过长的值（例如带说明的备注）独占一行并横跨整行，不会被挤成一条窄柱。
+    """
+    long_limit = 30 * mm
     rows: list[list] = []
-    for index in range(0, len(pairs), 2):
-        cells: list = []
-        for label, value in pairs[index:index + 2]:
-            cells.extend([_p(label, 7.5, MUTED), _p(value, 8.5, INK)])
-        while len(cells) < 4:
-            cells.append("")
-        rows.append(cells)
+    span_rows: list[int] = []
+    short: list[tuple[str, str]] = []
+
+    def flush_short() -> None:
+        for index in range(0, len(short), 2):
+            cells: list = []
+            for label, value in short[index:index + 2]:
+                cells.extend([_p(label, 7.5, MUTED), _p(value, 8.5, INK)])
+            while len(cells) < 4:
+                cells.append("")
+            rows.append(cells)
+        short.clear()
+
+    for label, value in pairs:
+        if pdfmetrics.stringWidth(str(value), FONT, 8.5) > long_limit:
+            flush_short()
+            rows.append([_p(label, 7.5, MUTED), _p(value, 8.5, INK), "", ""])
+            span_rows.append(len(rows) - 1)
+        else:
+            short.append((label, value))
+    flush_short()
     if not rows:
         rows = [["", "", "", ""]]
     table = Table(rows, colWidths=[16 * mm, 17.5 * mm, 16 * mm, 17.5 * mm])
-    table.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 3), ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3), ("LINEBELOW", (0, 0), (-1, -1), 0.3, LINE)]))
+    style = [("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 3), ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3), ("LINEBELOW", (0, 0), (-1, -1), 0.3, LINE)]
+    for row_index in span_rows:
+        style.append(("SPAN", (1, row_index), (3, row_index)))
+    table.setStyle(TableStyle(style))
     return table
 
 
@@ -490,19 +588,28 @@ def sample_receipt_transaction() -> Transaction:
 
 
 def receipt_pdf(row: Transaction, settings: AppSettings | None) -> bytes:
-    """账单小票：按后台选定的模板排版，纸张高度随内容自适应，避免多出空白或压到第二页。"""
+    """账单小票：按后台选定的模板排版。
+
+    卷轴热敏打印机纸张长度不限，所以页高完全由内容实测决定（不设上限），
+    并且保证只占一页——内容多时自动加长纸张，而不是把内容挤到第二页造成重叠。
+    """
     config = receipt_settings(settings)
     options = config["options"]
     context = _receipt_context(row, settings, options)
     builder = {"modern": _receipt_modern, "minimal": _receipt_minimal}.get(config["template"], _receipt_classic)
-    story = builder(row, settings, context)
+    page_height = 0.0
     output = BytesIO()
-    content_height = _measure_height(story, RECEIPT_CONTENT_WIDTH)
-    page_height = max(55 * mm, content_height + RECEIPT_TOP_MARGIN + RECEIPT_BOTTOM_MARGIN + 3 * mm)
-    doc = BaseDocTemplate(output, pagesize=(RECEIPT_WIDTH, page_height), leftMargin=RECEIPT_MARGIN_X, rightMargin=RECEIPT_MARGIN_X, topMargin=RECEIPT_TOP_MARGIN, bottomMargin=RECEIPT_BOTTOM_MARGIN, title=f"Wellness 账单 #{row.id}", author="Yinyu Wellness")
-    # 小票上方不要留白：用零内边距的 Frame，内容从纸边直接开始。
-    doc.addPageTemplates([PageTemplate(id="receipt", frames=[Frame(doc.leftMargin, doc.bottomMargin, doc.width, doc.height, id="receipt", leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)])])
-    doc.build(story)
+    for attempt in range(4):
+        story = builder(row, settings, context)
+        content_height = _measure_height(story, RECEIPT_CONTENT_WIDTH)
+        page_height = max(30 * mm, content_height + RECEIPT_TOP_MARGIN + RECEIPT_BOTTOM_MARGIN + 6 * mm) if attempt == 0 else page_height * 1.3 + 10 * mm
+        output = BytesIO()
+        doc = BaseDocTemplate(output, pagesize=(RECEIPT_WIDTH, page_height), leftMargin=RECEIPT_MARGIN_X, rightMargin=RECEIPT_MARGIN_X, topMargin=RECEIPT_TOP_MARGIN, bottomMargin=RECEIPT_BOTTOM_MARGIN, title=f"Wellness 账单 #{row.id}", author="Yinyu Wellness")
+        # 小票上方不要留白：用零内边距的 Frame，内容从纸边直接开始。
+        doc.addPageTemplates([PageTemplate(id="receipt", frames=[Frame(doc.leftMargin, doc.bottomMargin, doc.width, doc.height, id="receipt", leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)])])
+        doc.build(story)
+        if doc.page <= 1:
+            break
     return output.getvalue()
 
 

@@ -52,7 +52,7 @@ export async function downloadFile(path: string, filename: string, tokenKind: To
 }
 
 
-export async function viewFile(path: string, tokenKind: TokenKind = "staff") {
+export async function viewFile(path: string, tokenKind: TokenKind = "staff", keepAlive = false) {
   const preview = window.open("", "_blank");
   if (!preview) throw new Error("请允许浏览器打开新窗口后重试");
   const token = getToken(tokenKind);
@@ -61,7 +61,9 @@ export async function viewFile(path: string, tokenKind: TokenKind = "staff") {
     if (!response.ok) throw new Error(await response.text());
     const url = URL.createObjectURL(await response.blob());
     preview.location.href = url;
-    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+    // 小票等需要长时间停留、随时打印的页面，等当前页关闭再回收地址。
+    if (keepAlive) window.addEventListener("pagehide", () => URL.revokeObjectURL(url), { once: true });
+    else window.setTimeout(() => URL.revokeObjectURL(url), 60000);
   } catch (error) {
     preview.close();
     throw error;

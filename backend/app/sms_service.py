@@ -132,6 +132,13 @@ def notify_booking(db: Session, booking: Booking, cancelled: bool = False, remin
     return deliver(db, purpose="booking_cancel" if cancelled else "class_reminder" if reminder else "booking_success", phone=booking.member.phone, content=content, booking_id=booking.id)
 
 
+# 课前提醒的失败重试策略：内容被拦截（黑词、签名不合规等）不再重试；
+# 只有网络异常这类偶发失败才补一次，且要等够间隔，避免每 20 秒重复发送。
+REMINDER_RETRY_REASONS = {"exception"}
+REMINDER_RETRY_DELAY = timedelta(minutes=10)
+REMINDER_MAX_ATTEMPTS = 2
+
+
 def send_due_reminders(db: Session) -> int:
     settings = db.get(AppSettings, 1)
     hours = settings.reminder_hours if settings else 24
@@ -143,9 +150,16 @@ def send_due_reminders(db: Session) -> int:
         starts = datetime.fromisoformat(f"{booking.session.session_date}T{booking.session.start_time}:00")
         if not now <= starts <= end:
             continue
-        exists = db.query(SmsSendLog).filter(SmsSendLog.booking_id == booking.id, SmsSendLog.purpose == "class_reminder", SmsSendLog.status.in_(["sent", "blocked"])).first()
-        if exists:
-            continue
+        logs = db.query(SmsSendLog).filter(SmsSendLog.booking_id == booking.id, SmsSendLog.purpose == "class_reminder").order_by(SmsSendLog.id.desc()).all()
+        if logs:
+            latest = logs[0]
+            if latest.status in {"sent", "blocked"}:
+                continue
+            if latest.status == "failed":
+                if latest.reason not in REMINDER_RETRY_REASONS or len(logs) >= REMINDER_MAX_ATTEMPTS:
+                    continue
+                if now - latest.created_at < REMINDER_RETRY_DELAY:
+                    continue
         result = notify_booking(db, booking, reminder=True)
         if result.get("sent"):
             sent += 1

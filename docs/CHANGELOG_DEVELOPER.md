@@ -1497,3 +1497,56 @@
 - 数据修正：产品 11（年度身心套餐）与 33（音昱听堂年卡会籍套餐）已转换，30 次 / 90 次的限时次卡未受影响。
 - 分项调整：`PATCH /api/admin/cards/{id}` 传逐项 `remaining` 后，`benefits_json` 中对应类别的 `remaining` 正确写回。
 - 引导者页面：83 个 `.teacher-more` 元素正常渲染，点击卡片成功弹出教练详情弹窗。
+
+## 四十、小票交互与短信重试策略修正批次（2026-11-29）
+
+这一批修正三处实际使用中暴露的问题：小票链接只下载不打开、样张要点按钮才看得到、长文本在小票上压字；以及后台任务对失败短信每 20 秒重发一次。
+
+### 1. 小票改为浏览器内嵌打开（`backend/app/routers/admin_exports.py`）
+
+- `GET /api/admin/transactions/{id}/receipt.pdf` 的响应头由 `Content-Disposition: attachment` 改为 **`inline; filename="wellness-receipt-{id}.pdf"`**，浏览器直接内嵌渲染 PDF，不再落盘。
+- 前端 `src/lib/api.ts` 的 `viewFile(path, tokenKind, keepAlive = false)` 新增第三个参数：`keepAlive` 为真时改为在 `pagehide` 事件里 `URL.revokeObjectURL`，让小票页签可以长时间停留、随时打印而不被提前回收；默认行为仍是 60 秒后回收。
+- `src/pages/admin/FinancePage.tsx` 的「账单小票」按钮改为 `viewFile(..., "staff", true)`；`src/pages/admin/settings/ReceiptSettings.tsx` 的「预览当前排版」同样走 `keepAlive`。
+- 前端拿到的是 `blob:` URL，Chrome 内置 PDF 阅读器直接渲染，实测新标签页标题为「Wellness 账单 #4」且存在 PDF-viewer iframe 目标。
+
+### 2. 小票页高不限并保证单页（`backend/app/pdf_service.py`）
+
+- `receipt_pdf()` 重写：先用 `_measure_height(story, RECEIPT_CONTENT_WIDTH)` 实测内容高度，再 `page_height = max(30mm, content + 上下边距 + 6mm)`，**取消原先的固定页高上限**（卷轴热敏打印机的纸长不设限）。
+- 排版后用 `doc.page` 判断是否溢出到第二页；溢出时按 `page_height * 1.3 + 10mm` 重排，最多 4 轮，**保证输出只有一页**，避免内容被挤到第二页造成「重叠」的观感。
+- 实测：classic 389 pt、modern 385.8 pt、minimal 320.2 pt、真实流水 #459 359 pt，`pages = 1`。
+
+### 3. 长文本不再压字（`pdf_service.py` 的 `LabeledAmount` 与 `_receipt_kv`）
+
+- 新增 `_fit_text(text, font, size, max_width)`：按可用宽度二分截断并加省略号，长名字不会压到右侧金额上。
+- 新增 `_wrap_text(text, font, size, max_width)` 与 `_TOKEN` 正则：中文逐字断行、英文单词尽量不拆开。
+- `LabeledAmount` 改为在 `wrap()` 里先做版式决策 `_plan(avail_width)`：标签宽度 + 值宽度 + 6pt 间隙放不下时切到 **stacked 模式**（标签在上、折行后的值在下），放得下才用单行 + 虚线引导 + 右对齐金额；实测高度 `size * 1.5 + 行数 * value_size * 1.35`。
+- `_receipt_kv()` 重写：值宽超过 30 mm（8.5 pt）时用 `TableStyle` 的 `SPAN` 让该值**独占一整行**（覆盖第 1–3 列），modern 版式的窄栏长备注不再挤在两列里。
+
+### 4. 样张直接显示在设置页（新增 `src/components/ReceiptTemplatePreview.tsx`）
+
+- 新组件按 75 mm 打印比例渲染 HTML 迷你小票（`class="receipt-paper"`），`template` ∈ `classic` / `modern` / `minimal` 三选一，props 为 `{ template, options, venue }`。
+- 样张文案**硬编码中文**（入账明细 / 客户姓名 / 结账方式 / 备注 / 入账人 / 合计（已含税）/ 去税金额 / 增值税（6%）/ 收据 RECEIPT / 账单 BILL / 签字 Signature），与实际打印出来的小票完全一致，英文界面下也对得上。
+- `src/pages/admin/settings/ReceiptSettings.tsx` 的三张版式卡片内嵌该组件，改选项即时对照；`Settings` 接口补上 `venue_name` / `venue_name_en` / `address` / `phone` / `logo_url`。
+- `src/styles.css` 新增 `.receipt-paper` 系列规则（`width: 75mm`、8pt 字号、纸面阴影）；原 `.receipt-template p` 收窄为 `.receipt-template > p`、`.receipt-template strong` 移到 `.receipt-template-head strong`，避免样张自身的 `<p>` / `<strong>` 被设置页样式覆盖。
+- `src/lib/adminTranslations.ts` 补齐 7 条后台文案翻译。
+
+### 5. 短信失败重试策略（`backend/app/sms_service.py` + `backend/app/notice_service.py`）
+
+- `sms_service.py` 新增 `REMINDER_RETRY_REASONS = {"exception"}`、`REMINDER_RETRY_DELAY = timedelta(minutes=10)`、`REMINDER_MAX_ATTEMPTS = 2`。
+- `send_due_reminders()` 改为取该预约**全部** `class_reminder` 日志按 id 倒序：最新一条 `sent` / `blocked` 直接跳过；`failed` 时若 `reason` 不在可重试集合内、或日志条数已达上限、或距上次失败不足 10 分钟，一律跳过。
+- 效果：内容命中网关黑词（`failed_data`）这类确定性失败**不再每 20 秒重发**；只有网络异常才补一次。
+- `notice_service.py` 的 `send_due_notices()` 增加前置判断：通道未启用或未配置账号时直接返回 0，不去打扰网关也不写发送日志。
+
+### 6. 文档
+
+- `docs/API.md` 第 17.3 节改写（inline 响应头、页高不限、单页保证、换行规则）、第 17.4 节补充页内样张说明、第 11.6 节补充提醒重试策略与群发通知行为。
+- `public/changelog-details.html` 追加 BATCH 28（图 124–126）；`docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`、`src/lib/changelog.ts`（新增 BATCH 28、`APP_RELEASE_DATE = 2026-11-29`）同步。
+- `public/help.html` 更新「系统设置 → 小票模板」与财务小票说明。
+
+### 7. 验证
+
+- `npm run build`（`tsc -b` + vite build）通过。
+- 小票：三套模板与真实流水均为单页 PDF；长备注场景目视核对无压字（`.shot/receipt-long-classic.png`、`.shot/receipt-long2-modern.png`）。
+- 浏览器行为：CDP 实测点「账单小票」后出现新标签页（`blob:` URL + PDF-viewer iframe），确认是内嵌打开而非下载。
+- 样张：CDP 实测 `/admin/settings` 的小票模板页直接渲染出三张样张。
+- 短信：手动插入一条 `failed` / `failed_data` 的提醒日志后轮询，`sent: 0` 且日志条数不变，确认不再重发（测试数据已删除）。

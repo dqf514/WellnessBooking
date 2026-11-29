@@ -12,6 +12,37 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-11-29",
     version: APP_VERSION,
+    title: { zh: "小票在浏览器里直接打开，样张不用点预览，短信失败不再反复重发", en: "Receipts open in the browser, samples show up without clicking, failed SMS stop retrying" },
+    summary: { zh: "这一批围绕「用起来顺手」做了四处调整。账单小票不再下载成附件：财务流水里点「账单小票」会直接在新标签页用浏览器自带的 PDF 阅读器打开，可以直接放大、打印或另存，浏览器里也留着随时再翻。小票样张直接显示在「系统设置 → 小票模板」页面上，三套版式并排画出来（宽度与字号跟 75mm 热敏纸一比一），改抬头、留言或开关信息块时样张同步变化，不必再点「预览」才知道长什么样。打印上，小票按卷轴热敏机的特性处理：纸张高度由内容决定、不设上限，内容再多也不会被压到第二页；长备注、长客户名放不下时会自动折到标签下方，绝不会和标签、金额叠在一起。短信方面，发送失败不再每 20 秒重试一次：命中黑词这类内容被拦截的失败不再自动重发，失败记录留在「短信发送日志」里供人工排查；只有网络异常才会补发一次。", en: "Four adjustments, all about convenience. Receipts no longer download as attachments: “Receipt” in the finance ledger now opens in a new tab using the browser’s built-in PDF reader, so you can zoom, print or save it, and keep the tab for later. The receipt samples are drawn straight onto the “Settings → Receipt template” page — all three layouts side by side at exactly 75 mm with the same type sizes — and they follow your edits to the header, footer note and content switches, so you no longer have to click “Preview” to see what you are choosing. Printing now suits a roll thermal printer: the paper length follows the content with no upper limit, so a long receipt is never squeezed onto a second page; and when a long note or member name will not fit beside its label it wraps underneath instead of colliding with the label or the amount. Finally, failed SMS messages no longer retry every 20 seconds: a message rejected for content reasons is not resent automatically, and the failure stays in the SMS log for you to look at; only network errors get one extra attempt." },
+    groups: [
+      { title: { zh: "账单小票直接在浏览器打开", en: "Receipts open in the browser" }, points: [
+        { zh: "财务流水里的「账单小票」不再下载成附件，改成在新标签页用浏览器 PDF 阅读器打开", en: "“Receipt” in the finance ledger no longer downloads; it opens in the browser’s PDF reader in a new tab" },
+        { zh: "浏览器里可直接放大、打印、另存，标签页留着随时再翻", en: "Zoom, print or save straight from the browser, and keep the tab for later" },
+        { zh: "小票接口改为内嵌显示（inline），第三方工具直接访问链接也是显示而不是下载", en: "The endpoint now returns the PDF inline, so any tool opening the link shows it instead of downloading" },
+        { zh: "预览样例小票同样改成内嵌打开", en: "The sample preview opens inline as well" },
+      ] },
+      { title: { zh: "小票样张直接显示在设置页", en: "Samples on the settings page" }, points: [
+        { zh: "「系统设置 → 小票模板」页直接画出三套版式样张，不必点预览才看得到", en: "The three layouts are drawn on the page — no need to click preview to see them" },
+        { zh: "样张宽度 75mm、字号用磅值，与热敏纸 1:1 对应，看到的就是打出来的样子", en: "Samples are 75 mm wide with point-sized type, matching the thermal paper one to one" },
+        { zh: "改抬头、副标题、底部留言或开关信息块，三张样张同步变化", en: "All three samples follow your changes to the header, note and content switches" },
+        { zh: "「预览当前排版」按钮保留，用来放大核对或直接打印样例", en: "The “Preview the layout” button stays, for enlarging or printing a sample" },
+      ] },
+      { title: { zh: "打印更稳：不限高、不重叠", en: "Steadier printing" }, points: [
+        { zh: "卷轴热敏机纸张长度不限，小票页高完全由内容决定，没有上限", en: "Roll printers have no fixed paper length, so the receipt height follows the content with no limit" },
+        { zh: "内容再长也保证只占一页，不会被挤到第二页", en: "Even a long receipt stays on a single page instead of spilling onto a second one" },
+        { zh: "标签与右侧内容一行放不下时自动改成上下两行，绝不重叠", en: "When a label and its content do not fit on one line, the content wraps underneath" },
+        { zh: "现代版里过长的备注独占一行并横跨整行，不再被挤成窄条", en: "In the Modern layout a long note takes a full row of its own instead of a narrow column" },
+      ] },
+      { title: { zh: "短信失败不再每 20 秒重试", en: "Failed SMS stop retrying" }, points: [
+        { zh: "发送失败（命中黑词等）不再自动重发，失败记录留在「短信发送日志」里", en: "A rejected message (blacklisted content, for instance) is not resent; the failure stays in the SMS log" },
+        { zh: "只有网络异常这类偶发失败会补发一次，且要隔够 10 分钟", en: "Only a network error gets one extra attempt, and only after ten minutes" },
+        { zh: "群发通知在通道未开启时不再反复调用网关，也不刷发送日志", en: "Scheduled notices no longer call the gateway — or flood the log — while the channel is off" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-11-29",
+    version: APP_VERSION,
     title: { zh: "小票三套版式可自定义，1129 补充需求逐条修完", en: "Three receipt layouts you can customise, and the 1129 follow-up requests fixed" },
     summary: { zh: "这一批两条线并行。一是《1129-2》的 8 条补充修改逐条落地：数字与金额输入框不再默认显示一个 0（空着就是空着，聚焦即全选，直接输入即可覆盖）；从私教签到或预约名单进会员档案后，购卡、停卡会立刻刷新会员卡区；请假 / 停卡的状态改写为「请假/停卡中」并放大显示，用与「未激活」同款的黄色；年度身心套餐的团课权益由 365 次改为一年内不限次，已有卡与在售产品一并转换；年卡分项权益的剩余次数字号放大并改成绿色；多权益年卡的「手动调整剩余次数」改为按类别分别调整；小票顶部空白去掉、中文字体改为嵌入方式随 PDF 一起带走；会员端「引导者」的教练卡片可点开查看详情。二是小票版式重新设计：做了经典明细、现代分层、极简账目三套专业模板，后台「系统设置 → 小票模板」可随时切换，也能自定义抬头、底部留言并按需开关各个信息块，改完点「预览当前排版」立刻出样例小票，不影响正式数据。", en: "Two tracks in one batch. First, the eight follow-up items of MODIFY1129-2: number and amount fields no longer come pre-filled with a zero (they stay blank and select on focus, so typing overwrites), buying a card or freezing one from inside a member profile refreshes the card list immediately, the frozen status now reads “On leave” in an enlarged amber badge, the annual wellness package’s group-class entitlement became unlimited within the year (both the products on sale and the cards already issued were converted), the remaining sessions of an annual card are now larger and green, “adjust remaining sessions” on a multi-benefit card is now adjusted per benefit type, the blank strip at the top of the receipt is gone and the Chinese font is embedded in the PDF, and the coach cards on the member site’s guide page now open a detail dialog. Second, the receipt was redesigned: three ready-made layouts — Classic, Modern and Minimal — selectable under “Settings → Receipt template”, with a custom header, footer note and per-block switches, plus a live sample preview that never touches real records." },
     groups: [
