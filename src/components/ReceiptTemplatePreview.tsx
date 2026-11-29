@@ -8,6 +8,7 @@ export interface ReceiptPreviewOptions {
   show_member: boolean;
   show_footer: boolean;
   show_receipt_no: boolean;
+  show_note: boolean;
 }
 
 export interface ReceiptPreviewVenue {
@@ -64,7 +65,7 @@ export function ReceiptTemplatePreview({ template, options, venue }: { template:
     <div className="receipt-kv">
       {options.show_member ? <div className="receipt-kv-cell"><span style={{ fontSize: "7.5pt", color: MUTED }}>{"客户姓名"}</span><span style={{ fontSize: "8.5pt" }}>{SAMPLE.member}</span></div> : null}
       <div className="receipt-kv-cell"><span style={{ fontSize: "7.5pt", color: MUTED }}>{"结账方式"}</span><span style={{ fontSize: "8.5pt" }}>{SAMPLE.payment}</span></div>
-      <div className="receipt-kv-cell"><span style={{ fontSize: "7.5pt", color: MUTED }}>{"备注"}</span><span style={{ fontSize: "8.5pt" }}>{SAMPLE.note}</span></div>
+      {options.show_note ? <div className="receipt-kv-cell"><span style={{ fontSize: "7.5pt", color: MUTED }}>{"备注"}</span><span style={{ fontSize: "8.5pt" }}>{SAMPLE.note}</span></div> : null}
       <div className="receipt-kv-cell"><span style={{ fontSize: "7.5pt", color: MUTED }}>{"入账人"}</span><span style={{ fontSize: "8.5pt" }}>{SAMPLE.operator}</span></div>
     </div>
     <div className="receipt-total"><span style={{ fontSize: "9pt" }}>{"合计（已含税）"}</span><strong style={{ fontSize: "13pt" }}>{SAMPLE.amount}</strong></div>
@@ -81,7 +82,7 @@ export function ReceiptTemplatePreview({ template, options, venue }: { template:
     <hr className="receipt-rule thin"/>
     {options.show_member ? <Row label={"客户"} value={SAMPLE.member} size={8.5}/> : null}
     <Row label={"支付"} value={SAMPLE.payment} size={8.5}/>
-    <Row label={"备注"} value={SAMPLE.note} size={8}/>
+    {options.show_note ? <Row label={"备注"} value={SAMPLE.note} size={8}/> : null}
     <Row label={"经办"} value={SAMPLE.operator} size={8.5}/>
     <hr className="receipt-rule" style={{ borderTopWidth: "0.9mm", borderTopColor: INK }}/>
     <Row label={"合计"} value={SAMPLE.amount} size={11} labelColor={INK} valueColor={INK} strong rule={false}/>
@@ -101,7 +102,7 @@ export function ReceiptTemplatePreview({ template, options, venue }: { template:
     <hr className="receipt-rule thin"/>
     {options.show_member ? <Row label={"客户姓名"} value={SAMPLE.member} size={8.5}/> : null}
     <Row label={"结账方式"} value={SAMPLE.payment} size={8.5}/>
-    {SAMPLE.note ? <Row label={"备注"} value={SAMPLE.note} size={8}/> : null}
+    {options.show_note && SAMPLE.note ? <Row label={"备注"} value={SAMPLE.note} size={8}/> : null}
     <Row label={"入账人"} value={SAMPLE.operator} size={8.5}/>
     <hr className="receipt-rule thin"/>
     <Row label={"合计（已含税）"} value={SAMPLE.amount} size={10} labelColor={INK} valueColor={PINE} strong rule={false}/>

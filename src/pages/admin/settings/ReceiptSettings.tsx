@@ -15,6 +15,7 @@ const TOGGLES: { key: keyof ReceiptOptions; zh: string; en: string }[] = [
   { key: "show_logo", zh: "显示品牌 Logo", en: "Show the brand logo" },
   { key: "show_receipt_no", zh: "显示小票编号与时间", en: "Show receipt number and time" },
   { key: "show_member", zh: "显示客户姓名", en: "Show the member name" },
+  { key: "show_note", zh: "显示摘要（备注）", en: "Show the note" },
   { key: "show_tax", zh: "显示去税与增值税明细", en: "Show the net amount and VAT" },
   { key: "show_signature", zh: "显示签字栏", en: "Show the signature line" },
   { key: "show_footer", zh: "显示门店地址与电话", en: "Show the venue address and phone" },
@@ -65,7 +66,7 @@ export function ReceiptSettings() {
       </div>
     </section>
     <section className="panel settings-panel"><header><h2>{a("内容显示")}</h2><p>{a("按需要开关小票上的各个信息块。", "Turn individual blocks on or off as needed.")}</p></header>
-      <div className="toggle-list">{TOGGLES.map((item) => <label key={item.key}><input type="checkbox" checked={Boolean(data.receipt_options[item.key])} disabled={!canWrite} onChange={(event) => patchOptions({ [item.key]: event.target.checked } as Partial<ReceiptOptions>)}/>{local(item.zh, item.en)}</label>)}</div>
+      <div className="toggle-list">{TOGGLES.map((item) => <label key={item.key}><input type="checkbox" checked={Boolean(data.receipt_options[item.key])} disabled={!canWrite} onChange={(event) => patchOptions({ [item.key]: event.target.checked } as Partial<ReceiptOptions>)}/>{a(item.zh, item.en)}</label>)}</div>
     </section>
     {canWrite && <button className="button button-primary" disabled={busy} type="submit">{busy ? a("保存中…") : a("保存小票设置")}</button>}
     {error && <Notice error message={error}/>} {message && <Notice message={message}/>}

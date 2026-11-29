@@ -420,7 +420,8 @@ def _receipt_context(row: Transaction, settings: AppSettings | None, options: di
         "entry_type": entry_type_label(row),
         "payment": PAYMENT_LABELS.get(row.payment_method, row.payment_method),
         "member": row.member.name if row.member else "",
-        "note": row.note or "",
+        # 摘要（备注）可以是可选项：关掉后小票上不出现这一行。
+        "note": (row.note or "") if options.get("show_note", True) else "",
         "operator": row.created_by or "历史入账",
         "amount": _money(row.amount),
         "net": _money(net),

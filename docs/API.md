@@ -1308,7 +1308,7 @@ ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提�
 - `revenue_mode` 只能取 `auto` / `immediate` / `amortized`，其他值返回 `400`；修改后立即对新的购卡与升卡生效。
 - `demo_login_enabled`、`captcha_enabled`、`mfa_enabled` 接受布尔值；`demo_login_locked` 只读，不可通过接口修改。
 - `receipt_template` 只接受 `classic` / `modern` / `minimal`，其他值返回 `400`「不支持的小票模板」。
-- `receipt_options` 必须是对象，否则返回 `400`「小票排版选项格式不正确」；可识别 `header_title`（抬头主标题）、`header_subtitle`（抬头副标题）、`footer_note`（底部留言）三个文本项，以及 `show_logo`、`show_receipt_no`、`show_member`、`show_tax`、`show_signature`、`show_footer` 六个开关；缺省的键按默认值补齐后存储。
+- `receipt_options` 必须是对象，否则返回 `400`「小票排版选项格式不正确」；可识别 `header_title`（抬头主标题）、`header_subtitle`（抬头副标题）、`footer_note`（底部留言）三个文本项，以及 `show_logo`、`show_receipt_no`、`show_member`、`show_note`（摘要/备注）、`show_tax`、`show_signature`、`show_footer` 七个开关；缺省的键按默认值补齐后存储。
 - **响应**：完整 AppSettings；未传字段保持原值。
 
 ### 10.3 上传 Logo / favicon
@@ -1853,6 +1853,7 @@ const dashboard = await api("/api/admin/dashboard", {
 - 中文字体以嵌入方式写入 PDF（`/FontFile2`），热敏打印机不会出现缺字或方框。
 - 标签与右侧内容一行放不下时自动改为上下两行（长备注、长客户名不会与金额重叠）；现代版里过长的备注独占一行并横跨整行。
 - 签字栏是一条画到版心右边缘的实线（不再是一小截下划线），线上方留出 5 mm 手写空白，签名写起来更从容。
+- 摘要（备注）是否打印由 `receipt_options.show_note` 控制，默认打印；关掉后三套版式都不再出现「备注」这一行。
 
 ### 17.4 小票排版预览
 

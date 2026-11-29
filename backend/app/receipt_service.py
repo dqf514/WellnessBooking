@@ -26,6 +26,7 @@ DEFAULT_OPTIONS: dict = {
     "show_member": True,
     "show_footer": True,
     "show_receipt_no": True,
+    "show_note": True,
 }
 
 BOOL_OPTIONS = [key for key, value in DEFAULT_OPTIONS.items() if isinstance(value, bool)]
