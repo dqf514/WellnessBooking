@@ -1543,10 +1543,17 @@
 - `public/changelog-details.html` 追加 BATCH 28（图 124–126）；`docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`、`src/lib/changelog.ts`（新增 BATCH 28、`APP_RELEASE_DATE = 2026-11-29`）同步。
 - `public/help.html` 更新「系统设置 → 小票模板」与财务小票说明。
 
-### 7. 验证
+### 7. 签字栏加宽（`pdf_service.py` + `ReceiptTemplatePreview.tsx`）
+
+- 新增 `SignatureLine(Flowable)`：左侧画「签字 Signature：」，标签右侧起一条实线**一直画到版心右边缘**，线上方留 5 mm 手写空白（原来是 `Spacer(1, 2.5mm)` 加一串固定长度的下划线，线只有一小截）。
+- `_receipt_signature()` 改为返回 `[SignatureLine()]`，三套版式共用。
+- 前端 `src/components/ReceiptTemplatePreview.tsx` 的 `Signature` 改为 `display:flex` 的标签 + `flex:1` 的下边框，`src/styles.css` 的 `.receipt-signature` 上边距由 2.5mm 改为 5mm 并拆出 `.receipt-signature-label` / `.receipt-signature-line`，样张与 PDF 保持一致。
+
+### 8. 验证
 
 - `npm run build`（`tsc -b` + vite build）通过。
 - 小票：三套模板与真实流水均为单页 PDF；长备注场景目视核对无压字（`.shot/receipt-long-classic.png`、`.shot/receipt-long2-modern.png`）。
 - 浏览器行为：CDP 实测点「账单小票」后出现新标签页（`blob:` URL + PDF-viewer iframe），确认是内嵌打开而非下载。
 - 样张：CDP 实测 `/admin/settings` 的小票模板页直接渲染出三张样张。
 - 短信：手动插入一条 `failed` / `failed_data` 的提醒日志后轮询，`sent: 0` 且日志条数不变，确认不再重发（测试数据已删除）。
+- 签字栏：三套版式与真实流水 #459 的签字线均延伸到版心右边缘（标签块 x 11.3–74.4 pt，版心右边缘 201.3 pt），单页输出。

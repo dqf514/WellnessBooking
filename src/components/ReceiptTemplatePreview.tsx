@@ -36,7 +36,7 @@ function Logo({ venue, size }: { venue: ReceiptPreviewVenue; size: number }) {
 
 function Signature({ options }: { options: ReceiptPreviewOptions }) {
   if (!options.show_signature) return null;
-  return <p className="receipt-signature">签字 Signature：________________</p>;
+  return <div className="receipt-signature"><span className="receipt-signature-label">签字 Signature：</span><span className="receipt-signature-line"/></div>;
 }
 
 function Footer({ options, venue }: { options: ReceiptPreviewOptions; venue: ReceiptPreviewVenue }) {

@@ -451,10 +451,44 @@ def _receipt_footer(settings: AppSettings | None, options: dict, context: dict) 
     return story
 
 
+class SignatureLine(Flowable):
+    """签字栏：上方留出手写空间，签字线从标签右侧一直画到纸边。
+
+    以前的写法是用一串下划线占位，线只有固定长度、右侧留一大截空白，
+    签起来地方不够；这里改成一条画到版心右边缘的实线，并把上方
+    的留白加到 5 mm，写名字更从容。
+    """
+
+    def __init__(self, label: str = "签字 Signature", size: float = 8, color=MUTED, blank: float = 5 * mm):
+        super().__init__()
+        self.label = label
+        self.size = size
+        self.color = color
+        self.blank = blank
+        self.width = 0
+        self.height = blank + size * 1.5
+
+    def wrap(self, avail_width: float, avail_height: float):
+        self.width = avail_width
+        return avail_width, self.height
+
+    def draw(self):
+        canvas = self.canv
+        text = f"{self.label}："
+        canvas.setFont(FONT, self.size)
+        canvas.setFillColor(self.color)
+        baseline = self.size * 0.45
+        canvas.drawString(0, baseline, text)
+        start = pdfmetrics.stringWidth(text, FONT, self.size) + 2
+        canvas.setStrokeColor(self.color)
+        canvas.setLineWidth(0.5)
+        canvas.line(start, baseline - 1.2, self.width, baseline - 1.2)
+
+
 def _receipt_signature(options: dict) -> list:
     if not options.get("show_signature"):
         return []
-    return [Spacer(1, 2.5 * mm), _p("签字 Signature：________________", 8, MUTED)]
+    return [SignatureLine()]
 
 
 def _receipt_classic(row: Transaction, settings: AppSettings | None, context: dict) -> list:
