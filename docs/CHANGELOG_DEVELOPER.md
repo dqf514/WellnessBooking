@@ -1807,3 +1807,26 @@
 
 - `npm run build`（`tsc -b` + vite build）通过。
 - Chrome DevTools Protocol 实测：教室总览 → 单教室模式 → 切到周视图 → 点「全屏排课表」：`.room-board-column` 渲染 18 列（当天全部教室）、色块 6 个、日期 `2026-11-30`，色块标题最大字号 13px，文字溢出色块的块数 0；按 → 后大屏日期变为 `2026-12-01`、仍为 18 列。
+
+## 五十、小程序首页四个入口改成图标（2026-11-30）
+
+### 1. 小程序前端
+
+- `miniprogram/pages/home/home.wxml`：场馆卡片下的 `.btn-row.venue-actions` 按钮组换成 `.quick-grid` 图标网格，四个入口依次为 到店签到 / 购卡 / 引导者 / 登录（已登录时标签为「我的」），绑定的事件仍是 `openCode` / `openCards` / `openGuides` / `openMe`，逻辑未变。
+- `miniprogram/pages/home/home.wxss`：新增 `.quick-grid`（一行四等分）、`.quick-item`、`.quick-icon`（80rpx 半透明白底圆角方块）、`.quick-label`，以及四组图标样式：
+  - `.qi-qr` 扫码框（`.qi-qr-frame` 外框 + `.qi-qr-dot` 三个定位点）——到店签到；
+  - `.qi-card` 会员卡（圆角矩形 + `linear-gradient` 画出的磁条）——购卡；
+  - `.qi-compass` 指南针（圆环 + 菱形指针）——引导者；
+  - `.qi-avatar` 人像（圆头 + 肩部弧线）——登录 / 我的。
+  - 四个图标全部用纯 CSS 画，不引入任何图片资源；删除已无引用的 `.venue-actions` 三条规则。
+- 小程序未参与 `npm run build` 的 `tsc -b` 检查，本次改动只涉及 WXML / WXSS。
+
+### 2. 文档
+
+- `docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`、`public/changelog-details.html`（新增 BATCH 38 章节）、`src/lib/changelog.ts` 同步本次改动。
+- `public/help.html` 未改动：入口仍是「首页 → 到店签到」等，操作步骤不变，只是外观由按钮变成图标。
+
+### 3. 验证
+
+- 本机没有微信开发者工具，改用 Chromium 按 375px 视口（`rpx → px` 按 ÷2 等比换算）渲染同一份 WXML 结构与 WXSS 做近似校验：四个入口同处一行，标签 x 区间为 45–91 / 136–159 / 210–245 / 296–319（内容宽 351px 内），四个图标几何正常、无溢出。
+- `.shot/mp_harness.cjs` 的逻辑级校验不依赖标记结构，改动前后均通过。

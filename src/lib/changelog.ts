@@ -12,6 +12,20 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-11-30",
     version: APP_VERSION,
+    title: { zh: "小程序首页四个入口改成图标，一行摆开", en: "The mini program home now shows four icons" },
+    summary: { zh: "小程序首页的场馆卡片下面以前挤着四个按钮——到店签到、购卡、引导者、登录，屏幕窄一点就换行排成两排，又密又乱。现在改成四个图标入口排成一行：扫码框（到店签到）、会员卡（购卡）、指南针（引导者）、人像（登录 / 我的），每个图标下面配一行小字，一眼就认得出。已登录时第四个图标显示「我的」，未登录时显示「登录」，两种状态下都是四个图标，排版不会跳来跳去。四个图标全部是页面现画的线条图形，不额外占用图片资源。", en: "The mini program’s home card used to carry four buttons — check in, buy a card, instructors and sign in — which wrapped onto two cramped rows on a narrow screen. They are now four icons in a single row: a scan frame for check-in, a membership card, a compass for instructors and a person for sign in / me, each with a small label underneath. The fourth icon reads “Me” once you are signed in and “Sign in” before that, so the layout never shifts. Every icon is drawn by the page itself in CSS, with no extra image assets." },
+    groups: [
+      { title: { zh: "四个图标，一行摆开", en: "Four icons in one row" }, points: [
+        { zh: "扫码框＝到店签到、会员卡＝购卡、指南针＝引导者、人像＝登录 / 我的", en: "Scan frame for check-in, membership card for buying, compass for instructors, person for sign in / me" },
+        { zh: "每个图标下面一行小字，屏幕窄了也不会换行排成两排", en: "Each icon carries a small label, and the row no longer wraps onto two rows" },
+        { zh: "已登录显示「我的」、未登录显示「登录」，排版不跳", en: "It reads “Me” when signed in and “Sign in” before that, so the layout never shifts" },
+        { zh: "图标全部用 CSS 现画，不占用图片资源", en: "Every icon is drawn in CSS, with no extra image assets" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-11-30",
+    version: APP_VERSION,
     title: { zh: "全屏大屏固定只看当天，不再被单教室搅乱", en: "The full-screen board always shows a single day" },
     summary: { zh: "在「单教室模式」下点「全屏排课表」，大屏以前直接沿用了页面上那间教室的数据，于是整周甚至整月的占用被一起塞进同一条日时间轴，色块层层叠压、字号撑到几百像素，一眼根本看不明白。现在全屏大屏固定显示所选日期当天的全部教室排课：进大屏就是干净的一天，和投到公共区域大屏的用途完全一致；大屏里的左右箭头只翻大屏自己的日期，底下的页面不动。色块文字另外加了字号上限，教室少的时候也不会被撑成大号字挤在一起。", en: "Opening the full-screen schedule while the single-room mode was on used to reuse that room’s data, so a whole week or month of bookings was crammed onto one day’s timeline — blocks piled on top of each other and the type blew up to hundreds of pixels. The board now always shows the chosen date across every room: a clean single day, exactly what a public display needs. The arrow keys page the board’s own date and leave the page behind untouched. Block text is capped as well, so a venue with few rooms no longer ends up with giant overlapping labels." },
     groups: [

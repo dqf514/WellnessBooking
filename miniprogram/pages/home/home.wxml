@@ -15,11 +15,30 @@
     <view class="venue-meta" wx:if="{{venue.phone}}" bindtap="callVenue">
       <text class="venue-line venue-phone">电话：{{venue.phone}}（点击拨打）</text>
     </view>
-    <view class="btn-row venue-actions">
-      <button class="btn btn-ghost btn-sm" bindtap="openCode">到店签到</button>
-      <button class="btn btn-ghost btn-sm" bindtap="openCards">购卡</button>
-      <button class="btn btn-ghost btn-sm" bindtap="openGuides">引导者</button>
-      <button wx:if="{{!logged}}" class="btn btn-primary btn-sm" bindtap="openMe">登录</button>
+    <view class="quick-grid">
+      <view class="quick-item" bindtap="openCode">
+        <view class="quick-icon">
+          <view class="qi-qr">
+            <view class="qi-qr-frame"></view>
+            <view class="qi-qr-dot qi-qr-a"></view>
+            <view class="qi-qr-dot qi-qr-b"></view>
+            <view class="qi-qr-dot qi-qr-c"></view>
+          </view>
+        </view>
+        <text class="quick-label">到店签到</text>
+      </view>
+      <view class="quick-item" bindtap="openCards">
+        <view class="quick-icon"><view class="qi-card"></view></view>
+        <text class="quick-label">购卡</text>
+      </view>
+      <view class="quick-item" bindtap="openGuides">
+        <view class="quick-icon"><view class="qi-compass"><view class="qi-needle"></view></view></view>
+        <text class="quick-label">引导者</text>
+      </view>
+      <view class="quick-item" bindtap="openMe">
+        <view class="quick-icon"><view class="qi-avatar"><view class="qi-avatar-head"></view><view class="qi-avatar-body"></view></view></view>
+        <text class="quick-label">{{logged ? '我的' : '登录'}}</text>
+      </view>
     </view>
   </view>
 
