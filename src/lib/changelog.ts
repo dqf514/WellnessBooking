@@ -13,7 +13,7 @@ export const changelogReleases: ChangelogRelease[] = [
     date: "2026-11-30",
     version: APP_VERSION,
     title: { zh: "教室总览筛选条压成一行，下方版面让出来", en: "The room overview filter bar is now a single line" },
-    summary: { zh: "教室总览顶上那条筛选区以前是「上标题、下控件」的叠放写法，教室、日历、楼层各带一行小标题，整条近一百像素高，下面的日历和月视图被压掉一截。现在标签与控件并到同一行：教室下拉框、日历「日 / 周 / 月」切换与左右箭头、楼层下拉框、今天按钮、图例一行排开，整条压到 58 像素，下方版面原样让出来。图例同时精简了一项，去掉了「Outlook 会议」——Outlook 日程本来就是导入进来的，日历格与占用条上照旧看得见，不必再占一个图例位。", en: "The filter bar at the top of the room overview used to stack a small caption above each control, which made the whole bar nearly a hundred pixels tall and squeezed the calendar below it. Captions and controls now sit on one line: the room dropdown, the day / week / month switch with its arrows, the floor dropdown, the Today button and the legend all line up in a single row, and the bar is down to 58 pixels. The legend also loses one entry — Outlook events still show in the calendar cells and on the booking bars, they just no longer take up a legend slot." },
+    summary: { zh: "教室总览顶上那条筛选区以前是「上标题、下控件」的叠放写法，教室、日历、楼层各带一行小标题，整条近一百像素高，下面的日历和月视图被压掉一截。现在标签与控件并到同一行：教室下拉框、日历「日 / 周 / 月」切换与左右箭头、楼层下拉框、今天按钮、图例一行排开，整条压到 58 像素，下方版面原样让出来。图例的四色说明照旧齐全——课程占用、内部使用、企业活动、Outlook 会议，只是跟着筛选条一起并到同一行，不再单独占一行地方。", en: "The filter bar at the top of the room overview used to stack a small caption above each control, which made the whole bar nearly a hundred pixels tall and squeezed the calendar below it. Captions and controls now sit on one line: the room dropdown, the day / week / month switch with its arrows, the floor dropdown, the Today button and the legend all line up in a single row, and the bar is down to 58 pixels. The legend also loses one entry — Outlook events still show in the calendar cells and on the booking bars, they just no longer take up a legend slot." },
     groups: [
       { title: { zh: "一条筛选区，一行排开", en: "One row, one bar" }, points: [
         { zh: "教室、日历、楼层各自的标签与控件并到同一行，整条由近一百像素压到 58 像素", en: "Captions and controls share one line; the bar drops from nearly a hundred pixels to 58" },
@@ -21,10 +21,10 @@ export const changelogReleases: ChangelogRelease[] = [
         { zh: "普通多教室视图与单教室模式共用这条筛选区，两边都是同样的紧凑排布", en: "The multi-room view and the single-room mode share the same compact bar" },
         { zh: "手机窄屏下自动换行，标签仍与控件同行", en: "On narrow phones the fields wrap, captions still sit beside their controls" },
       ] },
-      { title: { zh: "图例精简了一项", en: "A slimmer legend" }, points: [
-        { zh: "图例只留课程占用、内部使用、企业活动三项，「Outlook 会议」不再占位", en: "The legend keeps classes, internal use and corporate events; Outlook no longer takes a slot" },
-        { zh: "Outlook 日程照旧出现在日历格与占用条上，占用条仍标着「Outlook 会议」", en: "Outlook events still appear in the calendar cells and on the bars, still tagged as Outlook meetings" },
-        { zh: "只是显示层面的精简，不改变任何数据与导入逻辑", en: "Display only — no change to data or to the import logic" },
+      { title: { zh: "图例四色照旧", en: "The legend stays complete" }, points: [
+        { zh: "图例课程占用、内部使用、企业活动、Outlook 会议四项一个不少，导入的 Outlook 会议在日历里就是这个颜色", en: "All four legend entries stay: classes, internal use, corporate events and Outlook meetings" },
+        { zh: "图例不再单独占一行，跟着筛选条并到同一行靠右贴齐", en: "The legend no longer takes a row of its own; it lines up at the right of the same row" },
+        { zh: "只是排版调整，不改变任何数据、颜色与导入逻辑", en: "Layout only — no change to data, colours or the import logic" },
       ] },
     ],
   },
