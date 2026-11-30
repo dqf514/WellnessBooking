@@ -1,14 +1,14 @@
 import json
 import logging
 from datetime import datetime, timedelta
-from pathlib import Path
 
 from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .config import UPLOAD_DIR
+from .document_service import document_path
 from .log_util import audit
+from .schedule_service import schedule_write_locked
 from .models import (
     ApiKey,
     Booking,
@@ -244,6 +244,7 @@ def _validate_restore(db: Session, resource: str, row, state: dict) -> None:
             raise HTTPException(409, "恢复教室占用会与其他占用冲突")
 
 
+@schedule_write_locked
 def move_to_recycle(db: Session, resource: str, entity_id: int, user: User):
     model = resource_model(resource)
     _check_write_role(resource, user)
@@ -270,6 +271,7 @@ def move_to_recycle(db: Session, resource: str, entity_id: int, user: User):
     return {"ok": True, "item": recycle_dict(resource, row), "message": "已移入回收站，可由管理员恢复"}
 
 
+@schedule_write_locked
 def restore_from_recycle(db: Session, resource: str, entity_id: int, user: User):
     model = resource_model(resource)
     row = db.get(model, entity_id)
@@ -318,7 +320,7 @@ def permanently_delete(db: Session, resource: str, entity_id: int, user: User):
         db.rollback()
         raise HTTPException(409, "仍有关联业务数据，请先将相关附件、卡或记录移入回收站并分别处理") from exc
     if stored_name:
-        path = Path(UPLOAD_DIR) / stored_name
+        path = document_path(stored_name)
         try:
             path.unlink(missing_ok=True)
         except OSError:

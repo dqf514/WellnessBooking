@@ -53,7 +53,7 @@ def issue_card(db: Session, *, member: Member, product: CardProduct, price: floa
         purchase_price=price,
         purchased_at=today(),
         starts_on="" if start_pending else start,
-        expires_on="" if start_pending else add_days(start, validity),
+        expires_on="" if start_pending else add_days(start, validity - 1),
         total_sessions=product.total_sessions,
         remaining_sessions=product.total_sessions,
         benefits_json=json.dumps(_product_benefits(product), ensure_ascii=False),

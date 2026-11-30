@@ -38,7 +38,7 @@ Page({
         this.setData({ bookings: [] });
       }
     } catch (err) {
-      this.setData({ error: err.message });
+      this.setData({ error: err.message, logged: !!getToken(), bookings: getToken() ? this.data.bookings : [] });
     } finally {
       this.setData({ loading: false });
     }

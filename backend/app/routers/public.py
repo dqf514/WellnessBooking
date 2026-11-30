@@ -284,9 +284,9 @@ def create_order(payload: dict = Body(...), db: Session = Depends(get_db), membe
     if not product.online_sale or product.price > 5000:
         raise HTTPException(400, "该产品请联前台购买")
     code = _unique_redemption_code(db)
-    from ..finance_service import default_revenue_mode
+    from ..finance_service import resolve_purchase_revenue_mode
 
-    mode = default_revenue_mode(product)
+    mode = resolve_purchase_revenue_mode(db, product)
     row = Transaction(member_id=member.id, product_id=product.id, category=product.category, tax_rate=category_tax_rate(product.category), kind="purchase", amount=product.price, payment_method="offline_verify", status="pending", revenue_mode=mode, revenue_start_on=today() if mode == "amortized" else "", revenue_days=product.validity_days if mode == "amortized" else 0, note=f"线上申请 {product.name}，到店核验后开卡", redemption_code=code)
     db.add(row)
     db.flush()

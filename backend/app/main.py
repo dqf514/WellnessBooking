@@ -14,7 +14,7 @@ from starlette.types import Scope
 from .api_key_service import record_api_key_usage
 from .booking_service import reconcile_booking_inventory
 from .category_service import backfill_tax_rates, load_cache as load_category_cache
-from .config import UPLOAD_DIR
+from .config import PUBLIC_UPLOAD_FOLDERS, UPLOAD_DIR
 from .database import Base, SessionLocal, engine, ensure_constraints, ensure_schema
 from .permissions import load_overrides
 from .routers import admin_api_keys, admin_core, admin_documents, admin_exports, admin_finance, admin_import, admin_membership, admin_notices, admin_recycle, admin_reports, admin_schedule, admin_settings, auth, checkin, maintenance, public
@@ -98,7 +98,8 @@ class SPAStaticFiles(StaticFiles):
             return await super().get_response("index.html", scope)
 
 
-app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
+for folder in PUBLIC_UPLOAD_FOLDERS:
+    app.mount(f"/uploads/{folder}", StaticFiles(directory=str(UPLOAD_DIR / folder)), name=f"uploads-{folder}")
 dist = Path(__file__).resolve().parent.parent.parent / "dist"
 if dist.exists():
     app.mount("/", SPAStaticFiles(directory=str(dist), html=True), name="frontend")

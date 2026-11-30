@@ -642,9 +642,9 @@ curl -H "Authorization: Bearer <会员令牌>" \
 - **Body**：`product_id` 必填；`price`（默认产品价，不能为负）、`payment_method`（默认 `cash`）、`starts_on`（默认今日）、`note` 可选、`is_renewal`（默认 `false`）、`start_pending`（默认 `false`）。
 - **入账选项**：`record_cash`（默认 `true`）。营收口径统一由系统设置决定（`GET /api/admin/revenue-policy`），请求里的 `revenue_mode` 不再生效。
 - **响应**：MemberCard。
-- 同一事务创建活动会员卡和正数 `purchase` 流水。有效期为 `starts_on + validity_days`，初始次数与权益复制自产品。入流水与入营收至少选择一项。
+- 同一事务创建活动会员卡和正数 `purchase` 流水。到期日为 `starts_on + validity_days - 1`（开卡当日计入有效期），初始次数与权益复制自产品。入流水与入营收至少选择一项。
 - `is_renewal=true` 表示这是**续卡**（重新购卡）：新卡与流水都带续卡标记，便于统计续卡人数与续卡金额；备注会自动以“续卡”开头。
-- `start_pending=true` 表示**开卡日期待定**：卡开出来即可正常预约，`starts_on` 与 `expires_on` 暂为空；会员首次签到当天自动开卡，起始日为签到当天、到期日为起始日 + 产品有效期，均摊口径的购卡流水同步改为该起始日。撤销签到会把卡退回“开卡日期待定”状态。
+- `start_pending=true` 表示**开卡日期待定**：卡开出来即可正常预约，`starts_on` 与 `expires_on` 暂为空；会员首次签到当天自动开卡，起始日为签到当天、到期日为起始日 + 产品有效期 - 1 天，均摊口径的购卡流水同步改为该起始日。撤销签到会把卡退回“开卡日期待定”状态。
 - 私教/评估产品购买不计营收，营收须在实际消课后通过专用接口确认；其余按系统设置的口径执行（`auto` 时年卡/组合套餐及 365 天产品每日均摊，其余购卡时全额确认）。
 
 ### 6.6 维护单张会员卡
@@ -821,7 +821,7 @@ curl -H "Authorization: Bearer <会员令牌>" \
 
 - **权限**：前台；**multipart**：字段 `file`，分类字段 `category=contract|assessment`，默认 `contract`。
 - 支持 PDF、图片、Word、Excel、CSV，单文件最大 12 MiB，不允许空文件。
-- **响应**：DocumentMeta。服务端以 UUID 重命名存储，响应不暴露存储路径。
+- **响应**：DocumentMeta。服务端以 UUID 重命名并存入非公开目录，响应不暴露存储路径；附件只能经鉴权接口读取，不能通过 `/uploads` 直接访问。
 
 ### 7.3 下载文件
 

@@ -72,7 +72,7 @@ Page({
         canCancel: (row.status === "booked" || row.status === "checked_in") && !format.isPast({ session_date: row.session_date, start_time: row.start_time }),
       }));
       const orders = (me.transactions || [])
-        .filter((row) => row.kind === "purchase")
+        .filter((row) => row.kind === "purchase" && row.redemption_code)
         .map((row) => ({ ...row, statusLabel: format.orderStatusLabel(row.status), amountLabel: format.money(row.amount) }));
       const cards = (me.cards || []).map((row) => ({
         ...row,

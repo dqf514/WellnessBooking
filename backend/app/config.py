@@ -5,8 +5,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
 BACKUP_DIR = BASE_DIR / "backups"
 UPLOAD_DIR = BASE_DIR / "uploads"
-for directory in (DATA_DIR, BACKUP_DIR, UPLOAD_DIR):
+DOCUMENT_DIR = DATA_DIR / "member-documents"
+PUBLIC_UPLOAD_FOLDERS = ("branding", "courses", "members", "teachers")
+for directory in (DATA_DIR, BACKUP_DIR, UPLOAD_DIR, DOCUMENT_DIR):
     directory.mkdir(parents=True, exist_ok=True)
+for folder in PUBLIC_UPLOAD_FOLDERS:
+    (UPLOAD_DIR / folder).mkdir(parents=True, exist_ok=True)
 
 DATABASE_URL = os.environ.get("DATABASE_URL", f"sqlite:///{(DATA_DIR / 'wellness.db').as_posix()}")
 JWT_SECRET = os.environ.get("JWT_SECRET", "wellness-local-secret-change-before-production")

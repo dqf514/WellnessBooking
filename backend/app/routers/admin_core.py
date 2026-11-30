@@ -381,7 +381,7 @@ def update_card(card_id: int, payload: dict = Body(...), db: Session = Depends(g
             # 待定卡在这里正式开卡：没填到期日就按产品有效期自动顺延。
             validity = max(1, card.product.validity_days if card.product else 365)
             if not updates.get("expires_on"):
-                updates["expires_on"] = add_days(updates["starts_on"], validity)
+                updates["expires_on"] = add_days(updates["starts_on"], validity - 1)
             updates["start_pending"] = False
             updates["opened_booking_id"] = 0
         start_value = updates.get("starts_on", card.starts_on)

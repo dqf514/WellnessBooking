@@ -1,14 +1,10 @@
-"""一次性数据修正：年卡 / 组合套餐的团课权益改为「一年内不限次数」。
-
-2026-11-29 的需求：年度身心套餐的团课权益原本是 365 次，实际希望是一年内不限次。
-这里只改「年卡 / 组合套餐」这类带分项权益的产品里那条 365 次的团课权益，
-产品表和已开出的会员卡一起改，改完就不再重复执行。
-"""
+"""启动时执行可重复的数据修正，只处理仍能准确识别的旧规则数据。"""
 
 import json
 
 from .database import SessionLocal
 from .models import CardProduct, MemberCard
+from .utils import add_days
 
 # 旧额度 → 改成不限次时展示用的占位次数。
 OLD_GROUP_QUANTITY = 365
@@ -40,9 +36,24 @@ def _upgrade_benefits(benefits: object) -> list[dict] | None:
     return result if changed else None
 
 
+def _fix_validity_dates(db) -> None:
+    cards = db.query(MemberCard).filter(MemberCard.external_id == "", MemberCard.start_pending.is_(False), MemberCard.starts_on != "", MemberCard.expires_on != "").all()
+    for card in cards:
+        if not card.product:
+            continue
+        validity = max(1, card.product.validity_days)
+        try:
+            old_default = add_days(card.starts_on, validity)
+            if card.expires_on == old_default:
+                card.expires_on = add_days(card.starts_on, validity - 1)
+        except ValueError:
+            continue
+
+
 def apply_data_fixes() -> None:
     db = SessionLocal()
     try:
+        _fix_validity_dates(db)
         products = db.query(CardProduct).filter(CardProduct.category.in_(PACKAGE_CATEGORIES)).all()
         target_ids: list[int] = []
         for product in products:

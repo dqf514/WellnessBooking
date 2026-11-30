@@ -18,6 +18,7 @@ from ..log_util import audit
 from ..membership_service import due_reminders
 from ..models import Booking, ClassSession, Course, Member, Room, RoomReservation, Teacher, User
 from ..recycle_service import move_to_recycle
+from ..schedule_service import SCHEDULE_WRITE_LOCK, schedule_write_locked
 from ..serializers import booking_dict, course_dict, room_dict, session_dict, teacher_dict
 from ..sms_service import notify_booking
 from ..utils import add_days, as_bool, as_float, as_int, clean_payload, minutes, overlaps, today, valid_date, valid_time
@@ -109,66 +110,70 @@ def list_sessions(date_from: str = Query(""), date_to: str = Query(""), detailed
 
 @router.post("/sessions")
 def create_session(payload: dict = Body(...), db: Session = Depends(get_db), user: User = Depends(require_bookings_write)):
-    data = clean_payload(payload, SESSION_FIELDS)
-    _validate_session(db, data)
-    row = ClassSession(**data)
-    db.add(row)
-    db.flush()
-    audit(db, user, "schedule", "create", "class_session", row.id, data)
-    db.commit()
-    db.refresh(row)
+    with SCHEDULE_WRITE_LOCK:
+        data = clean_payload(payload, SESSION_FIELDS)
+        _validate_session(db, data)
+        row = ClassSession(**data)
+        db.add(row)
+        db.flush()
+        audit(db, user, "schedule", "create", "class_session", row.id, data)
+        db.commit()
+        db.refresh(row)
     return session_dict(row, detailed=True)
 
 
 @router.post("/private-bookings")
 def create_private_booking(payload: dict = Body(...), db: Session = Depends(get_db), user: User = Depends(require_bookings_write)):
-    member = db.get(Member, as_int(payload.get("member_id", 0), "会员"))
-    course = db.get(Course, as_int(payload.get("course_id", 0), "课程"))
-    if not member or not course or course.course_type not in {"private", "assessment"}:
-        raise HTTPException(400, "请选择有效的会员和私教服务")
-    data = clean_payload(payload, SESSION_FIELDS)
-    data["capacity"] = 1
-    data["status"] = "scheduled"
-    _validate_session(db, data)
-    session = ClassSession(**data)
-    db.add(session)
-    db.flush()
-    booking = create_booking(db, session=session, member=member, source="admin")
-    booking.notes = str(payload.get("notes", ""))
-    audit(db, user, "booking", "create_private", "booking", booking.id, {"session_id": session.id, "member_id": member.id})
-    db.commit()
+    with SCHEDULE_WRITE_LOCK:
+        member = db.get(Member, as_int(payload.get("member_id", 0), "会员"))
+        course = db.get(Course, as_int(payload.get("course_id", 0), "课程"))
+        if not member or not course or course.course_type not in {"private", "assessment"}:
+            raise HTTPException(400, "请选择有效的会员和私教服务")
+        data = clean_payload(payload, SESSION_FIELDS)
+        data["capacity"] = 1
+        data["status"] = "scheduled"
+        _validate_session(db, data)
+        session = ClassSession(**data)
+        db.add(session)
+        db.flush()
+        booking = create_booking(db, session=session, member=member, source="admin")
+        booking.notes = str(payload.get("notes", ""))
+        audit(db, user, "booking", "create_private", "booking", booking.id, {"session_id": session.id, "member_id": member.id})
+        db.commit()
     notify_booking(db, booking)
     return {"session": session_dict(session), "booking": booking_dict(booking)}
 
 
 @router.patch("/sessions/{session_id}")
 def update_session(session_id: int, payload: dict = Body(...), db: Session = Depends(get_db), user: User = Depends(require_bookings_write)):
-    row = db.get(ClassSession, session_id)
-    if not row or row.deleted_at is not None:
-        raise HTTPException(404, "排课不存在")
-    current = {key: getattr(row, key) for key in SESSION_FIELDS}
-    current.update(clean_payload(payload, SESSION_FIELDS))
-    _validate_session(db, current, exclude_id=session_id)
-    for key in clean_payload(payload, SESSION_FIELDS):
-        setattr(row, key, current[key])
-    audit(db, user, "schedule", "update", "class_session", session_id, payload)
-    db.commit()
+    with SCHEDULE_WRITE_LOCK:
+        row = db.get(ClassSession, session_id)
+        if not row or row.deleted_at is not None:
+            raise HTTPException(404, "排课不存在")
+        current = {key: getattr(row, key) for key in SESSION_FIELDS}
+        current.update(clean_payload(payload, SESSION_FIELDS))
+        _validate_session(db, current, exclude_id=session_id)
+        for key in clean_payload(payload, SESSION_FIELDS):
+            setattr(row, key, current[key])
+        audit(db, user, "schedule", "update", "class_session", session_id, payload)
+        db.commit()
     return session_dict(row, detailed=True)
 
 
 @router.delete("/sessions/{session_id}")
 def cancel_session(session_id: int, db: Session = Depends(get_db), user: User = Depends(require_bookings_write)):
-    row = db.get(ClassSession, session_id)
-    if not row or row.deleted_at is not None:
-        raise HTTPException(404, "排课不存在")
-    row.status = "cancelled"
-    affected = []
-    for booking in row.bookings:
-        if booking.status in {"booked", "checked_in"}:
-            transition_booking(db, booking, "cancel", user.username)
-            affected.append(booking)
-    audit(db, user, "schedule", "cancel", "class_session", session_id, {"cancelled_bookings": len(affected)})
-    db.commit()
+    with SCHEDULE_WRITE_LOCK:
+        row = db.get(ClassSession, session_id)
+        if not row or row.deleted_at is not None:
+            raise HTTPException(404, "排课不存在")
+        row.status = "cancelled"
+        affected = []
+        for booking in row.bookings:
+            if booking.status in {"booked", "checked_in"}:
+                transition_booking(db, booking, "cancel", user.username)
+                affected.append(booking)
+        audit(db, user, "schedule", "cancel", "class_session", session_id, {"cancelled_bookings": len(affected)})
+        db.commit()
     for booking in affected:
         notify_booking(db, booking, cancelled=True)
     return {"ok": True, "cancelled_bookings": len(affected)}
@@ -186,71 +191,74 @@ def delete_session(session_id: int, db: Session = Depends(get_db), user: User = 
 
 @router.post("/sessions/copy-week")
 def copy_week(payload: dict = Body(...), db: Session = Depends(get_db), user: User = Depends(require_bookings_write)):
-    target = valid_date(str(payload.get("week_start", "")), "目标周日期")
-    source = add_days(target, -7)
-    rows = db.query(ClassSession).filter(ClassSession.session_date >= source, ClassSession.session_date <= add_days(source, 6), ClassSession.status == "scheduled", ClassSession.deleted_at.is_(None)).all()
-    created, skipped = 0, []
-    for source_row in rows:
-        data = {key: getattr(source_row, key) for key in SESSION_FIELDS}
-        data["session_date"] = add_days(source_row.session_date, 7)
-        data["status"] = "scheduled"
-        duplicate = db.query(ClassSession).filter(ClassSession.course_id == data["course_id"], ClassSession.teacher_id == data["teacher_id"], ClassSession.room_id == data["room_id"], ClassSession.session_date == data["session_date"], ClassSession.start_time == data["start_time"], ClassSession.deleted_at.is_(None)).first()
-        if duplicate:
-            skipped.append(f"{data['session_date']} {data['start_time']} 已存在")
-            continue
-        try:
-            _validate_session(db, data)
-        except HTTPException as exc:
-            skipped.append(f"{data['session_date']} {data['start_time']}：{exc.detail}")
-            continue
-        db.add(ClassSession(**data))
-        created += 1
-    audit(db, user, "schedule", "copy_week", "class_session", detail={"source_week": source, "target_week": target, "created": created, "skipped": skipped})
-    db.commit()
+    with SCHEDULE_WRITE_LOCK:
+        target = valid_date(str(payload.get("week_start", "")), "目标周日期")
+        source = add_days(target, -7)
+        rows = db.query(ClassSession).filter(ClassSession.session_date >= source, ClassSession.session_date <= add_days(source, 6), ClassSession.status == "scheduled", ClassSession.deleted_at.is_(None)).all()
+        created, skipped = 0, []
+        for source_row in rows:
+            data = {key: getattr(source_row, key) for key in SESSION_FIELDS}
+            data["session_date"] = add_days(source_row.session_date, 7)
+            data["status"] = "scheduled"
+            duplicate = db.query(ClassSession).filter(ClassSession.course_id == data["course_id"], ClassSession.teacher_id == data["teacher_id"], ClassSession.room_id == data["room_id"], ClassSession.session_date == data["session_date"], ClassSession.start_time == data["start_time"], ClassSession.deleted_at.is_(None)).first()
+            if duplicate:
+                skipped.append(f"{data['session_date']} {data['start_time']} 已存在")
+                continue
+            try:
+                _validate_session(db, data)
+            except HTTPException as exc:
+                skipped.append(f"{data['session_date']} {data['start_time']}：{exc.detail}")
+                continue
+            db.add(ClassSession(**data))
+            created += 1
+        audit(db, user, "schedule", "copy_week", "class_session", detail={"source_week": source, "target_week": target, "created": created, "skipped": skipped})
+        db.commit()
     return {"ok": True, "created": created, "skipped": skipped}
 
 
 @router.post("/sessions/batch")
 def batch_sessions(payload: dict = Body(...), db: Session = Depends(get_db), user: User = Depends(require_bookings_write)):
     """批量处理排课：action=cancel 取消课程（保留预约与财务历史），action=recycle 移入回收站（仅限无预约的排课）。"""
-    ids = [as_int(value, "排课编号") for value in payload.get("session_ids", [])]
-    if not ids:
-        raise HTTPException(400, "请先选择要处理的排课")
-    action = str(payload.get("action", "cancel")).strip()
-    if action not in {"cancel", "recycle"}:
-        raise HTTPException(400, "批量操作类型不合法")
-    rows = db.query(ClassSession).filter(ClassSession.id.in_(ids), ClassSession.deleted_at.is_(None)).all()
-    if not rows:
-        raise HTTPException(404, "排课不存在")
-    cancelled, recycled, skipped = 0, 0, []
-    affected: list[Booking] = []
-    for row in rows:
-        label = f"{row.session_date} {row.start_time}"
-        if action == "recycle":
-            if db.query(Booking).filter(Booking.session_id == row.id, Booking.deleted_at.is_(None)).count():
-                skipped.append(f"{label}：已有预约记录，请改为取消课程")
+    with SCHEDULE_WRITE_LOCK:
+        ids = [as_int(value, "排课编号") for value in payload.get("session_ids", [])]
+        if not ids:
+            raise HTTPException(400, "请先选择要处理的排课")
+        action = str(payload.get("action", "cancel")).strip()
+        if action not in {"cancel", "recycle"}:
+            raise HTTPException(400, "批量操作类型不合法")
+        rows = db.query(ClassSession).filter(ClassSession.id.in_(ids), ClassSession.deleted_at.is_(None)).all()
+        if not rows:
+            raise HTTPException(404, "排课不存在")
+        cancelled, recycled, skipped = 0, 0, []
+        affected: list[Booking] = []
+        for row in rows:
+            label = f"{row.session_date} {row.start_time}"
+            if action == "recycle":
+                if db.query(Booking).filter(Booking.session_id == row.id, Booking.deleted_at.is_(None)).count():
+                    skipped.append(f"{label}：已有预约记录，请改为取消课程")
+                    continue
+                try:
+                    move_to_recycle(db, "sessions", row.id, user)
+                except HTTPException as exc:
+                    skipped.append(f"{label}：{exc.detail}")
+                    continue
+                recycled += 1
                 continue
-            try:
-                move_to_recycle(db, "sessions", row.id, user)
-            except HTTPException as exc:
-                skipped.append(f"{label}：{exc.detail}")
-                continue
-            recycled += 1
-            continue
-        row.status = "cancelled"
-        for booking in row.bookings:
-            if booking.deleted_at is None and booking.status in {"booked", "checked_in"}:
-                transition_booking(db, booking, "cancel", user.username)
-                affected.append(booking)
-        cancelled += 1
-    audit(db, user, "schedule", f"batch_{action}", "class_session", detail={"session_ids": ids, "cancelled": cancelled, "recycled": recycled, "skipped": skipped})
-    db.commit()
+            row.status = "cancelled"
+            for booking in row.bookings:
+                if booking.deleted_at is None and booking.status in {"booked", "checked_in"}:
+                    transition_booking(db, booking, "cancel", user.username)
+                    affected.append(booking)
+            cancelled += 1
+        audit(db, user, "schedule", f"batch_{action}", "class_session", detail={"session_ids": ids, "cancelled": cancelled, "recycled": recycled, "skipped": skipped})
+        db.commit()
     for booking in affected:
         notify_booking(db, booking, cancelled=True)
     return {"ok": True, "cancelled": cancelled, "recycled": recycled, "skipped": skipped}
 
 
 @router.post("/sessions/copy-dates")
+@schedule_write_locked
 def copy_sessions_by_date(payload: dict = Body(...), db: Session = Depends(get_db), user: User = Depends(require_bookings_write)):
     """按日期复制课表：把来源日期的课程复制到目标日期，来源与目标可多组一一对应。"""
     source_dates = [valid_date(str(item), "来源日期") for item in payload.get("source_dates", [])]
@@ -378,6 +386,7 @@ def room_overview(date: str = Query(""), floor: str = Query(""), date_from: str 
 
 
 @router.post("/room-reservations")
+@schedule_write_locked
 def reserve_room(payload: dict = Body(...), db: Session = Depends(get_db), user: User = Depends(require_bookings_write)):
     room = db.get(Room, as_int(payload.get("room_id", 0), "教室"))
     if not room or room.deleted_at is not None:
@@ -407,6 +416,7 @@ def reserve_room(payload: dict = Body(...), db: Session = Depends(get_db), user:
 
 
 @router.post("/room-reservations/import-ics")
+@schedule_write_locked
 def import_room_reservations_ics(payload: dict = Body(...), db: Session = Depends(get_db), user: User = Depends(require_bookings_write)):
     """导入 Outlook 会议室日历：解析 ICS 文本并生成教室占用记录。
 
@@ -495,6 +505,7 @@ def import_room_reservations_ics(payload: dict = Body(...), db: Session = Depend
 
 
 @router.patch("/room-reservations/{reservation_id}")
+@schedule_write_locked
 def update_room_reservation(reservation_id: int, payload: dict = Body(...), db: Session = Depends(get_db), user: User = Depends(require_bookings_write)):
     row = db.get(RoomReservation, reservation_id)
     if not row or row.deleted_at is not None:
@@ -524,6 +535,7 @@ def update_room_reservation(reservation_id: int, payload: dict = Body(...), db: 
 
 
 @router.delete("/room-reservations/{reservation_id}")
+@schedule_write_locked
 def cancel_room_reservation(reservation_id: int, db: Session = Depends(get_db), user: User = Depends(require_bookings_write)):
     row = db.get(RoomReservation, reservation_id)
     if not row or row.deleted_at is not None:

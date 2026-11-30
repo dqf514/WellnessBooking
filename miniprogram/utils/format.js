@@ -80,7 +80,7 @@ function bookingStatusLabel(status) {
 }
 
 function orderStatusLabel(status) {
-  const labels = { pending: "待到店核销", redeemed: "已开卡", cancelled: "已取消" };
+  const labels = { pending: "待到店核销", paid: "已开卡", refunded: "已退款", cancelled: "已取消" };
   return labels[status] || status;
 }
 

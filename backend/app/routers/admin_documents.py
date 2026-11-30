@@ -5,8 +5,9 @@ from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, UploadF
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
-from ..config import UPLOAD_DIR
+from ..config import DOCUMENT_DIR
 from ..database import get_db
+from ..document_service import document_path
 from ..deps import require_members_view, require_members_write
 from ..log_util import audit
 from ..models import Member, MemberDocument, User
@@ -49,7 +50,7 @@ def upload_document(member_id: int, file: UploadFile = File(...), category: str 
     if not raw:
         raise HTTPException(400, "文件不能为空")
     stored_name = f"member-{member_id}-{uuid.uuid4().hex}{extension}"
-    (UPLOAD_DIR / stored_name).write_bytes(raw)
+    (DOCUMENT_DIR / stored_name).write_bytes(raw)
     row = MemberDocument(member_id=member_id, category=category, original_name=original_name, stored_name=stored_name, content_type=file.content_type or "application/octet-stream", size_bytes=len(raw), uploaded_by=user.username)
     db.add(row)
     db.flush()
@@ -95,7 +96,7 @@ def view_document(document_id: int, db: Session = Depends(get_db), _: User = Dep
     row = db.get(MemberDocument, document_id)
     if not row or row.deleted_at is not None:
         raise HTTPException(404, "文件不存在")
-    path = UPLOAD_DIR / row.stored_name
+    path = document_path(row.stored_name)
     if not path.exists():
         raise HTTPException(404, "文件已被移除")
     return FileResponse(path, media_type=row.content_type, filename=row.original_name, content_disposition_type="inline")
@@ -106,7 +107,7 @@ def download_document(document_id: int, db: Session = Depends(get_db), _: User =
     row = db.get(MemberDocument, document_id)
     if not row or row.deleted_at is not None:
         raise HTTPException(404, "文件不存在")
-    path = UPLOAD_DIR / row.stored_name
+    path = document_path(row.stored_name)
     if not path.exists():
         raise HTTPException(404, "文件已被移除")
     return FileResponse(path, media_type=row.content_type, filename=row.original_name)

@@ -10,6 +10,7 @@ Page({
   },
 
   onShow() {
+    this.visible = true;
     if (!getToken()) {
       wx.navigateTo({ url: "/pages/login/login?redirect=pages/code/code" });
       return;
@@ -18,10 +19,12 @@ Page({
   },
 
   onHide() {
+    this.visible = false;
     this.clearTimer();
   },
 
   onUnload() {
+    this.visible = false;
     this.clearTimer();
   },
 
@@ -41,9 +44,13 @@ Page({
       this.seq = (this.seq || 0) + 1;
       const imagePath = await downloadBinary("/api/public/me/check-in-code.png", `checkin-${this.seq}.png`, { "X-Check-In-Token": code.token });
       this.setData({ imagePath });
-      this.startCountdown(code);
+      if (this.visible) this.startCountdown(code);
     } catch (err) {
       this.setData({ error: err.message });
+      if (!getToken()) {
+        this.clearTimer();
+        wx.navigateTo({ url: "/pages/login/login?redirect=pages/code/code" });
+      }
     } finally {
       this.setData({ loading: false });
     }

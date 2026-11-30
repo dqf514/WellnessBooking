@@ -982,7 +982,7 @@ class RocketbirdImporter:
                 purchase_price=_float(row.get("金额")),
                 purchased_at=day,
                 starts_on=day,
-                expires_on=(datetime.fromisoformat(day) + timedelta(days=max(1, int(validity)))).strftime("%Y-%m-%d") if day else "",
+                expires_on=(datetime.fromisoformat(day) + timedelta(days=max(1, int(validity)) - 1)).strftime("%Y-%m-%d") if day else "",
                 total_sessions=None if unlimited else total,
                 remaining_sessions=None if unlimited else total,
                 benefits_json=product.benefits_json if product.benefits_json else "[]",

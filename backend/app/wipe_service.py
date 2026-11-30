@@ -12,7 +12,7 @@ from pathlib import Path
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from .config import UPLOAD_DIR
+from .config import DOCUMENT_DIR, UPLOAD_DIR
 from .database import engine
 from .log_util import audit
 from .models import AppSettings, SmsOtpCode, User
@@ -129,19 +129,20 @@ def _delete_tables(keep_user_id: int) -> dict[str, int]:
 
 
 def _clear_uploads() -> int:
-    """清空上传目录（会员档案图片等），保留目录本身。"""
+    """清空公开图片与私有附件，保留目录本身。"""
     removed = 0
-    if not UPLOAD_DIR.exists():
-        return removed
-    for item in UPLOAD_DIR.iterdir():
-        try:
-            if item.is_dir():
-                shutil.rmtree(item, ignore_errors=True)
-            else:
-                item.unlink()
-            removed += 1
-        except OSError:
+    for root in (UPLOAD_DIR, DOCUMENT_DIR):
+        if not root.exists():
             continue
+        for item in root.iterdir():
+            try:
+                if item.is_dir():
+                    shutil.rmtree(item, ignore_errors=True)
+                else:
+                    item.unlink()
+                removed += 1
+            except OSError:
+                continue
     return removed
 
 

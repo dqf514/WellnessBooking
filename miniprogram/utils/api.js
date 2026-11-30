@@ -64,6 +64,7 @@ function request(options) {
       header,
       timeout: 20000,
       success(res) {
+        if (res.statusCode === 401 && options.auth) clearToken();
         if (res.statusCode >= 200 && res.statusCode < 300) {
           resolve(res.data);
           return;
@@ -91,6 +92,7 @@ function uploadImage(filePath, url) {
       name: "file",
       header: { Authorization: `Bearer ${token}` },
       success(res) {
+        if (res.statusCode === 401) clearToken();
         let body = res.data;
         try {
           body = JSON.parse(res.data);
@@ -125,6 +127,7 @@ function downloadBinary(url, fileName, extraHeader) {
       header: Object.assign({ Authorization: `Bearer ${token}` }, extraHeader || {}),
       timeout: 20000,
       success(res) {
+        if (res.statusCode === 401) clearToken();
         if (res.statusCode < 200 || res.statusCode >= 300) {
           reject(new Error("二维码获取失败，请重试"));
           return;

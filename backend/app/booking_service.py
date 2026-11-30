@@ -250,7 +250,7 @@ def _open_pending_card(db: Session, card: MemberCard, on_date: str, booking: Boo
     """开卡日期待定的卡在首次签到时自动开卡：起始日为签到当天，有效期按产品天数顺延。"""
     validity = max(1, card.product.validity_days if card.product else 365)
     card.starts_on = on_date
-    card.expires_on = add_days(on_date, validity)
+    card.expires_on = add_days(on_date, validity - 1)
     card.start_pending = False
     card.opened_booking_id = booking.id
     transaction = db.query(Transaction).filter(Transaction.member_card_id == card.id, Transaction.kind == "purchase", Transaction.deleted_at.is_(None)).first()
@@ -325,14 +325,16 @@ def consume_booking(db: Session, booking: Booking) -> None:
             card.expires_on = add_days(card.expires_on, -days)
         benefit_type = _benefit_type_for(card, categories)
         _consume(db, card, categories, benefit_type)
-        booking.member_card_id = card.id
+        booking.member_card = card
+        booking.experience_voucher = None
         booking.consumed_type = f"benefit:{benefit_type}" if benefit_type else "card"
     else:
         voucher = db.get(ExperienceVoucher, booking.experience_voucher_id) if booking.experience_voucher_id else find_available_voucher(db, booking.member, categories, on_date)
         if not voucher or voucher.status != "active" or voucher.expires_on < on_date or voucher.course_type not in set(categories) | {"all"}:
             raise HTTPException(400, _no_entitlement_hint(db, booking.member, categories, on_date))
         _consume_voucher(db, voucher)
-        booking.experience_voucher_id = voucher.id
+        booking.member_card = None
+        booking.experience_voucher = voucher
         booking.consumed_type = "voucher"
     booking.consumed = True
 
@@ -342,18 +344,25 @@ def restore_consumption(db: Session, booking: Booking) -> None:
         return
     categories = session_categories(booking.session.course)
     consumed_type = booking.consumed_type or ""
-    if booking.member_card:
-        if consumed_type.startswith("benefit:"):
-            _restore(db, booking.member_card, categories, consumed_type[len("benefit:"):])
-        elif consumed_type == "card":
-            _restore(db, booking.member_card, categories, plain=True)
-        else:
-            _restore(db, booking.member_card, categories)
+    if consumed_type == "voucher":
+        if booking.experience_voucher:
+            _restore_voucher(db, booking.experience_voucher)
+    elif consumed_type:
+        if booking.member_card:
+            if consumed_type.startswith("benefit:"):
+                _restore(db, booking.member_card, categories, consumed_type[len("benefit:"):])
+            else:
+                _restore(db, booking.member_card, categories, plain=True)
+            _revert_pending_card(db, booking.member_card, booking)
+    elif booking.member_card:
+        _restore(db, booking.member_card, categories)
         _revert_pending_card(db, booking.member_card, booking)
-    if booking.experience_voucher:
+    elif booking.experience_voucher:
         _restore_voucher(db, booking.experience_voucher)
     booking.consumed = False
     booking.consumed_type = ""
+    booking.member_card = None
+    booking.experience_voucher = None
 
 
 def _release_session_slot(db: Session, booking: Booking) -> None:
