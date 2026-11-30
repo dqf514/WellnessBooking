@@ -1598,3 +1598,34 @@
 - 接口实测：指定 `room_id` 导入且日程 `LOCATION` 写的是另一间教室 → 日程仍落在指定教室；重复导入同一 `UID` → 跳过「已经导入过」；`room_id=9999` → 400「所选教室不存在，请重新选择」；不指定教室且地点无法匹配 → 跳过并提示「未指定教室」。
 - 界面实测：教室标题栏第三个按钮打开的窗口已预选该教室；批量窗口可加行、逐行选教室与文件（`.shots/rooms-import-ics-batch.png`、`.shots/rooms-import-ics-room.png`）。
 - 测试产生的两条占用已从开发库删除。
+
+## 四十二、Outlook 日历大文件分段导入与导入提速（2026-11-30）
+
+### 1. 后端：查重与冲突检测改为整批完成
+
+- `backend/app/routers/admin_schedule.py` 的 `import_room_reservations_ics()`：查重由「每条日程各查一次 `external_uid`」改为按批 `external_uid IN (...)`（每批 400 个）；冲突检测由「每条日程各查一次课程与占用」改为按本段涉及的日期批量取回后在内存里判重叠。
+- 重叠判断的时间值提前换算成分钟（新增模块级 `_clock()`），整段导入不再反复拆 "HH:MM" 字符串。
+- 本次导入内部的重叠检查由扁平列表 `pending` 改为按 `(教室, 日期)` 分桶的字典，只跟同一天同教室的日程比较——原实现是全量两两比较，属 O(n²)，条数一多就成倍变慢（3000 条 6.7 秒 → 1.15 秒）。
+- 查询条件刻意不带 `deleted_at IS NULL` / `status`：带上之后 SQLite 会改用 `deleted_at` 索引全表扫描，去掉则走 `external_uid` / `reservation_date` 索引精确命中，过滤改在内存里做。
+- 冲突取数改为只查本段涉及的日期（每 500 天一批 `IN`），不再按整个日期区间拉全量行。
+- 响应新增 `skipped_count`（跳过总数）；`skipped` 仍只回前 `ICS_MAX_SKIPPED_REASONS`（500）条，避免几万条原因撑爆响应。
+- 单次请求上限 `ICS_MAX_EVENTS_PER_REQUEST = 4000` 条日程，超过返回 400「单次提交的日程有 N 条，超过 4000 条，请分段导入」。
+
+### 2. 前端：按 VEVENT 边界切段，逐段提交
+
+- 新增 `src/lib/ics.ts`：`chunkRanges()` 只算切段下标不复制文本，`countChunks()` 提前给出段数，`iterIcsChunks()` 以生成器逐段产出（一次只持有一段）。
+- `src/pages/admin/RoomsPage.tsx` 的 `importIcs()`：改为逐文件读取、逐段提交，每段一次请求并累加 `created` / `total` / `skipped_count`；进度状态改为 `{ name, done, total }`，显示文件名与「第几段 / 共几段」。
+- 弹窗补充大文件说明文案。
+
+### 3. 文档
+
+- `docs/API.md` 第 8.32 节补充分段导入约定、4000 条上限与 `skipped_count`；`public/api-docs.html` 已重新生成。
+- `public/help.html` 第 8 步新增「大文件不用裁剪」一条。
+- `public/changelog-details.html` 追加 BATCH 30（图 133）；`docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`、`src/lib/changelog.ts` 同步。
+
+### 4. 验证
+
+- `npm run build`（`tsc -b` + vite build）通过。
+- 基准（同一台开发机、同一份文件）：3000 条日程 19.73 秒 → 1.15 秒；30000 条日程（16.8MB）一次性提交 419.28 秒 → 分段提交 21.6 秒；42.6MB / 30000 条分段提交约 24 秒。
+- 界面实测（CDP 走真实文件上传）：5000 条日程切成 4 段，进度提示按段刷新，落库 4986 条（其余与既有排课冲突被跳过）；再次导入同一文件 created=0，UID 去重生效。
+- 基准与测试产生的占用已从开发库删除（`room_reservations` 表清空）。

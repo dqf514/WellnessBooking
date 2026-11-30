@@ -12,6 +12,26 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-11-30",
     version: APP_VERSION,
+    title: { zh: "30MB 的日历也能导完，分段上传看得见进度", en: "A 30 MB calendar now imports fine, in parts, with visible progress" },
+    summary: { zh: "这一批解决的是「日历文件太大导不进来」。几十 MB 的 Outlook 会议室日历以前必须整个塞进一次请求，导入过程没有进度、看不到走到哪一步；服务端又是逐条查库、逐条比冲突，同一份文件里几千条日程要两两互相比对，条数一多就成倍变慢。现在浏览器会在文件里按日程边界切成若干段（每段最多 1500 条 / 2MB）依次上传，导入时明确显示「正在导入 文件名 第 2 / 8 段」，几十 MB 不用裁剪、不用按年份分批。服务端的查重与冲突检测改成整批完成，同一次导入内部的重叠检查也按教室与日期分桶。实测：3000 条日程从 19.7 秒降到 1.15 秒，3 万条日程（16.8MB）从 419 秒降到 21 秒，42.6MB 的大文件整批导入约 24 秒。同一份文件重复导入依旧按日程 UID 跳过，不会产生重复占用。", en: "This batch fixes the case of a calendar too large to import. A room calendar of tens of MB used to be pushed in a single request with no progress to look at, and the server checked duplicates and conflicts one event at a time — thousands of events in one file were compared against each other pairwise, so the slower it got the more it dragged. The browser now cuts the file along event boundaries (up to 1500 events / 2 MB per part) and uploads the parts one by one, showing “importing file, part 2 of 8” while it runs, so big files need neither trimming nor splitting by year. On the server, duplicate checks and conflict detection are done for the whole batch at once, and the overlap check inside one import is bucketed by room and day. Measured: 3000 events went from 19.7 s to 1.15 s, 30000 events (16.8 MB) from 419 s to 21 s, and a 42.6 MB file now imports in about 24 s. Re-importing the same file still skips by event UID, so nothing is duplicated." },
+    groups: [
+      { title: { zh: "大文件自动分段上传", en: "Big files upload in parts" }, points: [
+        { zh: "几十 MB 的 .ics 直接传即可，不用裁剪、不用按年份分批", en: "Tens of MB can be uploaded as they are — no trimming, no splitting by year" },
+        { zh: "按日程边界切成若干段，每段最多 1500 条 / 2MB，一段一段依次提交", en: "The file is cut along event boundaries, at most 1500 events / 2 MB per part, and the parts are posted one by one" },
+        { zh: "导入中实时显示「正在导入 文件名 第 2 / 8 段」，导入期间请勿关闭页面", en: "The window shows “importing file, part 2 of 8” while it runs — do not close the page" },
+        { zh: "导完统一提示导入条数与解析条数；被跳过的条数与前几条原因也会列出", en: "One summary at the end gives the imported and parsed counts, plus how many were skipped and why" },
+      ] },
+      { title: { zh: "导入不再越导越慢", en: "Imports no longer slow down" }, points: [
+        { zh: "查重与冲突检测由逐条查库改为整批完成", en: "Duplicate checks and conflict detection are done for the whole batch instead of row by row" },
+        { zh: "同一次导入内部的重叠检查按教室与日期分桶，不再两两互相比对", en: "The overlap check inside one import is bucketed by room and day instead of comparing every pair" },
+        { zh: "3000 条日程 19.7 秒 → 1.15 秒；3 万条日程 419 秒 → 21 秒", en: "3000 events: 19.7 s → 1.15 s; 30000 events: 419 s → 21 s" },
+        { zh: "重复导入同一份文件依旧按日程 UID 跳过，不会产生重复占用", en: "Re-importing the same file is still skipped by event UID, so nothing is duplicated" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-11-30",
+    version: APP_VERSION,
     title: { zh: "Outlook 日历按教室导入，一个教室一个日历一次搞定", en: "Outlook calendars import per room: one room, one calendar, one pass" },
     summary: { zh: "教室的 Outlook 日历导入改成「按教室归位」。以前导入窗口一次只处理一个 .ics 文件，教室要靠日程里写的地点名去猜；几个会议室各用各的 Outlook 日历时很容易导错地方。现在每一行就是一间教室加它自己的 .ics 文件：左边选教室、右边选文件，点「再加一间教室」继续加行，一个教室一个日历一次全部导完。选定了教室，该文件里的全部日程都归到这一间教室，不再依赖日程里写的地点，留空则仍按地点自动匹配。教室列表取全部教室，不受当前查看日期与楼层筛选影响；每间教室的标题栏还多了一个导入按钮，点一下就只导入那一间教室，教室已经选好、只需挑文件。选了一个不存在的教室时明确提示「所选教室不存在，请重新选择」，不再悄悄退回自动匹配。", en: "Outlook room calendars now import per room. The import window used to handle a single .ics file and had to guess the room from the event location, which is error-prone when every room keeps its own Outlook calendar. Each row is now one room plus its own .ics file: pick the room on the left and the file on the right, add rows as needed, and import them all in one go. When a room is chosen, every event in that file belongs to that room — no more relying on the location text; leaving the room empty still matches by location. The room list contains every room, no longer filtered by the date or floor on screen, and each room’s header gained an import button that opens the window with that room already selected. Picking a room that does not exist now says so instead of quietly falling back to matching by location." },
     groups: [

@@ -25,6 +25,18 @@ router = APIRouter(prefix="/api/admin", tags=["admin-schedule"])
 SESSION_FIELDS = {"course_id", "teacher_id", "room_id", "session_date", "start_time", "end_time", "capacity", "status", "notes"}
 ROOM_FIELDS = {"name", "name_en", "capacity", "floor", "sort_order", "color", "active"}
 COURSE_TYPES = {"group", "private", "assessment", "workshop", "training", "enterprise", "all"}
+# 单次导入的日程上限：前端按 VEVENT 边界把大文件分段提交，每段一次请求。
+ICS_MAX_EVENTS_PER_REQUEST = 4000
+# 响应里返回的跳过原因条数上限（另有 skipped_count 给出总数），避免几万条原因撑爆响应。
+ICS_MAX_SKIPPED_REASONS = 500
+
+
+def _clock(value: str) -> int:
+    """把 "HH:MM" 换成分钟数，空值当 0；导入时一次算好，避免反复拆字符串。"""
+    try:
+        return minutes(str(value or "").strip())
+    except ValueError:
+        return 0
 
 
 def _session_query(db: Session):
@@ -376,6 +388,7 @@ def import_room_reservations_ics(payload: dict = Body(...), db: Session = Depend
     """导入 Outlook 会议室日历：解析 ICS 文本并生成教室占用记录。
 
     指定 room_id 时全部归到该教室（一个教室一个 Outlook 日历的典型用法）；不指定时按日程里的地点自动匹配教室名称。
+    大文件由前端按 VEVENT 边界分段提交；查重与冲突检测都按批处理，避免逐条查库。
     """
     text = str(payload.get("ics") or "")
     if not text.strip():
@@ -383,14 +396,16 @@ def import_room_reservations_ics(payload: dict = Body(...), db: Session = Depend
     events = parse_ics(text)
     if not events:
         raise HTTPException(400, "没有解析到有效日程，请确认文件是日历导出（.ics）")
+    if len(events) > ICS_MAX_EVENTS_PER_REQUEST:
+        raise HTTPException(400, f"单次提交的日程有 {len(events)} 条，超过 {ICS_MAX_EVENTS_PER_REQUEST} 条，请分段导入")
     rooms = {row.id: row for row in db.query(Room).filter(Room.deleted_at.is_(None)).all()}
     default_room_id = as_int(payload.get("room_id", 0), "教室")
     if default_room_id and default_room_id not in rooms:
         raise HTTPException(400, "所选教室不存在，请重新选择")
     usage_type = str(payload.get("usage_type") or "outlook")
-    created = 0
     skipped: list[str] = []
-    pending: list[tuple[int, str, str, str]] = []
+    # 1) 先把每条日程归到教室。
+    assigned: list[tuple[dict, Room]] = []
     for event in events:
         room = rooms.get(default_room_id)
         if not room:
@@ -401,24 +416,59 @@ def import_room_reservations_ics(payload: dict = Body(...), db: Session = Depend
         if not room:
             skipped.append(f"{event['date']} {event['summary']}：未指定教室")
             continue
-        if event["uid"] and db.query(RoomReservation).filter(RoomReservation.external_uid == event["uid"], RoomReservation.deleted_at.is_(None)).first():
+        assigned.append((event, room))
+    # 2) 批量查重：一次问出这一段里所有已导入过的 UID，不再逐条查库。
+    # 这里刻意不在 SQL 里加 deleted_at 条件：带上它 SQLite 会改用 deleted_at 索引，把整张表扫一遍；
+    # 去掉之后走 external_uid 索引，几十条 UID 一次命中，回收站里的记录在内存里过滤掉即可。
+    existing_uids: set[str] = set()
+    uids = [event["uid"] for event, _ in assigned if event["uid"]]
+    for index in range(0, len(uids), 400):
+        rows = db.query(RoomReservation.external_uid, RoomReservation.deleted_at).filter(RoomReservation.external_uid.in_(uids[index:index + 400])).all()
+        existing_uids.update(row[0] for row in rows if row[1] is None)
+    # 3) 批量取冲突：只查本段涉及的日期，重叠判断放在内存里做。
+    # busy 的键是 (教室, 日期)，值里的时间提前换算成分钟，整段导入不用反复拆字符串。
+    busy: dict[tuple[int, str], list[tuple[int, int, str]]] = {}
+    if assigned:
+        dates = sorted({event["date"] for event, _ in assigned})
+        room_ids = {room.id for _, room in assigned}
+        for index in range(0, len(dates), 500):
+            window = dates[index:index + 500]
+            # 同样只按日期取数，教室、状态、回收站状态在内存里判断，走日期索引才不会全表扫。
+            session_rows = db.query(ClassSession.room_id, ClassSession.session_date, ClassSession.start_time, ClassSession.end_time, ClassSession.status, ClassSession.deleted_at, Course.name).join(Course, ClassSession.course_id == Course.id).filter(
+                ClassSession.session_date.in_(window)).all()
+            for room_id, session_date, start_time, end_time, status, deleted_at, course_name in session_rows:
+                if room_id not in room_ids or status != "scheduled" or deleted_at is not None:
+                    continue
+                busy.setdefault((room_id, session_date), []).append((_clock(start_time), _clock(end_time), f"与课程 {course_name} 冲突"))
+            reservation_rows = db.query(RoomReservation.room_id, RoomReservation.reservation_date, RoomReservation.start_time, RoomReservation.end_time, RoomReservation.title, RoomReservation.status, RoomReservation.deleted_at).filter(
+                RoomReservation.reservation_date.in_(window)).all()
+            for room_id, reservation_date, start_time, end_time, title, status, deleted_at in reservation_rows:
+                if room_id not in room_ids or status != "active" or deleted_at is not None:
+                    continue
+                busy.setdefault((room_id, reservation_date), []).append((_clock(start_time), _clock(end_time), f"与预约 {title} 冲突"))
+    # 4) 逐条判定，命中的一律批量写入。
+    # 本次导入内部的互相重叠检查也按 (教室, 日期) 分桶，只跟同一天同教室的日程比；
+    # 否则一段几千条日程会退化成两两比较，条数一多就卡住。
+    pending: dict[tuple[int, str], list[tuple[int, int]]] = {}
+    rows_to_create: list[RoomReservation] = []
+    for event, room in assigned:
+        if event["uid"] and event["uid"] in existing_uids:
             skipped.append(f"{event['date']} {event['summary']}：已经导入过")
             continue
-        conflict = next((item for item in pending if item[0] == room.id and item[1] == event["date"] and overlaps(event["start_time"], event["end_time"], item[2], item[3])), None)
+        start_min = _clock(event["start_time"])
+        end_min = _clock(event["end_time"])
+        conflict = next((label for begin, finish, label in busy.get((room.id, event["date"]), ()) if start_min < finish and begin < end_min), "")
+        if not conflict and any(start_min < finish and begin < end_min for begin, finish in pending.get((room.id, event["date"]), ())):
+            conflict = "与本次导入的其他日程重叠"
         if conflict:
-            skipped.append(f"{event['date']} {event['start_time']}-{event['end_time']}：与本次导入的其他日程重叠")
+            skipped.append(f"{event['date']} {event['start_time']}-{event['end_time']}：{conflict}")
             continue
-        try:
-            _validate_room_reservation(db, room, event["date"], event["start_time"], event["end_time"])
-        except HTTPException as exc:
-            skipped.append(f"{event['date']} {event['start_time']}-{event['end_time']}：{exc.detail}")
-            continue
-        db.add(RoomReservation(room_id=room.id, title=event["summary"][:160], reservation_date=event["date"], start_time=event["start_time"], end_time=event["end_time"], usage_type=usage_type, notes=event["description"][:500], external_uid=event["uid"][:160], source="outlook", created_by=user.username))
-        pending.append((room.id, event["date"], event["start_time"], event["end_time"]))
-        created += 1
-    audit(db, user, "room", "import_ics", "room", default_room_id, {"created": created, "skipped": len(skipped)})
+        rows_to_create.append(RoomReservation(room_id=room.id, title=event["summary"][:160], reservation_date=event["date"], start_time=event["start_time"], end_time=event["end_time"], usage_type=usage_type, notes=event["description"][:500], external_uid=event["uid"][:160], source="outlook", created_by=user.username))
+        pending.setdefault((room.id, event["date"]), []).append((start_min, end_min))
+    db.add_all(rows_to_create)
+    audit(db, user, "room", "import_ics", "room", default_room_id, {"created": len(rows_to_create), "skipped": len(skipped), "parsed": len(events)})
     db.commit()
-    return {"ok": True, "created": created, "skipped": skipped, "total": len(events)}
+    return {"ok": True, "created": len(rows_to_create), "skipped": skipped[:ICS_MAX_SKIPPED_REASONS], "skipped_count": len(skipped), "total": len(events)}
 
 
 @router.patch("/room-reservations/{reservation_id}")
