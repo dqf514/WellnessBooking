@@ -58,6 +58,9 @@ export function RoomsPage() {
   const [error, setError] = useState("");
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [boardOpen, setBoardOpen] = useState(false);
+  // 全屏大屏固定看「某一天的全部教室」：单教室的周/月视图不参与，避免整月的安排挤成一条时间轴。
+  const [boardRooms, setBoardRooms] = useState<OverviewRoom[]>([]);
+  const [boardDate, setBoardDate] = useState(date);
   const [importOpen, setImportOpen] = useState(false);
   const [importRows, setImportRows] = useState<ImportRow[]>([{ key: 1, roomId: "", file: null }]);
   const [importSkipped, setImportSkipped] = useState<string[]>([]);
@@ -102,6 +105,15 @@ export function RoomsPage() {
     finally { setLoading(false); }
   }, [date, floor, singleMode, focusRoomId, range.from, range.to]);
   useEffect(() => { void load(); }, [load]);
+  // 大屏的数据单独取：只看某一天的各教室占用（不带教室与区间参数），因此永远是日视图。
+  const loadBoard = useCallback(async (day: string) => {
+    try {
+      const query = new URLSearchParams({ date: day });
+      if (floor) query.set("floor", floor);
+      const result = await apiFetch<{ rooms: OverviewRoom[] }>(`/api/admin/rooms/overview?${query}`);
+      setBoardRooms(result.rooms);
+    } catch (err) { setError(err instanceof Error ? err.message : local("大屏加载失败", "Full screen loading failed")); }
+  }, [floor, local]);
   useEffect(() => { void apiFetch<Meta>("/api/admin/meta").then(setMeta).catch((err) => setError(err.message)); }, []);
   useEffect(() => { setPage(0); }, [date, floor, compact]);
   useEffect(() => {
@@ -180,8 +192,16 @@ export function RoomsPage() {
   }
   // 打开全屏大屏：同时进入浏览器全屏，隐藏地址栏与工具栏，只留排课内容。
   function openBoard() {
+    setBoardDate(date);
     setBoardOpen(true);
+    void loadBoard(date);
     requestBoardFullscreen();
+  }
+  // 大屏左右翻页：只翻大屏自己的日期，底下的页面不动。
+  function shiftBoard(delta: number) {
+    const next = addDays(boardDate, delta);
+    setBoardDate(next);
+    void loadBoard(next);
   }
   function openForm(id?: number, time = "15:00", reservation?: RoomReservation, dayOverride = "") {
     setEditingReservation(reservation ?? null);
@@ -280,7 +300,7 @@ export function RoomsPage() {
     {editingSession && meta && <SessionEditor meta={meta} session={editingSession} onClose={() => setEditingSession(null)} onSaved={load}/>}
     {newSession && meta && <SessionEditor meta={meta} initial={newSession} onClose={() => setNewSession(null)} onSaved={load}/>}
     {confirmCancel && <Modal title={local("取消教室预约", "Cancel room reservation")} onClose={() => setConfirmCancel(false)}><div className="logout-confirmation"><p>{local("取消后该时段会立即释放，操作记录将保留。", "The time slot will be released immediately. The audit record is preserved.")}</p><div className="logout-confirmation-actions"><button className="button button-outline" onClick={() => setConfirmCancel(false)} type="button">{local("返回", "Back")}</button><button className="button button-danger-ghost" disabled={busy} onClick={() => void cancelReservation()} type="button">{local("确认取消", "Confirm")}</button></div></div></Modal>}
-    {boardOpen && <RoomScheduleBoard rooms={rooms} date={date} hours={hours} local={local} onPrev={() => shiftDate(-1)} onNext={() => shiftDate(1)} onClose={() => setBoardOpen(false)}/>}
+    {boardOpen && <RoomScheduleBoard rooms={boardRooms} date={boardDate} hours={hours} local={local} onPrev={() => shiftBoard(-1)} onNext={() => shiftBoard(1)} onClose={() => setBoardOpen(false)}/>}
     {importOpen && <Modal title={local("导入 Outlook 会议室日历", "Import Outlook room calendar")} onClose={() => setImportOpen(false)}><form className="form-grid two-columns" onSubmit={importIcs}><p className="form-help span-two">{local("在 Outlook（网页版或客户端）里打开会议室日历 →「导出日历」→ 选择「保存为文件」，得到 .ics 文件后在这里上传。系统会解析日程并生成教室占用；每周重复的日程会自动展开，重复导入同一条不会重复占用。", "In Outlook open the meeting-room calendar → Save Calendar → choose “Save as file”, then upload the .ics file here. Recurring events are expanded and duplicates are skipped.")}</p><p className="form-help span-two">{local("几十 MB 的大文件不用裁剪，系统会自动分成若干段依次上传，导入时会显示「第几段 / 共几段」，请勿中途关闭页面。", "Files of tens of MB do not need trimming: they are uploaded in parts one by one, and the progress shows which part is being imported. Please keep the page open.")}</p><p className="form-help span-two">{local("一个教室一个 Outlook 日历时，每行放一间教室和它自己的 .ics 文件，选好后点“开始导入”即可一次导入完；也可以只点教室标题栏里的导入按钮，单独导入那一间教室。", "When every room has its own Outlook calendar, put one room and its .ics file on each row and import them all at once. You can also use the import button on a room’s header to import that single room.")}</p><div className="span-two import-ics-list">{importRows.map((row) => <div className="import-ics-row" key={row.key}><select value={row.roomId} aria-label={local("归入教室", "Room")} onChange={(event) => setImportRows((rows) => rows.map((item) => item.key === row.key ? { ...item, roomId: event.target.value } : item))}><option value="">{local("按日程地点自动匹配", "Match by location")}</option>{allRooms.map((room) => <option key={room.id} value={room.id}>{local(room.name, room.name_en)} · {room.floor}</option>)}</select><label className="file-button import-ics-file"><Icon name="download" size={15}/><span>{row.file?.name ?? local("选择 .ics 文件", "Choose an .ics file")}</span><input type="file" accept=".ics,text/calendar" onChange={(event) => setImportRows((rows) => rows.map((item) => item.key === row.key ? { ...item, file: event.target.files?.[0] ?? null } : item))}/></label><button className="icon-button" type="button" aria-label={local("删除这一行", "Remove this row")} disabled={importRows.length <= 1} onClick={() => setImportRows((rows) => rows.filter((item) => item.key !== row.key))}>×</button></div>)}</div><button className="button button-outline span-two" type="button" onClick={() => { importKey.current += 1; const key = importKey.current; setImportRows((rows) => [...rows, { key, roomId: "", file: null }]); }}>{local("再加一间教室", "Add another room")}</button><div className="span-two form-info"><Badge tone="blue">{local("冲突检测", "Conflict check")}</Badge> {local("与已有课程或教室预约重叠的时间段会被跳过，不会覆盖现有安排。", "Slots overlapping existing classes or reservations are skipped.")}</div><button className="button button-primary button-full span-two" disabled={busy || !importRows.some((row) => row.file)} type="submit">{busy ? local("导入中…", "Importing…") : local("开始导入", "Import")}</button>{importProgress && <p className="form-help span-two import-progress">{local(`正在导入 ${importProgress.name} 第 ${importProgress.done} / ${importProgress.total} 段…大文件会自动分段上传，请勿关闭页面。`, `Importing ${importProgress.name}, part ${importProgress.done} of ${importProgress.total}… large files are uploaded in parts, please keep the page open.`)}</p>}<button className="button button-outline button-full span-two" type="button" onClick={() => setImportOpen(false)}>{local("取消", "Cancel")}</button></form></Modal>}
   </div>;
 }

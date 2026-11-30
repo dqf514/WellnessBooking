@@ -1045,8 +1045,8 @@ input[type="number"] { -moz-appearance: textfield; }
 .room-board-slots > i { position: absolute; right: 0; left: 0; height: 1px; background: #e9ede5; }
 .room-board-block { position: absolute; right: 3px; left: 3px; z-index: 2; display: flex; flex-direction: column; justify-content: center; overflow: hidden; container-type: size; padding: 1px 5px; border-left: 3px solid var(--course-color); border-radius: 2px; background: color-mix(in srgb, var(--course-color) 17%, white); }
 .room-board-block > span, .room-board-block > strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.room-board-block > span { color: var(--muted); font-size: max(10px, min(30cqh, 12cqw)); line-height: 1.15; }
-.room-board-block > strong { font-size: max(12px, min(42cqh, 20cqw)); line-height: 1.15; }
+.room-board-block > span { color: var(--muted); font-size: max(10px, min(30cqh, 12cqw, 15px)); line-height: 1.15; }
+.room-board-block > strong { font-size: max(12px, min(42cqh, 20cqw, 24px)); line-height: 1.15; }
 .room-board-block.internal-block { border-color: var(--amber); background: #f3e8d7; }
 .room-board-block.internal-block.company, .room-board-block.internal-block.enterprise { border-color: var(--blue); background: var(--blue-soft); }
 .room-board-block.internal-block.outlook { border-color: #7a6fb0; background: #ece9f6; }

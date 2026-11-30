@@ -1785,3 +1785,25 @@
 
 - `npm run build`（`tsc -b` + vite build）通过。
 - Chrome DevTools Protocol 实测：进入教室总览 → 点「单教室模式」，`.room-view-switch` 中激活项为「月」，`.room-month-cell` 渲染 42 格，范围标签显示「2026 年 11 月」，默认选中下拉框第一间教室。
+
+## 四十九、全屏大屏固定只看当天（2026-11-30）
+
+### 1. 前端
+
+- `src/pages/admin/RoomsPage.tsx`：大屏的数据与页面数据解耦，新增 `boardRooms` / `boardDate` 两个状态与 `loadBoard(day)` 回调。
+  - `loadBoard` 只按 `date`（可带 `floor`）请求 `/api/admin/rooms/overview`，**不带 `room_id` / `date_from` / `date_to`**，因此返回的永远是**所选日期当天的全部教室**占用。
+  - `openBoard()` 改为 `setBoardDate(date)` + `setBoardOpen(true)` + `void loadBoard(date)` + `requestBoardFullscreen()`；大屏渲染改用 `rooms={boardRooms} date={boardDate}`。
+  - 大屏的 ← → 由 `shiftBoard(delta)` 处理，只翻大屏自己的日期并重新取数，**不再联动页面的 `date`**。
+- 问题根因：此前大屏直接复用页面的 `rooms`；单教室模式下该状态是「一间教室 + 一整段区间（周 7 天 / 月 42 天）」的合并结果，31 天以上的占用被压进同一条日时间轴，且只有一列时列宽铺满全屏，`.room-board-block > strong` 的 `20cqw` 字号被撑到数百像素。
+- `src/styles.css`：`.room-board-block > span` 字号由 `max(10px, min(30cqh, 12cqw))` 改为 `max(10px, min(30cqh, 12cqw, 15px))`，`.room-board-block > strong` 由 `max(12px, min(42cqh, 20cqw))` 改为 `max(12px, min(42cqh, 20cqw, 24px))`，为色块文字加封顶，多列窄列时的观感不变，单列时不再爆字。
+
+### 2. 文档
+
+- `docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`、`public/changelog-details.html`（新增 BATCH 37 章节与修复条目「大屏被单教室搅乱」）、`src/lib/changelog.ts` 同步本次改动。
+- `public/help.html` 的「教室总览与内部占用」补充说明：全屏排课表固定显示当天全部教室，与单教室的周 / 月视图互不影响。
+- 未涉及接口变更，`docs/API.md` 与 `public/api-docs.html` 无需改动。
+
+### 3. 验证
+
+- `npm run build`（`tsc -b` + vite build）通过。
+- Chrome DevTools Protocol 实测：教室总览 → 单教室模式 → 切到周视图 → 点「全屏排课表」：`.room-board-column` 渲染 18 列（当天全部教室）、色块 6 个、日期 `2026-11-30`，色块标题最大字号 13px，文字溢出色块的块数 0；按 → 后大屏日期变为 `2026-12-01`、仍为 18 列。

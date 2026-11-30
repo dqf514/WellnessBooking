@@ -12,6 +12,20 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-11-30",
     version: APP_VERSION,
+    title: { zh: "全屏大屏固定只看当天，不再被单教室搅乱", en: "The full-screen board always shows a single day" },
+    summary: { zh: "在「单教室模式」下点「全屏排课表」，大屏以前直接沿用了页面上那间教室的数据，于是整周甚至整月的占用被一起塞进同一条日时间轴，色块层层叠压、字号撑到几百像素，一眼根本看不明白。现在全屏大屏固定显示所选日期当天的全部教室排课：进大屏就是干净的一天，和投到公共区域大屏的用途完全一致；大屏里的左右箭头只翻大屏自己的日期，底下的页面不动。色块文字另外加了字号上限，教室少的时候也不会被撑成大号字挤在一起。", en: "Opening the full-screen schedule while the single-room mode was on used to reuse that room’s data, so a whole week or month of bookings was crammed onto one day’s timeline — blocks piled on top of each other and the type blew up to hundreds of pixels. The board now always shows the chosen date across every room: a clean single day, exactly what a public display needs. The arrow keys page the board’s own date and leave the page behind untouched. Block text is capped as well, so a venue with few rooms no longer ends up with giant overlapping labels." },
+    groups: [
+      { title: { zh: "大屏永远只看当天", en: "The board is always a single day" }, points: [
+        { zh: "大屏的数据单独取：只按所选日期请求各教室的占用，不带教室与区间参数", en: "The board fetches its own data: the rooms for the chosen date only, with no room or range filter" },
+        { zh: "不管底下页面停在单教室的日 / 周 / 月哪一种视图，大屏看到的都是当天全部教室", en: "Whatever the single-room day, week or month view is showing behind it, the board shows every room for that one day" },
+        { zh: "左右箭头只翻大屏自己的日期，底下页面的日期不动", en: "The arrow keys page the board’s own date; the page behind stays where it was" },
+        { zh: "色块文字加了字号上限，教室少时不再被撑成大号字挤在一起", en: "Block text is capped, so a venue with few rooms no longer gets giant overlapping labels" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-11-30",
+    version: APP_VERSION,
     title: { zh: "单教室模式默认打开月视图，整月安排一眼摊开", en: "Single-room mode now opens on the month view" },
     summary: { zh: "教室总览的「单教室模式」进入后，视图以前默认停在日视图，想看一间教室这个月被排了什么只能一天一天往前翻。现在默认就是月视图：一间教室的整月安排一眼摊开，每格列出当天的课程与占用并标出有安排的天数；要细看某一天，点「查看当天」跳回当天。日 / 周视图照旧随时可切，左右箭头仍按当前视图翻页——看月视图时就是前后一个月。", en: "Opening the room overview’s single-room mode used to land on the day view, so finding out what one room looked like over a month meant paging through the days by hand. It now opens on the month view: the whole month laid out as a calendar grid, each cell listing that day’s classes and reservations and marking how many items fall on it. Tap “Open day” on any cell to jump back to that day. The day and week views are still a click away, and the arrows still page by the current unit — a month when the month view is showing." },
     groups: [
