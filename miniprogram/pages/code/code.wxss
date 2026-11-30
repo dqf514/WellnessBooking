@@ -1,0 +1,27 @@
+.code-wrap { padding-bottom: 80rpx; }
+
+.code-card { text-align: center; }
+.code-card .card-sub { display: block; margin-top: 8rpx; }
+
+.qr-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 460rpx;
+  height: 460rpx;
+  margin: 30rpx auto 20rpx;
+  padding: 20rpx;
+  border: 1rpx solid var(--line);
+  border-radius: 20rpx;
+  background: #fff;
+}
+
+.qr-image { width: 420rpx; height: 420rpx; }
+
+.qr-placeholder { color: var(--muted); font-size: 26rpx; }
+
+.countdown { display: flex; align-items: baseline; justify-content: center; margin-bottom: 26rpx; }
+.countdown-num { color: var(--pine-900); font-size: 44rpx; font-weight: 600; }
+.countdown-unit { margin-left: 10rpx; color: var(--muted); font-size: 24rpx; }
+
+.tip-line { display: block; margin-bottom: 12rpx; color: var(--muted); font-size: 25rpx; }

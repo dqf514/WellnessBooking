@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "课表",
+  "navigationBarBackgroundColor": "#173f35",
+  "navigationBarTextStyle": "white",
+  "enablePullDownRefresh": true
+}

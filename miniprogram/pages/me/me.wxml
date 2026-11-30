@@ -1,0 +1,177 @@
+<view class="wrap">
+  <view wx:if="{{!logged}}" class="card">
+    <view class="empty">还没有登录</view>
+    <button class="btn btn-primary btn-block" bindtap="goLogin">手机号登录</button>
+  </view>
+
+  <block wx:else>
+    <text wx:if="{{error}}" class="notice notice-error">{{error}}</text>
+
+    <view class="tabs">
+      <view
+        wx:for="{{tabs}}"
+        wx:key="key"
+        class="tab {{tab === item.key ? 'active' : ''}}"
+        data-tab="{{item.key}}"
+        bindtap="switchTab"
+      >{{item.label}}</view>
+    </view>
+
+    <!-- 个人信息 -->
+    <block wx:if="{{tab === 'profile'}}">
+      <view class="card">
+        <view class="profile-head">
+          <image wx:if="{{photoUrl}}" class="avatar" src="{{photoUrl}}" mode="aspectFill"/>
+          <view wx:else class="avatar avatar-empty">照片</view>
+          <view class="profile-main">
+            <text class="profile-name">{{member.name || '会员'}}</text>
+            <text class="profile-phone">{{member.phone}}</text>
+          </view>
+        </view>
+        <view class="btn-row">
+          <button class="btn btn-ghost btn-sm" bindtap="choosePhoto">{{photoUrl ? '更换照片' : '上传照片'}}</button>
+          <button class="btn btn-outline btn-sm" bindtap="openPhonePanel">更换手机号</button>
+          <button class="btn btn-ghost btn-sm" bindtap="openCode">到店签到码</button>
+        </view>
+      </view>
+
+      <view class="card">
+        <view class="card-head"><text class="card-title">基本资料</text></view>
+        <view class="field">
+          <text class="field-label">姓名</text>
+          <input class="input" value="{{name}}" placeholder="请输入姓名" bindinput="onNameInput"/>
+        </view>
+        <view class="field">
+          <text class="field-label">出生日期</text>
+          <picker mode="date" value="{{birthDate}}" start="1900-01-01" end="2099-12-31" bindchange="onBirthChange">
+            <view class="input picker-input">{{birthDate || '请选择出生日期'}}</view>
+          </picker>
+        </view>
+        <button class="btn btn-primary btn-block" bindtap="saveProfile" disabled="{{busy}}">保存资料</button>
+      </view>
+
+      <view class="card">
+        <view class="card-head"><text class="card-title">体验券</text></view>
+        <view wx:if="{{!vouchers.length}}" class="empty">暂时没有可用的体验券</view>
+        <view class="list-item" wx:for="{{vouchers}}" wx:key="id">
+          <view class="list-item-main">
+            <text class="list-item-title">体验券</text>
+            <text class="list-item-meta">剩余 {{item.remaining_sessions}} / {{item.total_sessions}} 次</text>
+            <text class="list-item-meta">有效期至 {{item.expires_on}}</text>
+          </view>
+          <view class="list-item-side"><text class="tag">{{item.course_type}}</text></view>
+        </view>
+      </view>
+
+      <button class="btn btn-danger btn-block logout-btn" bindtap="logout">退出登录</button>
+    </block>
+
+    <!-- 我的预约 -->
+    <block wx:if="{{tab === 'bookings'}}">
+      <view class="card">
+        <view class="card-head"><text class="card-title">待上课程</text><text class="card-sub">{{upcoming.length}} 节</text></view>
+        <view wx:if="{{!upcoming.length}}" class="empty">暂无待上的课</view>
+        <view class="list-item" wx:for="{{upcoming}}" wx:key="id">
+          <view class="list-item-main">
+            <text class="list-item-title">{{item.course_name}}</text>
+            <text class="list-item-meta">{{item.session_date}} {{item.start_time}}–{{item.end_time}}</text>
+            <text class="list-item-meta">{{item.teacher_name}} · {{item.room_name}}</text>
+            <text class="list-item-meta">{{item.card_name}}</text>
+          </view>
+          <view class="list-item-side">
+            <text class="tag tag-blue">{{item.statusLabel}}</text>
+            <view class="side-btn">
+              <button class="btn btn-outline btn-sm" data-id="{{item.id}}" bindtap="copyBooking">复制</button>
+              <button class="btn btn-danger btn-sm" data-id="{{item.id}}" bindtap="cancelBooking">取消</button>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="card">
+        <view class="card-head"><text class="card-title">历史记录</text><text class="card-sub">{{history.length}} 条</text></view>
+        <view wx:if="{{!history.length}}" class="empty">还没有历史记录</view>
+        <view class="list-item" wx:for="{{history}}" wx:key="id">
+          <view class="list-item-main">
+            <text class="list-item-title">{{item.course_name}}</text>
+            <text class="list-item-meta">{{item.session_date}} {{item.start_time}}–{{item.end_time}}</text>
+            <text class="list-item-meta">{{item.teacher_name}}</text>
+          </view>
+          <view class="list-item-side"><text class="tag tag-gray">{{item.statusLabel}}</text></view>
+        </view>
+      </view>
+    </block>
+
+    <!-- 我的卡 -->
+    <block wx:if="{{tab === 'cards'}}">
+      <view class="card">
+        <view class="card-head"><text class="card-title">我的卡</text><text class="card-sub">{{cards.length}} 张</text></view>
+        <view wx:if="{{!cards.length}}" class="empty">还没有会员卡</view>
+        <view class="card-item" wx:for="{{cards}}" wx:key="id">
+          <view class="card-item-head">
+            <text class="card-item-name">{{item.product_name}}</text>
+            <text class="tag {{item.status === 'active' ? '' : 'tag-gray'}}">{{item.display_status}}</text>
+          </view>
+          <view class="card-item-meta">剩余 {{item.remaining_sessions}} / {{item.total_sessions}} 次</view>
+          <view class="card-item-meta">有效期 {{item.starts_on}} 至 {{item.expires_on}}</view>
+          <view class="card-item-meta" wx:if="{{item.sharedNames}}">共享给：{{item.sharedNames}}</view>
+        </view>
+        <button class="btn btn-outline btn-block" bindtap="openCards">看看还有哪些卡可以买</button>
+      </view>
+    </block>
+
+    <!-- 购卡申请 -->
+    <block wx:if="{{tab === 'orders'}}">
+      <view class="card">
+        <view class="card-head"><text class="card-title">购卡申请</text><text class="card-sub">{{orders.length}} 条</text></view>
+        <view wx:if="{{!orders.length}}" class="empty">还没有购卡申请</view>
+        <view class="list-item" wx:for="{{orders}}" wx:key="id">
+          <view class="list-item-main">
+            <text class="list-item-title">{{item.product_name}}</text>
+            <text class="list-item-meta">{{item.amountLabel}} · 申请于 {{item.occurred_at}}</text>
+            <text class="list-item-meta">电子码 {{item.redemption_code}}</text>
+          </view>
+          <view class="list-item-side">
+            <text class="tag {{item.status === 'pending' ? 'tag-amber' : 'tag-gray'}}">{{item.statusLabel}}</text>
+            <view class="side-btn" wx:if="{{item.status === 'pending'}}">
+              <button class="btn btn-danger btn-sm" data-id="{{item.id}}" bindtap="cancelOrder">取消申请</button>
+            </view>
+          </view>
+        </view>
+        <button class="btn btn-outline btn-block" bindtap="openCards">去选购</button>
+      </view>
+    </block>
+  </block>
+
+  <!-- 更换手机号 -->
+  <view wx:if="{{phonePanel}}" class="mask" bindtap="closePhonePanel">
+  <view class="panel" catchtap="noop">
+    <view class="panel-head">
+      <text class="panel-title">更换手机号</text>
+      <text class="panel-close" bindtap="closePhonePanel">关闭</text>
+    </view>
+    <view class="panel-body">
+      <text wx:if="{{error}}" class="notice notice-error">{{error}}</text>
+      <view class="field">
+        <text class="field-label">第一步：验证原手机号 {{phone}}</text>
+        <view class="code-row">
+          <input class="input code-input" value="{{currentCode}}" placeholder="6 位验证码" bindinput="onCurrentCodeInput"/>
+          <button class="btn btn-outline btn-sm code-btn" bindtap="sendCurrentCode">获取验证码</button>
+        </view>
+      </view>
+      <view class="field">
+        <text class="field-label">第二步：设置新手机号</text>
+        <input class="input" value="{{newPhone}}" placeholder="请输入新的手机号" bindinput="onNewPhoneInput"/>
+      </view>
+      <view class="field">
+        <text class="field-label">新手机号验证码</text>
+        <view class="code-row">
+          <input class="input code-input" value="{{newCode}}" placeholder="6 位验证码" bindinput="onNewCodeInput"/>
+          <button class="btn btn-outline btn-sm code-btn" bindtap="sendNewCode">获取验证码</button>
+        </view>
+      </view>
+      <button class="btn btn-primary btn-block" bindtap="submitPhone" disabled="{{busy}}">确认更换</button>
+    </view>
+  </view>
+  </view>
+</view>

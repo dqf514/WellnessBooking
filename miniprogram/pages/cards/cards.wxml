@@ -1,0 +1,38 @@
+<view class="wrap">
+  <text wx:if="{{error}}" class="notice notice-error">{{error}}</text>
+
+  <view class="card">
+    <view class="card-head">
+      <text class="card-title">会员卡</text>
+      <text class="card-sub">线上申请，到店核销开卡</text>
+    </view>
+    <view wx:if="{{loading}}" class="loading">正在加载…</view>
+    <view wx:elif="{{!products.length}}" class="empty">暂时没有可购买的卡</view>
+
+    <view class="product" wx:for="{{products}}" wx:key="id">
+      <view class="product-head">
+        <text class="product-name">{{item.name}}</text>
+        <text class="tag {{item.online_sale && item.price <= 5000 ? '' : 'tag-gray'}}">{{item.online_sale && item.price <= 5000 ? '可线上申请' : '请到店办理'}}</text>
+      </view>
+      <view class="product-price">
+        <text class="price-now">{{item.priceLabel}}</text>
+        <text wx:if="{{item.originalLabel}}" class="price-old">{{item.originalLabel}}</text>
+      </view>
+      <view class="product-meta" wx:if="{{item.sessionLabel || item.daysLabel}}">
+        <text wx:if="{{item.sessionLabel}}">{{item.sessionLabel}}</text>
+        <text wx:if="{{item.daysLabel}}">有效期 {{item.daysLabel}}</text>
+      </view>
+      <view class="product-desc" wx:if="{{item.description}}">{{item.description}}</view>
+      <view class="benefit" wx:for="{{item.benefitList}}" wx:for-item="benefit" wx:key="*this">· {{benefit}}</view>
+      <button class="btn btn-primary btn-sm" data-id="{{item.id}}" bindtap="buy">申请购买</button>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-head"><text class="card-title">购卡说明</text></view>
+    <text class="tip-line">1. 线上提交申请后不扣款，状态为「待到店核销」。</text>
+    <text class="tip-line">2. 到店出示电子码，由前台核验付款并开卡。</text>
+    <text class="tip-line">3. 在「我的 · 购卡申请」里可以查看或取消未核销的申请。</text>
+    <text class="tip-line">4. 私教卡、超大额卡等产品请直接联系前台购买。</text>
+  </view>
+</view>

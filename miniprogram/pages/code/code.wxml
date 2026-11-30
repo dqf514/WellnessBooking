@@ -1,0 +1,29 @@
+<view class="wrap code-wrap">
+  <text wx:if="{{error}}" class="notice notice-error">{{error}}</text>
+
+  <view class="card code-card">
+    <text class="card-title">会员动态签到码</text>
+    <text class="card-sub">{{tip}}</text>
+
+    <view class="qr-box">
+      <image wx:if="{{imagePath}}" class="qr-image" src="{{imagePath}}" mode="aspectFit"/>
+      <view wx:else class="qr-placeholder">{{loading ? '正在生成…' : '暂无二维码'}}</view>
+    </view>
+
+    <view class="countdown">
+      <text wx:if="{{countdown > 0}}" class="countdown-num">{{countdown}}</text>
+      <text wx:else class="countdown-num">正在刷新</text>
+      <text class="countdown-unit">秒后自动更新</text>
+    </view>
+
+    <button class="btn btn-outline btn-block" bindtap="manualRefresh" disabled="{{loading}}">手动刷新</button>
+  </view>
+
+  <view class="card">
+    <view class="card-head"><text class="card-title">签到说明</text></view>
+    <text class="tip-line">1. 到店后打开本页面，把二维码对准前台扫码枪。</text>
+    <text class="tip-line">2. 前台扫码后自动完成签到并扣减会员卡或体验券次数。</text>
+    <text class="tip-line">3. 二维码每分钟失效一次，到期会自动刷新，也可以手动刷新。</text>
+    <text class="tip-line">4. 同一节课重复扫码不会重复扣课。</text>
+  </view>
+</view>

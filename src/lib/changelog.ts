@@ -2,7 +2,7 @@
 export const APP_VERSION = "1.1.0";
 export const APP_RELEASE_DATE = "2026-11-30";
 export const API_VERSION = "v1.0.0";
-export const API_ENDPOINT_COUNT = 159;
+export const API_ENDPOINT_COUNT = 160;
 
 export interface ChangelogText { zh: string; en: string }
 export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] }
@@ -12,8 +12,34 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-11-30",
     version: APP_VERSION,
+    title: { zh: "会员端微信小程序上线，微信里就能约课和签到", en: "The member WeChat mini program is live" },
+    summary: { zh: "会员端此前只有网页版：会员要自己记住网址、在手机浏览器里打开、再处理「添加到主屏幕」，很多长辈干脆不订。现在有了原生微信小程序：微信里搜小程序名就能用，底部三个按钮「首页 / 课表 / 我的」，与网页端共用同一套后台、同一份数据——网页端约的课小程序里立刻能看到，小程序约的课前台名单上立刻出现。首页显示场馆信息、电话一键拨打与今日团课；课表支持日 / 周 / 月三种视图与左右箭头翻页，并能扫前台课程码自助签到；到店签到页把二维码直接画在屏幕上，60 秒倒计时自动换码；「我的」分个人信息、我的预约、我的卡、购卡申请四栏，含改姓名生日、拍照上传、两步换手机号、取消预约与取消购卡申请。前台流程一点没变，预约、签到、扣次、购卡核销的规则与网页端完全一致。签到二维码改由服务端直接渲染成 PNG 返回，小程序端不必引入二维码库。", en: "The member side used to be web-only: members had to remember the address, open it in a phone browser and then add it to the home screen, and plenty of older members simply never booked. There is now a native WeChat mini program — find it by name in WeChat and it just works, with three bottom tabs (Home, Schedule, Me). It talks to the same backend and the same data as the web version, so a class booked on one shows up on the other instantly. The home page carries the venue details, a tap-to-call number and today’s classes; the schedule offers day, week and month views with arrows, plus a scan-to-check-in button; the check-in page draws the QR code straight on screen and refreshes it on a 60-second countdown; “Me” is split into profile, bookings, cards and card orders, with name and birthday editing, photo upload, a two-step phone change, and self-service cancellation of bookings and card orders. Nothing changes for the front desk — booking, check-in, benefit deduction and card redemption all follow exactly the same rules as on the web. The check-in QR code is now rendered server-side as a PNG, so the mini program needs no QR library." },
+    groups: [
+      { title: { zh: "底部三个按钮：首页 / 课表 / 我的", en: "Three tabs: Home, Schedule, Me" }, points: [
+        { zh: "首页显示场馆名称、地址与电话（点一下直接拨打）以及今日团课的时间、教练、教室与余位", en: "The home page shows the venue, address, a tap-to-call number and today’s classes with time, guide, room and seats left" },
+        { zh: "余位紧张标琥珀色、约满标红色，在卡片上直接就能预约", en: "Few seats left shows in amber, full in red; booking happens right on the card" },
+        { zh: "课表支持日 / 周 / 月三种视图，左右箭头按当前视图翻页，月视图点某天直接切到那天", en: "The schedule offers day, week and month views; the arrows page by the current unit, and tapping a day in the month grid jumps to it" },
+        { zh: "「我的」分个人信息、我的预约、我的卡、购卡申请四栏，含改姓名生日、拍照上传、两步换手机号", en: "“Me” is split into profile, bookings, cards and card orders, with name and birthday editing, photo upload and a two-step phone change" },
+      ] },
+      { title: { zh: "到店签到：二维码直接显示在手机上", en: "Check-in: the code is right on the phone" }, points: [
+        { zh: "到店签到页直接显示二维码，60 秒倒计时自动换一张，前台扫码枪照着扫就行", en: "The check-in page draws the code directly, refreshing on a 60-second countdown for the front-desk scanner" },
+        { zh: "课表页还可以扫前台大屏上的课程码自助签到，扫完直接扣次", en: "The schedule page can also scan the class code on the studio screen and check in, deducting the benefit on the spot" },
+        { zh: "签到二维码由服务端直接渲染成 PNG 返回，小程序端不必引入二维码库", en: "The QR code is rendered server-side as a PNG, so the mini program needs no QR library" },
+        { zh: "签到规则与网页端完全相同：开课前 30 分钟到课程结束可签，重复扫码不会重复扣次", en: "The rules match the web version exactly: 30 minutes before class until it ends, and duplicate scans never deduct twice" },
+      ] },
+      { title: { zh: "开发者工具直接能跑，不依赖打包器", en: "Runs straight in the DevTools, no bundler" }, points: [
+        { zh: "原生工程，没有构建步骤、没有 npm 依赖，微信开发者工具导入目录就能编译运行", en: "A native project with no build step and no npm dependencies — import the folder and it compiles" },
+        { zh: "开发调试指向本机后端，「不校验合法域名」已预置在项目配置里", en: "Development points at the local backend, and the “skip domain check” flag ships pre-set in the project config" },
+        { zh: "发布前只需改接口地址为 https 域名（不带端口），并在公众平台配置服务器域名白名单", en: "Before release, change the API address to an https domain (no port) and add it to the server-domain whitelist" },
+        { zh: "开发模式下验证码直接显示在登录页，接入短信通道后这行提示自然消失", en: "In development the code is shown on the sign-in screen; that hint disappears once the SMS channel is live" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-11-30",
+    version: APP_VERSION,
     title: { zh: "教室总览筛选条压成一行，下方版面让出来", en: "The room overview filter bar is now a single line" },
-    summary: { zh: "教室总览顶上那条筛选区以前是「上标题、下控件」的叠放写法，教室、日历、楼层各带一行小标题，整条近一百像素高，下面的日历和月视图被压掉一截。现在标签与控件并到同一行：教室下拉框、日历「日 / 周 / 月」切换与左右箭头、楼层下拉框、今天按钮、图例一行排开，整条压到 58 像素，下方版面原样让出来。图例的四色说明照旧齐全——课程占用、内部使用、企业活动、Outlook 会议，只是跟着筛选条一起并到同一行，不再单独占一行地方。", en: "The filter bar at the top of the room overview used to stack a small caption above each control, which made the whole bar nearly a hundred pixels tall and squeezed the calendar below it. Captions and controls now sit on one line: the room dropdown, the day / week / month switch with its arrows, the floor dropdown, the Today button and the legend all line up in a single row, and the bar is down to 58 pixels. The legend also loses one entry — Outlook events still show in the calendar cells and on the booking bars, they just no longer take up a legend slot." },
+    summary: { zh: "教室总览顶上那条筛选区以前是「上标题、下控件」的叠放写法，教室、日历、楼层各带一行小标题，整条近一百像素高，下面的日历和月视图被压掉一截。现在标签与控件并到同一行：教室下拉框、日历「日 / 周 / 月」切换与左右箭头、楼层下拉框、今天按钮、图例一行排开，整条压到 58 像素，下方版面原样让出来。图例的四色说明照旧齐全——课程占用、内部使用、企业活动、Outlook 会议，只是跟着筛选条一起并到同一行，不再单独占一行地方。", en: "The filter bar at the top of the room overview used to stack a small caption above each control, which made the whole bar nearly a hundred pixels tall and squeezed the calendar below it. Captions and controls now sit on one line: the room dropdown, the day / week / month switch with its arrows, the floor dropdown, the Today button and the legend all line up in a single row, and the bar is down to 58 pixels. All four legend entries stay — classes, internal use, corporate events and Outlook meetings — they simply share that same row instead of taking one of their own." },
     groups: [
       { title: { zh: "一条筛选区，一行排开", en: "One row, one bar" }, points: [
         { zh: "教室、日历、楼层各自的标签与控件并到同一行，整条由近一百像素压到 58 像素", en: "Captions and controls share one line; the bar drops from nearly a hundred pixels to 58" },

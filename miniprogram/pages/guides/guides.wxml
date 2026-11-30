@@ -1,0 +1,45 @@
+<view class="wrap">
+  <text wx:if="{{error}}" class="notice notice-error">{{error}}</text>
+
+  <view class="card">
+    <view class="card-head">
+      <text class="card-title">引导者</text>
+      <text class="card-sub">{{teachers.length}} 位</text>
+    </view>
+    <view wx:if="{{loading}}" class="loading">正在加载…</view>
+    <view wx:elif="{{!teachers.length}}" class="empty">暂时没有可展示的引导者</view>
+
+    <view class="teacher" wx:for="{{teachers}}" wx:key="id">
+      <image wx:if="{{item.photoUrl}}" class="teacher-photo" src="{{item.photoUrl}}" mode="aspectFill"/>
+      <view wx:else class="teacher-photo teacher-photo-empty">{{item.name}}</view>
+      <view class="teacher-main">
+        <text class="teacher-name">{{item.name}}</text>
+        <view class="teacher-tags">
+          <text class="tag" wx:for="{{item.specialtyList}}" wx:for-item="specialty" wx:key="*this">{{specialty}}</text>
+        </view>
+      </view>
+      <view class="list-item-side">
+        <button class="btn btn-outline btn-sm" data-id="{{item.id}}" bindtap="pick">详情</button>
+      </view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{current}}">
+    <view class="card-head"><text class="card-title">{{current.name}}</text></view>
+    <text class="tip-line" wx:if="{{current.bio}}">{{current.bio}}</text>
+    <text class="tip-line" wx:if="{{current.specialties}}">擅长：{{current.specialties}}</text>
+    <button wx:if="{{current.phone}}" class="btn btn-outline btn-block" data-phone="{{current.phone}}" bindtap="callTeacher">拨打电话</button>
+  </view>
+
+  <view class="card">
+    <view class="card-head"><text class="card-title">课程</text></view>
+    <view wx:if="{{!courses.length}}" class="empty">暂无课程</view>
+    <view class="list-item" wx:for="{{courses}}" wx:key="id">
+      <view class="list-item-main">
+        <text class="list-item-title">{{item.name}}</text>
+        <text class="list-item-meta">{{item.duration_minutes}} 分钟 · {{item.course_type}}</text>
+        <text class="list-item-meta" wx:if="{{item.description}}">{{item.description}}</text>
+      </view>
+    </view>
+  </view>
+</view>

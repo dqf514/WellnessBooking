@@ -1,0 +1,55 @@
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 20rpx;
+  padding: 18rpx 20rpx;
+  border: 1rpx solid var(--line);
+  border-radius: 16rpx;
+  background: #fff;
+}
+
+.view-switch {
+  display: flex;
+  overflow: hidden;
+  margin-right: 20rpx;
+  border: 1rpx solid var(--line);
+  border-radius: 10rpx;
+}
+
+.view-option {
+  min-width: 72rpx;
+  padding: 10rpx 0;
+  border-right: 1rpx solid var(--line);
+  color: var(--muted);
+  font-size: 26rpx;
+  text-align: center;
+}
+
+.view-option:last-child { border-right: none; }
+.view-option.active { background: var(--pine-900); color: #fff; }
+
+.range-nav { display: flex; align-items: center; flex: 1; }
+.range-arrow { padding: 0 18rpx; color: var(--pine-700); font-size: 38rpx; line-height: 1; }
+.range-label { flex: 1; color: var(--ink); font-size: 27rpx; text-align: center; }
+.toolbar-side { display: flex; align-items: center; margin-left: auto; }
+.today-link { margin-right: 20rpx; color: var(--pine-700); font-size: 26rpx; }
+.scan-link { padding: 8rpx 20rpx; border-radius: 999rpx; background: var(--sage-100); color: var(--pine-700); font-size: 25rpx; }
+
+.month-heads { display: flex; }
+.month-head { flex: 1; padding: 10rpx 0; color: var(--muted); font-size: 24rpx; text-align: center; }
+.month-grid { display: flex; flex-wrap: wrap; margin-top: 8rpx; }
+.month-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14.28%;
+  height: 84rpx;
+  border: 1rpx solid var(--line);
+  margin: -1rpx 0 0 -1rpx;
+  box-sizing: border-box;
+}
+.month-day { font-size: 27rpx; }
+.month-cell.outside { color: #b9c0ba; background: #fafbf8; }
+.month-cell.today { color: #fff; background: var(--pine-900); }
+.month-tip { display: block; margin-top: 20rpx; color: var(--muted); font-size: 23rpx; text-align: center; }

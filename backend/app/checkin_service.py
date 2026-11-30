@@ -67,6 +67,51 @@ def issue_member_check_in_code(member: Member) -> dict:
     return _issue_code(MEMBER_CODE_PREFIX, {"mid": member.id})
 
 
+def read_member_code(token: str, member_id: int) -> dict:
+    """校验一个会员签到码是不是这位会员本人的；不是就返回空字典。"""
+    try:
+        data = _read_code(token, MEMBER_CODE_PREFIX)
+    except HTTPException:
+        return {}
+    if int(data.get("mid", 0)) != int(member_id):
+        return {}
+    return data
+
+
+def qr_png(text: str, color: str = "#102e27") -> bytes:
+    """把一段文本渲染成二维码 PNG。
+
+    小程序端没有现成的二维码组件，网页端又是前端生成，这里补一个服务端 PNG 接口，
+    小程序只要拿图片显示即可。编码用 reportlab 自带的 QR 编码器，绘制用 Pillow，
+    两个库都已经在依赖里，不额外引入新包。
+    """
+    from io import BytesIO
+
+    from PIL import Image, ImageDraw
+    from reportlab.graphics.barcode.qr import qrencoder
+
+    encoder = qrencoder.QRCode(None, qrencoder.QRErrorCorrectLevel.M)
+    encoder.addData(text)
+    encoder.make()
+    modules = encoder.modules
+    count = encoder.getModuleCount()
+    border = 4
+    scale = 8
+    size = (count + border * 2) * scale
+    image = Image.new("RGB", (size, size), "#ffffff")
+    drawer = ImageDraw.Draw(image)
+    for row_index, row in enumerate(modules):
+        for column_index, filled in enumerate(row):
+            if not filled:
+                continue
+            left = (column_index + border) * scale
+            top = (row_index + border) * scale
+            drawer.rectangle([left, top, left + scale - 1, top + scale - 1], fill=color)
+    buffer = BytesIO()
+    image.save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
 def issue_session_check_in_code(session: ClassSession) -> dict:
     assert_check_in_window(session)
     return {**_issue_code(SESSION_CODE_PREFIX, {"sid": session.id}), "session": session_dict(session)}

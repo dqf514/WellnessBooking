@@ -1,0 +1,19 @@
+.product { padding: 24rpx 0; border-bottom: 1rpx solid var(--line); }
+.product:last-of-type { border-bottom: none; }
+
+.product-head { display: flex; align-items: center; justify-content: space-between; }
+.product-name { font-size: 31rpx; font-weight: 600; color: var(--ink); }
+
+.product-price { display: flex; align-items: baseline; margin-top: 10rpx; }
+.price-now { color: var(--pine-900); font-size: 36rpx; font-weight: 600; }
+.price-old { margin-left: 12rpx; color: var(--muted); font-size: 24rpx; text-decoration: line-through; }
+
+.product-meta { display: flex; margin-top: 8rpx; color: var(--muted); font-size: 24rpx; }
+.product-meta text { margin-right: 24rpx; }
+
+.product-desc { margin-top: 10rpx; color: var(--muted); font-size: 25rpx; }
+.benefit { margin-top: 4rpx; color: var(--muted); font-size: 24rpx; }
+
+.product .btn { margin-top: 18rpx; }
+
+.tip-line { display: block; margin-bottom: 12rpx; color: var(--muted); font-size: 25rpx; }

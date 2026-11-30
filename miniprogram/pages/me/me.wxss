@@ -1,0 +1,82 @@
+.tabs {
+  display: flex;
+  margin-bottom: 22rpx;
+  padding: 6rpx;
+  border: 1rpx solid var(--line);
+  border-radius: 14rpx;
+  background: #fff;
+}
+
+.tab {
+  flex: 1;
+  padding: 14rpx 0;
+  border-radius: 10rpx;
+  color: var(--muted);
+  font-size: 26rpx;
+  text-align: center;
+}
+
+.tab.active { background: var(--pine-900); color: #fff; }
+
+.profile-head { display: flex; align-items: center; margin-bottom: 22rpx; }
+.avatar { width: 110rpx; height: 110rpx; border-radius: 50%; background: var(--sage-100); }
+.avatar-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 24rpx;
+}
+.profile-main { margin-left: 24rpx; }
+.profile-name { display: block; font-size: 34rpx; font-weight: 600; color: var(--pine-900); }
+.profile-phone { display: block; margin-top: 6rpx; color: var(--muted); font-size: 26rpx; }
+
+.picker-input { display: flex; align-items: center; color: var(--ink); }
+
+.list-item-main { flex: 1; min-width: 0; }
+.side-btn { margin-top: 12rpx; }
+.side-btn .btn { margin-left: 12rpx; }
+
+.card-item { padding: 22rpx 0; border-bottom: 1rpx solid var(--line); }
+.card-item:last-of-type { border-bottom: none; }
+.card-item-head { display: flex; align-items: center; justify-content: space-between; }
+.card-item-name { font-size: 30rpx; font-weight: 600; color: var(--ink); }
+.card-item-meta { margin-top: 6rpx; color: var(--muted); font-size: 24rpx; }
+
+.logout-btn { margin-top: 20rpx; }
+
+.mask {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(20, 30, 27, .45);
+}
+
+.panel {
+  width: 100%;
+  max-height: 88vh;
+  overflow-y: auto;
+  border-radius: 24rpx 24rpx 0 0;
+  background: #fff;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 26rpx 28rpx;
+  border-bottom: 1rpx solid var(--line);
+}
+
+.panel-title { font-size: 30rpx; font-weight: 600; color: var(--pine-900); }
+.panel-close { color: var(--muted); font-size: 26rpx; }
+.panel-body { padding: 28rpx; }
+
+.code-row { display: flex; align-items: center; }
+.code-input { flex: 1; min-width: 0; }
+.code-btn { flex: 0 0 auto; margin-left: 14rpx; }

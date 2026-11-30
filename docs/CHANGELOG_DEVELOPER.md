@@ -1687,3 +1687,46 @@
 
 - `npm run build`（`tsc -b` + vite build）通过。
 - 界面实测（CDP）：筛选区高度由改动前约 96 像素降到 **58 像素**；单教室模式下五个控件的纵坐标一致（同一行），图例 4 项齐全。
+
+## 四十五、会员端微信小程序（2026-11-30）
+
+### 1. 新增 `miniprogram/`：原生小程序，无构建步骤、无 npm 依赖
+
+- 直接用微信开发者工具打开 `miniprogram/` 目录即可运行，不需要打包器与 `node_modules`。
+- `config.js` 是唯一的环境开关：`API_BASE` 指向后端；开发期用 `http://127.0.0.1:38734`，正式发布改成 https 域名且不带端口。
+- `project.config.json` 预置 `setting.urlCheck = false`，导入后开发者工具默认不校验合法域名，调试期可直接连本机后端。
+- 页面结构：
+  - `pages/home` 场馆信息、今日团课、我的预约；
+  - `pages/schedule` 日 / 周 / 月三视图 + 左右箭头 + 扫码签到；
+  - `pages/me` 个人信息、我的预约、我的卡、购卡申请四个分页，含改姓名生日、上传照片、两步换手机号、取消预约与取消购卡申请；
+  - `pages/login` 手机号 + 验证码登录（开发模式下验证码直接显示在页面上）；
+  - `pages/code` 会员动态签到二维码（60 秒过期，页面 30 秒自动换码）；
+  - `pages/cards` 选购会员卡，线上提交申请；
+  - `pages/guides` 引导者与课程介绍。
+- `utils/api.js` 统一封装 `wx.request` / `wx.uploadFile` / 二进制下载（`arraybuffer` 落到 `wx.env.USER_DATA_PATH` 再用 `<image>` 显示），令牌存 `wellness_member_token`，后端的中文 `detail` 原样抛出。
+
+### 2. 后端：新增签到码 PNG 接口
+
+- `backend/app/checkin_service.py`：
+  - 新增 `read_member_code(token, member_id)`：校验签到码签名、有效期，并确认是这位会员本人的码，不是本人返回空字典；
+  - 新增 `qr_png(text, color)`：用 reportlab 自带的 `qrencoder` 编码、Pillow 画图，返回 PNG 字节。两个库都已在依赖里，不引入新包。
+- `backend/app/routers/checkin.py`：新增 `GET /api/public/me/check-in-code.png`。
+  - 带 `X-Check-In-Token` 请求头时，把这枚 token 原样画成图，与 `GET /api/public/me/check-in-code` 返回的 token 完全一致；
+  - 不带请求头时服务端另发一枚新码并画它；
+  - token 不是本人的、签名不合法或已过期返回 `400`；响应 `Cache-Control: no-store`。
+- 小程序端因此不必引入二维码库。
+
+### 3. 文档
+
+- `docs/API.md`：新增 4.20 节「会员动态签到码 PNG 图片」，会员端接口计数 19 → 20；4.10 补一句指向 4.20；14.2 签到流程补上 PNG 接口。重新生成 `public/api-docs.html`（18 章、160 个接口）。
+- `public/help.html`：会员端章节补「微信小程序」入口说明与小程序签到步骤。
+- `miniprogram/README.md`：本地起后端、导入开发者工具、关闭域名校验、发布前要改的两处（`config.js` 与服务器域名白名单）以及功能与接口对照表。
+
+### 4. 验证
+
+- `npm run build`（`tsc -b` + vite build）通过。
+- 小程序 JS 全部通过 `node --check`；7 个 WXML 用 XML 解析器校验标签闭合（把 `{{}}` 表达式与布尔属性预处理掉）。
+- 接口实测：PNG 接口带合法 token 返回 `200 image/png`（424×424）；不带请求头也返回 200；伪造 token 返回 `400`；拿另一位会员的合法 token 访问返回 `400`。
+- 二维码内容校验：用 reportlab 重新编码同一 token 后逐模块比对 PNG 像素，2025 个模块 **0 处不一致**，确认图里就是接口返回的那枚 token。
+- 小程序端到端流程验证：在 Node 里桩掉 `wx.*` 与 `Page()`，把 `miniprogram/pages` 下各页面的**真实 js** 跑起来，连本机后端逐页走一遍，30 项检查全部通过——登录取码、首页、课表三视图、我的页四个分页、签到码下载落盘（校验 PNG magic byte）、选卡、引导者，以及写操作：预约（选开课前 120 分钟截止线之外的团课、用持有有效团课卡的会员）→ 出现在我的预约 → 取消 → 状态变 `cancelled`，购卡申请 → 生成待核销订单与电子码 → 取消 → 状态变 `cancelled`。
+

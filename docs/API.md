@@ -357,7 +357,7 @@ curl -X POST "$API/api/auth/login" \
 - 新密码至少 8 位；原密码错误返回 `400`。
 - **响应**：`{ "ok": true }`。只更新当前 Token 对应员工。
 
-## 4. 会员端接口（19）
+## 4. 会员端接口（20）
 
 ### 4.1 会员端初始化数据
 
@@ -445,6 +445,7 @@ curl -X POST "$API/api/auth/login" \
 - **权限**：会员；**请求**：无。
 - **响应**：`{ token, expires_at, expires_in, refresh_after }`；`token` 以 `YYM1.` 开头，`expires_at` 为 Unix 秒时间戳。
 - 二维码内容由前端根据 `token` 生成，不把会员手机号写入码中。签名用途与登录 JWT 不同，码有效期 60 秒，建议每 30 秒重新获取。
+- 需要服务端直接出图（小程序等不便引入二维码库的客户端）时，用 4.20 的 PNG 接口。
 
 ### 4.11 会员扫描课程码自助签到
 
@@ -529,6 +530,21 @@ curl -X POST "$API/api/auth/login" \
 - **响应**：`application/pdf` 文件流，`Content-Disposition: inline`，`Cache-Control: no-store`。
 - 内容为面向会员的手机端图文操作指南：建桌面快捷方式、会员登录、预约团课、取消已预约团课、查看课程介绍、查看老师资料、查看自己的会员卡与预约课程。
 - 前台可在后台「会员通知」页一键下载后转发给会员。
+
+### 4.20 会员动态签到码 PNG 图片
+
+#### GET /api/public/me/check-in-code.png
+
+- **权限**：会员；**请求**：无（可选请求头 `X-Check-In-Token`）。
+- **响应**：`image/png` 文件流，`Cache-Control: no-store`。
+- 供小程序等不便引入二维码库的客户端直接显示：把 4.10 拿到的 `token` 原样放进 `X-Check-In-Token` 请求头，图里画的就是这个 token；不带该请求头时服务端另发一枚新码并画它。
+- `X-Check-In-Token` 不是本人的码、签名不合法或已过期时返回 `400`；`token` 本身不含手机号等个人信息。
+
+```bash
+curl -H "Authorization: Bearer <会员令牌>" \
+     -H "X-Check-In-Token: YYM1.<payload>.<signature>" \
+     https://<域名>/api/public/me/check-in-code.png -o code.png
+```
 
 ## 5. 经营概览与基础元数据（2）
 
@@ -1710,6 +1726,7 @@ GET  /api/admin/reports                                -> 到课、现金实收�
 
 ```text
 方式 A：GET  /api/public/me/check-in-code                 -> 会员出示 YYM1 动态码
+        GET  /api/public/me/check-in-code.png             -> 同上，但由服务端直接出图（小程序等）
         POST /api/admin/check-in/scan                     -> 前台扫码，自动匹配并消课
         POST /api/admin/check-in/scan + session_id        -> 多候选时确认指定课程
 

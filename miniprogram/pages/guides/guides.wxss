@@ -1,0 +1,18 @@
+.teacher { display: flex; align-items: center; padding: 22rpx 0; border-bottom: 1rpx solid var(--line); }
+.teacher:last-of-type { border-bottom: none; }
+
+.teacher-photo { width: 96rpx; height: 96rpx; border-radius: 50%; background: var(--sage-100); }
+.teacher-photo-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 24rpx;
+}
+
+.teacher-main { flex: 1; min-width: 0; margin-left: 22rpx; }
+.teacher-name { display: block; font-size: 30rpx; font-weight: 600; color: var(--ink); }
+.teacher-tags { display: flex; flex-wrap: wrap; margin-top: 8rpx; }
+.teacher-tags .tag { margin: 0 10rpx 6rpx 0; }
+
+.tip-line { display: block; margin-bottom: 12rpx; color: var(--muted); font-size: 25rpx; }

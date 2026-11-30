@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#173f35">
-  <meta name="description" content="音昱 Wellness 完整 API 对接文档，覆盖 159 个接口、权限、字段、业务规则与示例。">
+  <meta name="description" content="音昱 Wellness 完整 API 对接文档，覆盖 160 个接口、权限、字段、业务规则与示例。">
   <meta name="generator" content="docs/build_api_docs.py">
   <link id="api-favicon" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='18' fill='%23173f35'/%3E%3Cpath d='M28 6C15 7 8 13 8 23c7 1 15-2 20-17ZM8 29c3-8 8-12 16-17' fill='none' stroke='%23e9efe7' stroke-width='1.5'/%3E%3C/svg%3E">
   <title>API 对接文档 · 音昱 Wellness</title>
@@ -33,11 +33,11 @@
     <aside class="sidebar" aria-label="API 文档目录">
       <label class="search-label"><span>搜索接口、字段或业务规则</span><input class="search-input" id="api-search" type="search" placeholder="例如：签到、退款、bookings" autocomplete="off"><span class="search-hint">按 / 快速搜索，Esc 清空</span></label>
       <p class="search-results" id="search-results" aria-live="polite"></p>
-      <p class="toc-title">API REFERENCE · 159 ENDPOINTS</p>
+      <p class="toc-title">API REFERENCE · 160 ENDPOINTS</p>
       <nav><ul class="toc-list"><li><a href="#1-接入基础">1. 接入基础</a></li>
 <li><a href="#2-通用数据结构">2. 通用数据结构</a></li>
 <li><a href="#3-健康检查与员工认证-9">3. 健康检查与员工认证（9）</a></li>
-<li><a href="#4-会员端接口-19">4. 会员端接口（19）</a></li>
+<li><a href="#4-会员端接口-20">4. 会员端接口（20）</a></li>
 <li><a href="#5-经营概览与基础元数据-2">5. 经营概览与基础元数据（2）</a></li>
 <li><a href="#6-会员档案-会员卡-权益与爽约-23">6. 会员档案、会员卡、权益与爽约（23）</a></li>
 <li><a href="#7-会员合同与评估文件-7">7. 会员合同与评估文件（7）</a></li>
@@ -58,7 +58,7 @@
       <label class="section-jump"><span>跳转到文档章节</span><select id="mobile-jump"><option value="1-接入基础">1. 接入基础</option>
 <option value="2-通用数据结构">2. 通用数据结构</option>
 <option value="3-健康检查与员工认证-9">3. 健康检查与员工认证（9）</option>
-<option value="4-会员端接口-19">4. 会员端接口（19）</option>
+<option value="4-会员端接口-20">4. 会员端接口（20）</option>
 <option value="5-经营概览与基础元数据-2">5. 经营概览与基础元数据（2）</option>
 <option value="6-会员档案-会员卡-权益与爽约-23">6. 会员档案、会员卡、权益与爽约（23）</option>
 <option value="7-会员合同与评估文件-7">7. 会员合同与评估文件（7）</option>
@@ -330,7 +330,7 @@
 <h4 id="post-api-auth-change-password"><span class="method method-post">POST</span><a href="#post-api-auth-change-password" class="route">/api/auth/change-password</a></h4>
 <ul><li><strong>权限</strong>：员工；<strong>Body</strong>：<code>old_password</code>、<code>new_password</code>。</li><li>新密码至少 8 位；原密码错误返回 <code>400</code>。</li><li><strong>响应</strong>：<code>{ &quot;ok&quot;: true }</code>。只更新当前 Token 对应员工。</li></ul>
 </section>
-<h2 id="4-会员端接口-19">4. 会员端接口（19）<a class="anchor" href="#4-会员端接口-19" aria-label="链接到此节">#</a></h2>
+<h2 id="4-会员端接口-20">4. 会员端接口（20）<a class="anchor" href="#4-会员端接口-20" aria-label="链接到此节">#</a></h2>
 <h3 id="4-1-会员端初始化数据">4.1 会员端初始化数据<a class="anchor" href="#4-1-会员端初始化数据" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/public/bootstrap">
 <h4 id="get-api-public-bootstrap"><span class="method method-get">GET</span><a href="#get-api-public-bootstrap" class="route">/api/public/bootstrap</a></h4>
@@ -379,7 +379,7 @@
 <h3 id="4-10-获取会员动态签到码">4.10 获取会员动态签到码<a class="anchor" href="#4-10-获取会员动态签到码" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/public/me/check-in-code">
 <h4 id="get-api-public-me-check-in-code"><span class="method method-get">GET</span><a href="#get-api-public-me-check-in-code" class="route">/api/public/me/check-in-code</a></h4>
-<ul><li><strong>权限</strong>：会员；<strong>请求</strong>：无。</li><li><strong>响应</strong>：<code>{ token, expires_at, expires_in, refresh_after }</code>；<code>token</code> 以 <code>YYM1.</code> 开头，<code>expires_at</code> 为 Unix 秒时间戳。</li><li>二维码内容由前端根据 <code>token</code> 生成，不把会员手机号写入码中。签名用途与登录 JWT 不同，码有效期 60 秒，建议每 30 秒重新获取。</li></ul>
+<ul><li><strong>权限</strong>：会员；<strong>请求</strong>：无。</li><li><strong>响应</strong>：<code>{ token, expires_at, expires_in, refresh_after }</code>；<code>token</code> 以 <code>YYM1.</code> 开头，<code>expires_at</code> 为 Unix 秒时间戳。</li><li>二维码内容由前端根据 <code>token</code> 生成，不把会员手机号写入码中。签名用途与登录 JWT 不同，码有效期 60 秒，建议每 30 秒重新获取。</li><li>需要服务端直接出图（小程序等不便引入二维码库的客户端）时，用 4.20 的 PNG 接口。</li></ul>
 </section>
 <h3 id="4-11-会员扫描课程码自助签到">4.11 会员扫描课程码自助签到<a class="anchor" href="#4-11-会员扫描课程码自助签到" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/public/check-in/scan">
@@ -427,6 +427,14 @@
 <h4 id="get-api-public-member-guide-pdf"><span class="method method-get">GET</span><a href="#get-api-public-member-guide-pdf" class="route">/api/public/member-guide.pdf</a></h4>
 <ul><li><strong>权限</strong>：公开；<strong>请求</strong>：无。</li><li><strong>响应</strong>：<code>application/pdf</code> 文件流，<code>Content-Disposition: inline</code>，<code>Cache-Control: no-store</code>。</li><li>内容为面向会员的手机端图文操作指南：建桌面快捷方式、会员登录、预约团课、取消已预约团课、查看课程介绍、查看老师资料、查看自己的会员卡与预约课程。</li><li>前台可在后台「会员通知」页一键下载后转发给会员。</li></ul>
 </section>
+<h3 id="4-20-会员动态签到码-png-图片">4.20 会员动态签到码 PNG 图片<a class="anchor" href="#4-20-会员动态签到码-png-图片" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/public/me/check-in-code.png">
+<h4 id="get-api-public-me-check-in-code-png"><span class="method method-get">GET</span><a href="#get-api-public-me-check-in-code-png" class="route">/api/public/me/check-in-code.png</a></h4>
+<ul><li><strong>权限</strong>：会员；<strong>请求</strong>：无（可选请求头 <code>X-Check-In-Token</code>）。</li><li><strong>响应</strong>：<code>image/png</code> 文件流，<code>Cache-Control: no-store</code>。</li><li>供小程序等不便引入二维码库的客户端直接显示：把 4.10 拿到的 <code>token</code> 原样放进 <code>X-Check-In-Token</code> 请求头，图里画的就是这个 token；不带该请求头时服务端另发一枚新码并画它。</li><li><code>X-Check-In-Token</code> 不是本人的码、签名不合法或已过期时返回 <code>400</code>；<code>token</code> 本身不含手机号等个人信息。</li></ul>
+</section>
+<div class="code-block"><button class="copy-code" type="button">复制</button><pre><code class="language-bash">curl -H &quot;Authorization: Bearer &lt;会员令牌&gt;&quot; \
+     -H &quot;X-Check-In-Token: YYM1.&lt;payload&gt;.&lt;signature&gt;&quot; \
+     https://&lt;域名&gt;/api/public/me/check-in-code.png -o code.png</code></pre></div>
 <h2 id="5-经营概览与基础元数据-2">5. 经营概览与基础元数据（2）<a class="anchor" href="#5-经营概览与基础元数据-2" aria-label="链接到此节">#</a></h2>
 <h3 id="5-1-今日经营概览">5.1 今日经营概览<a class="anchor" href="#5-1-今日经营概览" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/dashboard">
@@ -1129,6 +1137,7 @@ GET  /api/admin/members/{member_id}                    -&gt; 核对卡、共享�
 GET  /api/admin/reports                                -&gt; 到课、现金实收与确认营收</code></pre></div>
 <p>双向二维码签到可替换上例中的人工 <code>check_in</code> 调用，最终状态与扣次逻辑完全一致：</p>
 <div class="code-block"><button class="copy-code" type="button">复制</button><pre><code class="language-text">方式 A：GET  /api/public/me/check-in-code                 -&gt; 会员出示 YYM1 动态码
+        GET  /api/public/me/check-in-code.png             -&gt; 同上，但由服务端直接出图（小程序等）
         POST /api/admin/check-in/scan                     -&gt; 前台扫码，自动匹配并消课
         POST /api/admin/check-in/scan + session_id        -&gt; 多候选时确认指定课程
 
@@ -1251,7 +1260,7 @@ const dashboard = await api(&quot;/api/admin/dashboard&quot;, {
 <h4 id="post-api-admin-notices-notice-id-cancel"><span class="method method-post">POST</span><a href="#post-api-admin-notices-notice-id-cancel" class="route">/api/admin/notices/{notice_id}/cancel</a></h4>
 <ul><li><strong>权限</strong>：需 <code>members.write</code>；<strong>Body</strong>：无。</li><li><strong>响应</strong>：<code>{ ok: true, notice }</code>，<code>status=cancelled</code>，不再发送。</li></ul>
 </section>
-      <footer class="docs-footer"><span>音昱 Wellness · API v1.0.0 · 159 个业务接口</span><span><a href="/help.html">系统操作指南</a> · <a href="/openapi.json">OpenAPI 3</a> · 文档源：<a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md">docs/API.md</a></span></footer>
+      <footer class="docs-footer"><span>音昱 Wellness · API v1.0.0 · 160 个业务接口</span><span><a href="/help.html">系统操作指南</a> · <a href="/openapi.json">OpenAPI 3</a> · 文档源：<a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md">docs/API.md</a></span></footer>
     </main>
   </div>
   <script>
