@@ -7,19 +7,32 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..card_service import issue_card
+from ..category_service import tax_rate as category_tax_rate
 from ..database import get_db
 from ..deps import require_finance, require_finance_view, require_products_view, require_products_write, require_reports, require_revenue
 from ..finance_service import PRODUCT_GROUP_ORDER, create_consumption_revenue, normalized_category, recognized_revenue, resolve_entry_options, resolve_purchase_revenue_mode, resolve_revenue_details, revenue_breakdown, system_revenue_mode
 from ..log_util import audit
-from ..models import Booking, CardProduct, ClassSession, Member, Room, RoomReservation, Transaction, User
+from ..models import Booking, CardProduct, ClassSession, Member, Room, RoomReservation, Transaction, TransactionCategory, User
 from ..recycle_service import move_to_recycle
 from ..serializers import product_dict, transaction_dict
 from ..utils import as_float, as_int, clean_payload, minutes, today, valid_benefits, valid_date
 
 router = APIRouter(prefix="/api/admin", tags=["admin-finance"])
 PRODUCT_FIELDS = {"name", "name_en", "category", "price", "original_price", "validity_days", "total_sessions", "description", "description_en", "online_sale", "active", "sort_order"}
-TRANSACTION_CATEGORIES = {"group", "private", "annual", "workshop", "training", "enterprise", "misc", "assessment", "package"}
-MANUAL_FIELDS = {"member_id", "category", "amount", "payment_method", "note", "record_cash", "revenue_mode", "revenue_start_on", "revenue_days"}
+MANUAL_FIELDS = {"member_id", "category", "amount", "payment_method", "note", "record_cash", "revenue_mode", "revenue_start_on", "revenue_days", "tax_rate"}
+# 词典为空时仍认这些历史内置类别，保证老数据与老客户端不受影响。
+LEGACY_CATEGORY_CODES = {"group", "private", "annual", "workshop", "training", "enterprise", "misc"}
+
+
+def resolve_category(db: Session, value: str, field: str = "入账类别") -> str:
+    """类别必须是「系统设置 → 类别词典」里已存在的类别。"""
+    category = normalized_category(str(value or "").strip())
+    if not category:
+        raise HTTPException(400, f"{field}不能为空")
+    known = db.query(TransactionCategory).filter(TransactionCategory.code == category, TransactionCategory.deleted_at.is_(None)).first()
+    if known or category in LEGACY_CATEGORY_CODES:
+        return category
+    raise HTTPException(400, f"{field}不合法，请先在「系统设置 → 类别词典」中新增该类别")
 
 
 def split_payment_methods(value: str) -> list[str]:
@@ -82,7 +95,7 @@ def create_product(payload: dict = Body(...), db: Session = Depends(get_db), use
         raise HTTPException(400, "原价不能为负数")
     if data.get("total_sessions") is not None and as_int(data["total_sessions"], "总次数") < 0:
         raise HTTPException(400, "总次数不能为负数")
-    data["category"] = normalized_category(str(data.get("category", "group")))
+    data["category"] = resolve_category(db, str(data.get("category", "group")), "产品类别")
     data["sort_order"] = as_int(data.get("sort_order", db.query(CardProduct).filter(CardProduct.deleted_at.is_(None)).count()), "排序编号")
     row = CardProduct(**data, benefits_json=json.dumps(valid_benefits(payload.get("benefits", [])), ensure_ascii=False))
     db.add(row)
@@ -99,7 +112,7 @@ def update_product(product_id: int, payload: dict = Body(...), db: Session = Dep
         raise HTTPException(404, "产品不存在")
     changes = clean_payload(payload, PRODUCT_FIELDS)
     if "category" in changes:
-        changes["category"] = normalized_category(str(changes["category"]))
+        changes["category"] = resolve_category(db, str(changes["category"]), "产品类别")
     if "name" in changes and not str(changes["name"]).strip():
         raise HTTPException(400, "产品名称不能为空")
     if "price" in changes and as_float(changes["price"], "价格") < 0:
@@ -152,12 +165,14 @@ def manual_transaction(payload: dict = Body(...), db: Session = Depends(get_db),
     member_id = payload.get("member_id") or None
     if member_id and not db.get(Member, int(member_id)):
         raise HTTPException(404, "会员不存在")
-    category = normalized_category(str(payload.get("category", "misc")))
-    if category not in TRANSACTION_CATEGORIES:
-        raise HTTPException(400, "入账类别不合法")
+    category = resolve_category(db, str(payload.get("category", "misc")))
     record_cash, revenue_mode = resolve_entry_options(payload)
     revenue_start_on, revenue_days = resolve_revenue_details(payload, revenue_mode, today(), 365)
-    row = Transaction(member_id=member_id, category=category, kind="manual", amount=amount, payment_method=str(payload.get("payment_method", "cash")), status="paid", cash_basis=record_cash, revenue_mode=revenue_mode, revenue_start_on=revenue_start_on, revenue_days=revenue_days, created_by=user.full_name or user.username, note=str(payload.get("note", "")))
+    # 税率默认取该类别的税率（价内 %），前台可以逐单改。
+    tax_rate = category_tax_rate(category) if "tax_rate" not in payload else as_float(payload.get("tax_rate"), "税率", default=category_tax_rate(category))
+    if not 0 <= tax_rate <= 100:
+        raise HTTPException(400, "税率需在 0 到 100 之间")
+    row = Transaction(member_id=member_id, category=category, tax_rate=round(tax_rate, 4), kind="manual", amount=amount, payment_method=str(payload.get("payment_method", "cash")), status="paid", cash_basis=record_cash, revenue_mode=revenue_mode, revenue_start_on=revenue_start_on, revenue_days=revenue_days, created_by=user.full_name or user.username, note=str(payload.get("note", "")))
     db.add(row)
     db.flush()
     audit(db, user, "finance", "manual_entry", "transaction", row.id, payload)
@@ -182,9 +197,15 @@ def update_manual_transaction(transaction_id: int, payload: dict = Body(...), db
             raise HTTPException(404, "会员不存在")
     changes["member_id"] = member_id
     if "category" in changes:
-        changes["category"] = normalized_category(str(changes["category"]))
-        if changes["category"] not in TRANSACTION_CATEGORIES:
-            raise HTTPException(400, "入账类别不合法")
+        changes["category"] = resolve_category(db, str(changes["category"]))
+    if "tax_rate" in changes:
+        rate = as_float(changes["tax_rate"], "税率", default=category_tax_rate(changes.get("category", row.category)))
+        if not 0 <= rate <= 100:
+            raise HTTPException(400, "税率需在 0 到 100 之间")
+        changes["tax_rate"] = round(rate, 4)
+    elif "category" in changes and changes["category"] != row.category:
+        # 换了类别就跟着换成新类别的税率（除非前台另外指定了税率）。
+        changes["tax_rate"] = category_tax_rate(changes["category"])
     options = {"record_cash": changes.get("record_cash", row.cash_basis), "revenue_mode": changes.get("revenue_mode", row.revenue_mode)}
     record_cash, revenue_mode = resolve_entry_options(options)
     revenue_start_on, revenue_days = resolve_revenue_details({"revenue_start_on": changes.get("revenue_start_on", row.revenue_start_on), "revenue_days": changes.get("revenue_days", row.revenue_days)}, revenue_mode, today(), 365)
@@ -211,7 +232,7 @@ def refund_transaction(transaction_id: int, payload: dict = Body(...), db: Sessi
     if amount <= 0 or amount > original.amount:
         raise HTTPException(400, "退款金额不合法")
     original.status = "refunded"
-    refund = Transaction(member_id=original.member_id, member_card_id=original.member_card_id, product_id=original.product_id, category=original.category, kind="refund", amount=-amount, payment_method=original.payment_method, status="paid", cash_basis=original.cash_basis, revenue_mode=original.revenue_mode, revenue_start_on=original.revenue_start_on, revenue_days=original.revenue_days, created_by=user.full_name or user.username, note=f"退款原单 #{original.id}：{payload.get('note', '')}")
+    refund = Transaction(member_id=original.member_id, member_card_id=original.member_card_id, product_id=original.product_id, category=original.category, tax_rate=original.tax_rate if original.tax_rate is not None and original.tax_rate >= 0 else category_tax_rate(original.category), kind="refund", amount=-amount, payment_method=original.payment_method, status="paid", cash_basis=original.cash_basis, revenue_mode=original.revenue_mode, revenue_start_on=original.revenue_start_on, revenue_days=original.revenue_days, created_by=user.full_name or user.username, note=f"退款原单 #{original.id}：{payload.get('note', '')}")
     if original.member_card_id and amount >= original.amount:
         from ..models import MemberCard
         member_card = db.get(MemberCard, original.member_card_id)

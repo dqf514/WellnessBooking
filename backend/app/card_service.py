@@ -6,6 +6,7 @@ from datetime import datetime
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from .category_service import tax_rate as category_tax_rate
 from .finance_service import default_revenue_mode
 from .models import CardProduct, Member, MemberCard, Transaction
 from .utils import add_days, json_loads, today
@@ -69,6 +70,7 @@ def issue_card(db: Session, *, member: Member, product: CardProduct, price: floa
             member_card_id=card.id,
             product_id=product.id,
             category=product.category,
+            tax_rate=category_tax_rate(product.category),
             kind="purchase",
             amount=price,
             payment_method=payment_method,

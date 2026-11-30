@@ -2,13 +2,38 @@
 export const APP_VERSION = "1.1.0";
 export const APP_RELEASE_DATE = "2026-11-30";
 export const API_VERSION = "v1.0.0";
-export const API_ENDPOINT_COUNT = 161;
+export const API_ENDPOINT_COUNT = 165;
 
 export interface ChangelogText { zh: string; en: string }
 export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] }
 export interface ChangelogRelease { date: string; version: string; title: ChangelogText; summary: ChangelogText; groups: ChangelogGroup[] }
 
 export const changelogReleases: ChangelogRelease[] = [
+  {
+    date: "2026-11-30",
+    version: APP_VERSION,
+    title: { zh: "入账类别做成词典，税率按类别自动算", en: "A category dictionary with per-category tax rates" },
+    summary: { zh: "不同产品可能有不同税率，但「入账类别」以前是写死的七项，税率更是直接写死在小票里（永远 6%）。现在「入账类别」升级成后台可维护的词典：新增「系统设置 → 类别词典」页签，每条类别带中文名、英文名、税率与说明，还能排序与停用；财务入账与卡课产品两处下拉都改读这份词典，手动入账选好类别自动带出该类别的税率、也可逐单临时改；账单小票按入账那一刻的税率算税额（价内税率），之后改税率不影响已经开出的流水和小票。已被产品或流水引用的类别不能删、只能停用，删掉的进回收站可恢复。", en: "Different products may carry different tax rates, yet the entry categories were hard-coded and the receipt always applied 6%. Categories are now maintained in a dictionary under Settings → Category dictionary, with a Chinese name, an English name, a tax rate and a note for each entry, plus ordering and deactivation. The finance and product dropdowns read that dictionary, manual entries pick up the category’s rate automatically and can override it for a single entry, and receipts calculate the tax at the rate stored when the entry was posted — so later rate changes never alter past transactions or receipts. A category already used by products or transactions can only be deactivated, never deleted; deleted ones can be restored from the recycle bin." },
+    groups: [
+      { title: { zh: "类别词典", en: "Category dictionary" }, points: [
+        { zh: "「系统设置 → 类别词典」可新建、编辑、启用停用入账类别", en: "Create, edit, enable or disable entry categories under Settings" },
+        { zh: "每条类别带中文名、英文名、税率、说明与排序", en: "Each entry carries a Chinese name, English name, tax rate, note and order" },
+        { zh: "类别代码是产品与流水认人的稳定键，创建后不能改", en: "The code is the stable key used by products and transactions and cannot be changed later" },
+        { zh: "改名后报表、导出与小票上的类别名一起跟着变", en: "Renaming updates labels across reports, exports and receipts" },
+      ] },
+      { title: { zh: "按类别计税", en: "Tax by category" }, points: [
+        { zh: "财务入账与卡课产品的类别下拉都改读词典，新增类别两处立刻可选", en: "Both dropdowns read the dictionary, so a new category shows up right away" },
+        { zh: "手动入账选中类别后自动带出该类别的税率，单笔可临时改", en: "Manual entries auto-fill the category rate and allow a per-entry override" },
+        { zh: "价内税率：去税金额 = 含税金额 ÷ (1 + 税率)", en: "Tax-inclusive: net amount = gross ÷ (1 + rate)" },
+        { zh: "税率在入账那一刻存进流水，之后改词典不影响已开出的单与小票", en: "The rate is snapshotted into the transaction, so later changes leave past receipts untouched" },
+      ] },
+      { title: { zh: "删除保护", en: "Deletion guard" }, points: [
+        { zh: "已被产品或流水引用的类别不允许删除，提示改为停用", en: "Categories in use cannot be deleted; the prompt suggests deactivating instead" },
+        { zh: "停用的类别不再出现在下拉里，历史流水仍按原类别显示", en: "Deactivated categories leave the dropdowns while history keeps its category" },
+        { zh: "误删的类别进回收站，180 天内可恢复", en: "Deleted categories land in the recycle bin and can be restored for 180 days" },
+      ] },
+    ],
+  },
   {
     date: "2026-11-30",
     version: APP_VERSION,

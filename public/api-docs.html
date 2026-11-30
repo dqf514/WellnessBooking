@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#173f35">
-  <meta name="description" content="音昱 Wellness 完整 API 对接文档，覆盖 161 个接口、权限、字段、业务规则与示例。">
+  <meta name="description" content="音昱 Wellness 完整 API 对接文档，覆盖 165 个接口、权限、字段、业务规则与示例。">
   <meta name="generator" content="docs/build_api_docs.py">
   <link id="api-favicon" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='18' fill='%23173f35'/%3E%3Cpath d='M28 6C15 7 8 13 8 23c7 1 15-2 20-17ZM8 29c3-8 8-12 16-17' fill='none' stroke='%23e9efe7' stroke-width='1.5'/%3E%3C/svg%3E">
   <title>API 对接文档 · 音昱 Wellness</title>
@@ -33,7 +33,7 @@
     <aside class="sidebar" aria-label="API 文档目录">
       <label class="search-label"><span>搜索接口、字段或业务规则</span><input class="search-input" id="api-search" type="search" placeholder="例如：签到、退款、bookings" autocomplete="off"><span class="search-hint">按 / 快速搜索，Esc 清空</span></label>
       <p class="search-results" id="search-results" aria-live="polite"></p>
-      <p class="toc-title">API REFERENCE · 161 ENDPOINTS</p>
+      <p class="toc-title">API REFERENCE · 165 ENDPOINTS</p>
       <nav><ul class="toc-list"><li><a href="#1-接入基础">1. 接入基础</a></li>
 <li><a href="#2-通用数据结构">2. 通用数据结构</a></li>
 <li><a href="#3-健康检查与员工认证-9">3. 健康检查与员工认证（9）</a></li>
@@ -51,7 +51,8 @@
 <li><a href="#15-对接检查清单">15. 对接检查清单</a></li>
 <li><a href="#16-回收站与-180-天保留-4">16. 回收站与 180 天保留（4）</a></li>
 <li><a href="#17-品牌-pdf-导出与账单-4">17. 品牌 PDF 导出与账单（4）</a></li>
-<li><a href="#18-会员群发通知-4">18. 会员群发通知（4）</a></li></ul></nav>
+<li><a href="#18-会员群发通知-4">18. 会员群发通知（4）</a></li>
+<li><a href="#19-入账类别词典与税率-4">19. 入账类别词典与税率（4）</a></li></ul></nav>
       <div class="sidebar-bottom"><a href="/openapi.json" target="_blank" rel="noreferrer">下载 OpenAPI JSON ↗</a><a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md" target="_blank" rel="noreferrer">GitHub Markdown 源文档 ↗</a><a href="/help.html">← 返回系统操作指南</a></div>
     </aside>
     <main class="docs-main" id="api-content">
@@ -72,10 +73,11 @@
 <option value="15-对接检查清单">15. 对接检查清单</option>
 <option value="16-回收站与-180-天保留-4">16. 回收站与 180 天保留（4）</option>
 <option value="17-品牌-pdf-导出与账单-4">17. 品牌 PDF 导出与账单（4）</option>
-<option value="18-会员群发通知-4">18. 会员群发通知（4）</option></select></label>
+<option value="18-会员群发通知-4">18. 会员群发通知（4）</option>
+<option value="19-入账类别词典与税率-4">19. 入账类别词典与税率（4）</option></select></label>
       <div class="search-empty" id="search-empty" hidden>没有匹配的接口。可尝试“预约”“卡”“settings”或清空搜索。</div>
       <h1 id="音昱-wellness-api-对接文档">音昱 Wellness API 对接文档<a class="anchor" href="#音昱-wellness-api-对接文档" aria-label="链接到此节">#</a></h1>
-<aside class="callout">版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 <strong>151 个 HTTP 接口</strong>。 文档更新：2026-11-26 · 功能基线：预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入。 在线交互文档：<code>/docs</code>（Swagger UI）、<code>/redoc</code>（ReDoc）；原始 OpenAPI 3 定义：<code>/openapi.json</code>。接口路径、方法、参数和实时响应结构以同版本 <code>/openapi.json</code> 为最终依据。</aside>
+<aside class="callout">版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 <strong>165 个 HTTP 接口</strong>。 文档更新：2026-11-30 · 功能基线：预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税。 在线交互文档：<code>/docs</code>（Swagger UI）、<code>/redoc</code>（ReDoc）；原始 OpenAPI 3 定义：<code>/openapi.json</code>。接口路径、方法、参数和实时响应结构以同版本 <code>/openapi.json</code> 为最终依据。</aside>
 <h2 id="1-接入基础">1. 接入基础<a class="anchor" href="#1-接入基础" aria-label="链接到此节">#</a></h2>
 <h3 id="1-1-服务地址">1.1 服务地址<a class="anchor" href="#1-1-服务地址" aria-label="链接到此节">#</a></h3>
 <div class="table-wrap"><table>
@@ -133,7 +135,7 @@
 </tbody>
 </table></div>
 <p>要点：</p>
-<ul><li>移入回收站按资源类型校验，只能删除自己具备写入能力的资源（见第 16 节）；读取回收站、恢复和彻底删除仅管理员可用。</li><li>API Key 的实际权限是“密钥 scopes”与“创建人当前角色能力”的交集，两者任一不满足即返回 <code>403</code>。</li><li>少数入口按“满足其中一项能力”开放：财务入账页面对具备 <code>finance.view</code> 的角色返回完整流水，对仅有 <code>revenue.write</code> 的前台只提供电子码核销。</li><li>完整矩阵可通过 <code>GET /api/admin/role-permissions</code> 查询（管理员）；后台「系统设置 → 账号权限」里可以直接勾选调整，保存后立即生效（<code>PUT /api/admin/role-permissions</code>）。</li><li>上表是<strong>出厂默认值</strong>。管理员在后台勾选保存后，实际生效的矩阵以 <code>GET /api/admin/role-permissions</code> 返回为准；管理员角色固定不可编辑，避免把所有人挡在系统外。</li></ul>
+<ul><li>移入回收站按资源类型校验，只能删除自己具备写入能力的资源（见第 16 节）；读取回收站、恢复和彻底删除仅管理员可用。</li><li>API Key 的实际权限是“密钥 scopes”与“创建人当前角色能力”的交集，两者任一不满足即返回 <code>403</code>。</li><li>少数入口按“满足其中一项能力”开放：财务入账页面对具备 <code>finance.view</code> 的角色返回完整流水，对仅有 <code>revenue.write</code> 的前台只提供电子码核销；入账类别词典的读取接口对具备 <code>finance.view</code> / <code>products.view</code> / <code>settings.view</code> / <code>members.view</code> 中任意一项的角色开放，写入仍需 <code>settings.write</code>。</li><li>完整矩阵可通过 <code>GET /api/admin/role-permissions</code> 查询（管理员）；后台「系统设置 → 账号权限」里可以直接勾选调整，保存后立即生效（<code>PUT /api/admin/role-permissions</code>）。</li><li>上表是<strong>出厂默认值</strong>。管理员在后台勾选保存后，实际生效的矩阵以 <code>GET /api/admin/role-permissions</code> 返回为准；管理员角色固定不可编辑，避免把所有人挡在系统外。</li></ul>
 <h3 id="1-5-api-key-接入鉴权">1.5 API Key 接入鉴权<a class="anchor" href="#1-5-api-key-接入鉴权" aria-label="链接到此节">#</a></h3>
 <p>系统对接可在“系统设置 → API 密钥”创建独立凭证，调用后台接口时发送：</p>
 <div class="code-block"><button class="copy-code" type="button">复制</button><pre><code class="language-http">X-API-Key: &lt;完整 API Key&gt;</code></pre></div>
@@ -147,7 +149,7 @@
 <tr><td><code>schedule:write</code></td><td>排课、复制周课表、教室占用与 Outlook 日历导入写入</td></tr>
 <tr><td><code>catalog:write</code></td><td>课程、教室和教练基础资料写入</td></tr>
 <tr><td><code>finance:write</code></td><td>产品、手工入账、退款、电子码核销、会员卡升额与私教消课营收入账</td></tr>
-<tr><td><code>settings:write</code></td><td>场馆、品牌、员工账号与短信设置写入</td></tr>
+<tr><td><code>settings:write</code></td><td>场馆、品牌、员工账号、短信设置与入账类别词典写入</td></tr>
 <tr><td><code>maintenance:write</code></td><td>数据导入导出、备份和恢复</td></tr>
 </tbody>
 </table></div>
@@ -215,7 +217,7 @@
 <p><strong>Room</strong>：<code>id</code>、<code>name</code>、<code>name_en</code>、<code>capacity</code>、<code>floor</code>、<code>sort_order</code>、<code>color</code>、<code>active</code>。</p>
 <p>课程类型现有值为 <code>group</code>（团课）、<code>private</code>（私教）、<code>assessment</code>（评估）、<code>workshop</code>（工作坊）、<code>training</code>（培训）。<code>visible=false</code> 的教练不在会员端教练列表出现；<code>active=false</code> 的基础资料不可用于新排课。</p>
 <h3 id="2-4-cardproduct-与-membercard">2.4 CardProduct 与 MemberCard<a class="anchor" href="#2-4-cardproduct-与-membercard" aria-label="链接到此节">#</a></h3>
-<p><strong>CardProduct</strong>：<code>id</code>、<code>name</code>、<code>name_en</code>、<code>category</code>、<code>price</code>、<code>original_price</code>、<code>validity_days</code>、<code>total_sessions</code>、<code>benefits</code>、<code>description</code>、<code>description_en</code>、<code>online_sale</code>、<code>active</code>、<code>sort_order</code>。</p>
+<p><strong>CardProduct</strong>：<code>id</code>、<code>name</code>、<code>name_en</code>、<code>category</code>、<code>category_name</code>、<code>category_name_en</code>、<code>price</code>、<code>original_price</code>、<code>validity_days</code>、<code>total_sessions</code>、<code>benefits</code>、<code>description</code>、<code>description_en</code>、<code>online_sale</code>、<code>active</code>、<code>sort_order</code>。<code>category</code> 取自入账类别词典（见第 19 节）。</p>
 <p><strong>MemberCard</strong>：</p>
 <div class="table-wrap"><table>
 <thead><tr><th>字段</th><th>类型</th><th>含义</th></tr></thead>
@@ -262,7 +264,9 @@
 <tbody>
 <tr><td><code>id</code>、<code>member_id</code>、<code>member_card_id</code>、<code>product_id</code>、<code>booking_id</code></td><td>integer / null</td><td>关联资源 ID；消课营收通过 <code>booking_id</code> 关联预约</td></tr>
 <tr><td><code>member_name</code>、<code>product_name</code>、<code>product_name_en</code></td><td>string</td><td>展示名称</td></tr>
-<tr><td><code>category</code></td><td>string</td><td><code>group</code> / <code>private</code> / <code>annual</code> / <code>workshop</code> / <code>training</code> / <code>enterprise</code> / <code>misc</code>；历史 <code>assessment</code>、<code>package</code> 展示时分别归入 <code>private</code>、<code>annual</code></td></tr>
+<tr><td><code>category</code></td><td>string</td><td><code>group</code> / <code>private</code> / <code>annual</code> / <code>workshop</code> / <code>training</code> / <code>enterprise</code> / <code>misc</code>；历史 <code>assessment</code>、<code>package</code> 展示时分别归入 <code>private</code>、<code>annual</code>；也可以是入账类别词典里新增的代码（见第 19 节）</td></tr>
+<tr><td><code>category_name</code>、<code>category_name_en</code></td><td>string</td><td>入账类别词典里的中文名与英文名</td></tr>
+<tr><td><code>tax_rate</code></td><td>number</td><td>入账时快照的价内税率 %（0–100），账单小票按它算税额</td></tr>
 <tr><td><code>kind</code></td><td>string</td><td><code>purchase</code> / <code>manual</code> / <code>refund</code> / <code>upgrade</code> / <code>consumption</code> / <code>consumption_reversal</code></td></tr>
 <tr><td><code>amount</code></td><td>number</td><td>入账为正，退款或冲销为负</td></tr>
 <tr><td><code>payment_method</code></td><td>string</td><td>结账方式，例如 <code>cash</code>、<code>wechat</code>、<code>alipay</code>、<code>fitness_member</code>（健身会员）</td></tr>
@@ -853,7 +857,7 @@
 <h3 id="9-5-手工入账">9.5 手工入账<a class="anchor" href="#9-5-手工入账" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/transactions/manual">
 <h4 id="post-api-admin-transactions-manual"><span class="method method-post">POST</span><a href="#post-api-admin-transactions-manual" class="route">/api/admin/transactions/manual</a></h4>
-<ul><li><strong>权限</strong>：财务。</li><li><strong>Body</strong>：<code>amount</code>（非零，必填）、<code>member_id</code>（可空）、<code>category</code>（默认 <code>misc</code>）、<code>payment_method</code>（默认 <code>cash</code>）、<code>note</code>。</li><li><strong>入账选项</strong>：<code>record_cash</code>、<code>revenue_mode=none|immediate|amortized</code>，至少选择流水或一种营收方式；均摊必须提供有效的 <code>revenue_start_on</code> 和 1–3650 天的 <code>revenue_days</code>。</li><li><strong>响应</strong>：<code>kind=manual</code>、<code>status=paid</code> 的 Transaction。不会自动开卡或修改权益。仅入营收时 <code>cash_basis=false</code>，不影响现金实收。</li></ul>
+<ul><li><strong>权限</strong>：财务。</li><li><strong>Body</strong>：<code>amount</code>（非零，必填）、<code>member_id</code>（可空）、<code>category</code>（默认 <code>misc</code>）、<code>payment_method</code>（默认 <code>cash</code>）、<code>note</code>。</li><li><strong>入账选项</strong>：<code>record_cash</code>、<code>revenue_mode=none|immediate|amortized</code>，至少选择流水或一种营收方式；均摊必须提供有效的 <code>revenue_start_on</code> 和 1–3650 天的 <code>revenue_days</code>。</li><li><strong>税率</strong>：<code>tax_rate</code> 可选，为价内税率 %（0–100）；不传时取该类别在入账类别词典里的税率，并把当时的税率快照写入流水的 <code>tax_rate</code> 字段。</li><li><strong>响应</strong>：<code>kind=manual</code>、<code>status=paid</code> 的 Transaction。不会自动开卡或修改权益。仅入营收时 <code>cash_basis=false</code>，不影响现金实收。</li></ul>
 </section>
 <h3 id="9-6-退款">9.6 退款<a class="anchor" href="#9-6-退款" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/transactions/{transaction_id}/refund">
@@ -1264,7 +1268,30 @@ const dashboard = await api(&quot;/api/admin/dashboard&quot;, {
 <h4 id="post-api-admin-notices-notice-id-cancel"><span class="method method-post">POST</span><a href="#post-api-admin-notices-notice-id-cancel" class="route">/api/admin/notices/{notice_id}/cancel</a></h4>
 <ul><li><strong>权限</strong>：需 <code>members.write</code>；<strong>Body</strong>：无。</li><li><strong>响应</strong>：<code>{ ok: true, notice }</code>，<code>status=cancelled</code>，不再发送。</li></ul>
 </section>
-      <footer class="docs-footer"><span>音昱 Wellness · API v1.0.0 · 161 个业务接口</span><span><a href="/help.html">系统操作指南</a> · <a href="/openapi.json">OpenAPI 3</a> · 文档源：<a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md">docs/API.md</a></span></footer>
+<h2 id="19-入账类别词典与税率-4">19. 入账类别词典与税率（4）<a class="anchor" href="#19-入账类别词典与税率-4" aria-label="链接到此节">#</a></h2>
+<p>「入账类别」原本是写死的枚举，现在升级为后台可维护的词典（后台「系统设置 → 类别词典」）。词典同时接管<strong>卡课产品类别</strong>与<strong>财务入账类别</strong>两处下拉，每条类别带中文名、英文名、税率与说明。</p>
+<p>税率口径为<strong>价内税率</strong>：去税金额 = 含税金额 ÷ (1 + 税率 ÷ 100)，税额 = 含税金额 − 去税金额。税率在<strong>入账那一刻快照</strong>进流水（<code>transactions.tax_rate</code>），之后修改词典不影响已开出的流水与账单小票。</p>
+<h3 id="19-1-查询入账类别词典">19.1 查询入账类别词典<a class="anchor" href="#19-1-查询入账类别词典" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/admin/transaction-categories">
+<h4 id="get-api-admin-transaction-categories"><span class="method method-get">GET</span><a href="#get-api-admin-transaction-categories" class="route">/api/admin/transaction-categories</a></h4>
+<ul><li><strong>权限</strong>：具备 <code>finance.view</code>、<code>products.view</code>、<code>settings.view</code>、<code>members.view</code> 中<strong>任意一项</strong>即可读取（财务页、产品页都要用下拉）。</li><li><strong>响应</strong>：<code>{ items: TransactionCategory[], reserved_codes: string[] }</code>。</li><li><code>TransactionCategory</code> 包含 <code>id</code>、<code>code</code>（稳定键，创建后不可修改）、<code>name</code>、<code>name_en</code>、<code>tax_rate</code>（价内税率 %）、<code>description</code>、<code>sort_order</code>、<code>active</code>。</li><li><code>reserved_codes</code> 是系统保留字（<code>assessment</code>、<code>package</code>、<code>all</code>），词典里不允许新建这些代码。</li></ul>
+</section>
+<h3 id="19-2-新建入账类别">19.2 新建入账类别<a class="anchor" href="#19-2-新建入账类别" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="post /api/admin/transaction-categories">
+<h4 id="post-api-admin-transaction-categories"><span class="method method-post">POST</span><a href="#post-api-admin-transaction-categories" class="route">/api/admin/transaction-categories</a></h4>
+<ul><li><strong>权限</strong>：需 <code>settings.write</code>（仅管理员）。</li><li><strong>Body 必填</strong>：<code>code</code>（1–24 位小写字母、数字或下划线且以字母开头）、<code>name</code>（不超过 80 字）。</li><li><strong>Body 可选</strong>：<code>name_en</code>（不超过 80 字）、<code>tax_rate</code>（0–100，默认 6）、<code>description</code>、<code>sort_order</code>（默认 0）、<code>active</code>（默认 <code>true</code>）。</li><li><strong>响应</strong>：新建的 TransactionCategory。</li><li><code>code</code> 在产品与流水里是稳定键，创建后不可修改；已被占用的 code（含在回收站里的）返回 <code>400</code>。</li></ul>
+</section>
+<h3 id="19-3-修改入账类别">19.3 修改入账类别<a class="anchor" href="#19-3-修改入账类别" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="patch /api/admin/transaction-categories/{category_id}">
+<h4 id="patch-api-admin-transaction-categories-category-id"><span class="method method-patch">PATCH</span><a href="#patch-api-admin-transaction-categories-category-id" class="route">/api/admin/transaction-categories/{category_id}</a></h4>
+<ul><li><strong>权限</strong>：需 <code>settings.write</code>（仅管理员）。</li><li><strong>Body 可选</strong>：<code>name</code>、<code>name_en</code>、<code>description</code>、<code>tax_rate</code>（0–100）、<code>sort_order</code>、<code>active</code>。</li><li><strong>响应</strong>：修改后的 TransactionCategory。</li><li>传入 <code>code</code> 时只允许与原 code 相同，否则返回 <code>400</code>。</li><li>修改税率只影响<strong>之后</strong>的入账；已有流水与已开出的账单小票保持原税率不变。</li></ul>
+</section>
+<h3 id="19-4-删除入账类别-移入回收站">19.4 删除入账类别（移入回收站）<a class="anchor" href="#19-4-删除入账类别-移入回收站" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="delete /api/admin/transaction-categories/{category_id}">
+<h4 id="delete-api-admin-transaction-categories-category-id"><span class="method method-delete">DELETE</span><a href="#delete-api-admin-transaction-categories-category-id" class="route">/api/admin/transaction-categories/{category_id}</a></h4>
+<ul><li><strong>权限</strong>：需 <code>settings.write</code>（仅管理员）。</li><li><strong>响应</strong>：<code>{ ok, message }</code>，数据移入回收站，可在「系统设置 → 回收站」恢复（见第 16 节）。</li><li>该类别已被产品或流水引用时返回 <code>400</code>，提示可以改为停用；停用后不再出现在下拉里，历史流水仍按原类别显示。</li></ul>
+</section>
+      <footer class="docs-footer"><span>音昱 Wellness · API v1.0.0 · 165 个业务接口</span><span><a href="/help.html">系统操作指南</a> · <a href="/openapi.json">OpenAPI 3</a> · 文档源：<a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md">docs/API.md</a></span></footer>
     </main>
   </div>
   <script>

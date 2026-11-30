@@ -3,11 +3,19 @@ from collections import defaultdict
 
 from sqlalchemy.orm import Session
 
+from .category_service import dropdown_options, resolve_label
 from .finance_service import revenue_breakdown
 from .models import Booking, ClassSession, Member, Transaction
 from .utils import add_days, minutes, today
 
 CATEGORY_LABELS = {"group": "团课", "private": "私教/评估", "assessment": "私教/评估", "annual": "年卡/组合套餐", "package": "年卡/组合套餐", "workshop": "工作坊", "training": "培训课", "enterprise": "企业课", "misc": "杂项"}
+
+
+def category_label(code: str) -> str:
+    """类别名优先取「系统设置 → 类别词典」里的名字，词典没有才用上面的静态表。"""
+    return resolve_label(code, CATEGORY_LABELS)
+
+
 PAYMENT_LABELS = {"cash": "现金", "pos": "POS 通", "company_qr": "公司二维码", "alipay": "支付宝", "wechat": "微信", "ar": "AR account", "ent": "ENT", "youzan": "有赞", "dianping": "大众点评", "voucher": "券", "stored_card": "储值卡", "fitness_member": "健身会员", "offline_verify": "到店核销"}
 KIND_LABELS = {"purchase": "购买", "upgrade": "升卡", "manual": "手动入账", "refund": "退款", "consumption": "消课营收", "consumption_reversal": "营收冲销"}
 REVENUE_MODE_LABELS = {"none": "不入营收", "immediate": "购卡即确认", "amortized": "按有效期均摊", "legacy": "历史口径"}
@@ -112,7 +120,7 @@ def _fact_transactions(db: Session, start: str, end: str) -> list[dict]:
     rows: list[dict] = []
     for item in data["ledger_rows"]:
         rows.append({
-            "date": item["date"], "month": item["month"], "category": CATEGORY_LABELS.get(item["category"], item["category"]),
+            "date": item["date"], "month": item["month"], "category": category_label(item["category"]),
             "product": item["product"] or "未指定产品", "member": item["member"] or "非会员", "advisor": item["advisor"] or "无顾问",
             "payment": PAYMENT_LABELS.get(item["payment"], item["payment"]), "kind": KIND_LABELS.get(item["kind"], item["kind"]),
             "member_id": item["member_id"] if "member_id" in item else 0,
@@ -121,7 +129,7 @@ def _fact_transactions(db: Session, start: str, end: str) -> list[dict]:
         })
     for item in data["revenue_rows"]:
         rows.append({
-            "date": item["date"], "month": item["month"], "category": CATEGORY_LABELS.get(item["category"], item["category"]),
+            "date": item["date"], "month": item["month"], "category": category_label(item["category"]),
             "product": item["product"] or "未指定产品", "member": item["member"] or "非会员", "advisor": item["advisor"] or "无顾问",
             "payment": PAYMENT_LABELS.get(item["payment"], item["payment"]), "kind": KIND_LABELS.get(item["kind"], item["kind"]),
             "member_id": item["member_id"] if "member_id" in item else 0,
@@ -198,7 +206,7 @@ def _fact_members(db: Session, start: str, end: str) -> list[dict]:
         created = member.created_at.strftime("%Y-%m-%d") if member.created_at else ""
         rows.append({
             "advisor": member.advisor.full_name if member.advisor else "无顾问", "source": member.source or "未标注",
-            "gender": member.gender or "未填写", "card_category": "、".join(CATEGORY_LABELS.get(item, item) for item in categories) if categories else "未开卡",
+            "gender": member.gender or "未填写", "card_category": "、".join(category_label(item) for item in categories) if categories else "未开卡",
             "expiry": expiry, "member": member.name, "member_id": member.id,
             "members": 1, "new_members": int(bool(created) and start <= created <= end),
             "contract_amount": round(sum(card.purchase_price for card in cards), 2),
@@ -214,7 +222,7 @@ def _apply_filters(rows: list[dict], filters: dict) -> list[dict]:
     result = rows
     category = str(filters.get("category") or "").strip()
     if category:
-        result = [row for row in result if row.get("category") == CATEGORY_LABELS.get(category, category)]
+        result = [row for row in result if row.get("category") == category_label(category)]
     advisor = str(filters.get("advisor") or "").strip()
     if advisor:
         result = [row for row in result if row.get("advisor") == advisor]
@@ -297,7 +305,7 @@ def report_options() -> dict:
         "datasets": [{"key": key, "name": value["name"], "name_en": value["name_en"], "description": value["description"], "dimensions": value["dimensions"], "metrics": value["metrics"]} for key, value in DATASETS.items()],
         "presets": REPORT_PRESETS,
         "filters": [
-            {"key": "category", "label": "类别", "options": [{"value": key, "label": label} for key, label in CATEGORY_LABELS.items()]},
+            {"key": "category", "label": "类别", "options": [{"value": item["value"], "label": item["label"]} for item in dropdown_options()]},
             {"key": "course_type", "label": "课程类型", "options": [{"value": key, "label": label} for key, label in COURSE_TYPE_LABELS.items()]},
             {"key": "payment", "label": "结账方式", "options": [{"value": key, "label": label} for key, label in PAYMENT_LABELS.items()]},
         ],

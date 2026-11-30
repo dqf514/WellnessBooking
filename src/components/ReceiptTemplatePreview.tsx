@@ -20,7 +20,13 @@ export interface ReceiptPreviewVenue {
 }
 
 /** 预览用的样例数据，与后台「预览当前排版」出图时保持一致。 */
-const SAMPLE = { item: "团课十次卡", category: "团课", entry: "购卡", member: "示例会员", payment: "微信支付", operator: "前台小王", note: "示例备注", amount: "¥1,280.00", net: "¥1,207.55", tax: "¥72.45", receiptNo: "#1024", date: "2026-11-29", time: "14:32" };
+const SAMPLE_AMOUNT = 1280;
+// 样张按 6% 价内税率演示；实际小票的税率按入账类别取（见「系统设置 → 类别词典」）。
+const SAMPLE_TAX_RATE = 6;
+const sampleNet = Math.round((SAMPLE_AMOUNT / (1 + SAMPLE_TAX_RATE / 100)) * 100) / 100;
+const sampleTax = Math.round((SAMPLE_AMOUNT - sampleNet) * 100) / 100;
+const yuan = (value: number) => `¥${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const SAMPLE = { item: "团课十次卡", category: "团课", entry: "购卡", member: "示例会员", payment: "微信支付", operator: "前台小王", note: "示例备注", amount: yuan(SAMPLE_AMOUNT), net: yuan(sampleNet), tax: yuan(sampleTax), taxLabel: `增值税（${SAMPLE_TAX_RATE}%）`, receiptNo: "#1024", date: "2026-11-29", time: "14:32" };
 
 const PINE = "#173f35";
 const INK = "#243b33";
@@ -69,7 +75,7 @@ export function ReceiptTemplatePreview({ template, options, venue }: { template:
       <div className="receipt-kv-cell"><span style={{ fontSize: "7.5pt", color: MUTED }}>{"入账人"}</span><span style={{ fontSize: "8.5pt" }}>{SAMPLE.operator}</span></div>
     </div>
     <div className="receipt-total"><span style={{ fontSize: "9pt" }}>{"合计（已含税）"}</span><strong style={{ fontSize: "13pt" }}>{SAMPLE.amount}</strong></div>
-    {options.show_tax ? <div className="receipt-tax"><div><span style={{ fontSize: "7.5pt", color: MUTED }}>{"去税金额"}</span><span style={{ fontSize: "8pt" }}>{SAMPLE.net}</span></div><div><span style={{ fontSize: "7.5pt", color: MUTED }}>{"增值税（6%）"}</span><span style={{ fontSize: "8pt" }}>{SAMPLE.tax}</span></div></div> : null}
+    {options.show_tax ? <div className="receipt-tax"><div><span style={{ fontSize: "7.5pt", color: MUTED }}>{"去税金额"}</span><span style={{ fontSize: "8pt" }}>{SAMPLE.net}</span></div><div><span style={{ fontSize: "7.5pt", color: MUTED }}>{SAMPLE.taxLabel}</span><span style={{ fontSize: "8pt" }}>{SAMPLE.tax}</span></div></div> : null}
     <Signature options={options}/>
     <Footer options={options} venue={venue}/>
   </div>;
@@ -86,7 +92,7 @@ export function ReceiptTemplatePreview({ template, options, venue }: { template:
     <Row label={"经办"} value={SAMPLE.operator} size={8.5}/>
     <hr className="receipt-rule" style={{ borderTopWidth: "0.9mm", borderTopColor: INK }}/>
     <Row label={"合计"} value={SAMPLE.amount} size={11} labelColor={INK} valueColor={INK} strong rule={false}/>
-    {options.show_tax ? <><Row label={"去税金额"} value={SAMPLE.net} size={8}/><Row label={"增值税（6%）"} value={SAMPLE.tax} size={8}/></> : null}
+    {options.show_tax ? <><Row label={"去税金额"} value={SAMPLE.net} size={8}/><Row label={SAMPLE.taxLabel} value={SAMPLE.tax} size={8}/></> : null}
     <Signature options={options}/>
     <Footer options={options} venue={venue}/>
   </div>;
@@ -106,7 +112,7 @@ export function ReceiptTemplatePreview({ template, options, venue }: { template:
     <Row label={"入账人"} value={SAMPLE.operator} size={8.5}/>
     <hr className="receipt-rule thin"/>
     <Row label={"合计（已含税）"} value={SAMPLE.amount} size={10} labelColor={INK} valueColor={PINE} strong rule={false}/>
-    {options.show_tax ? <><Row label={"去税金额"} value={SAMPLE.net} size={8}/><Row label={"增值税（6%）"} value={SAMPLE.tax} size={8}/></> : null}
+    {options.show_tax ? <><Row label={"去税金额"} value={SAMPLE.net} size={8}/><Row label={SAMPLE.taxLabel} value={SAMPLE.tax} size={8}/></> : null}
     <Signature options={options}/>
     <Footer options={options} venue={venue}/>
   </div>;

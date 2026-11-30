@@ -8,22 +8,23 @@ from pathlib import Path
 from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy.orm import Session
 
+from ..category_service import DEFAULT_TAX_RATE, RESERVED_CODES, refresh_cache
 from ..config import UPLOAD_DIR
 from ..database import get_db
-from ..deps import require_settings_view, require_settings_write
+from ..deps import require_categories_view, require_settings_view, require_settings_write
 from ..finance_service import SYSTEM_REVENUE_MODES
 from ..log_util import audit, sms_log
-from ..models import AppSettings, OperationLog, RolePermission, SmsSendLog, SmsSettings, User
+from ..models import AppSettings, OperationLog, RolePermission, SmsSendLog, SmsSettings, TransactionCategory, User
 from ..phone_service import claim_phone
 from ..permissions import CAPABILITIES, ROLE_LABELS, load_overrides, permission_matrix, role_capabilities
 from ..recycle_service import move_to_recycle
 from ..receipt_service import RECEIPT_TEMPLATES, TEMPLATE_IDS, normalize_options, normalize_template, receipt_settings
 from ..runtime_flags import demo_login_locked
 from ..security import hash_password
-from ..serializers import user_dict
+from ..serializers import transaction_category_dict, user_dict
 from ..sms_gateway import query_balance, send_sms_batch
 from ..sms_service import DEFAULT_BOOKING, DEFAULT_CANCEL, DEFAULT_REMINDER, get_settings, password_md5, sp_id
-from ..utils import as_bool, as_int, dt, valid_phone
+from ..utils import as_bool, as_float, as_int, dt, valid_phone
 
 router = APIRouter(prefix="/api/admin", tags=["admin-settings"])
 
@@ -274,6 +275,89 @@ def sms_balance(db: Session = Depends(get_db), _: User = Depends(require_setting
         return {"ok": True, "provider": query_balance(sp_id=sp_id(row), password_md5=password_md5(row), balance_url=row.balance_url)}
     except Exception as exc:
         raise HTTPException(502, f"余额查询失败：{exc}") from exc
+
+
+@router.get("/transaction-categories")
+def list_transaction_categories(db: Session = Depends(get_db), _: User = Depends(require_categories_view)):
+    """入账类别词典：产品页、财务页的下拉都取这里。"""
+    rows = db.query(TransactionCategory).filter(TransactionCategory.deleted_at.is_(None)).order_by(TransactionCategory.sort_order, TransactionCategory.id).all()
+    return {"items": [transaction_category_dict(row) for row in rows], "reserved_codes": sorted(RESERVED_CODES)}
+
+
+def _category_code(value) -> str:
+    code = str(value or "").strip().lower()
+    if not re.fullmatch(r"[a-z][a-z0-9_]{0,23}", code):
+        raise HTTPException(400, "类别代码需为 1-24 位小写字母、数字或下划线，且以字母开头")
+    if code in RESERVED_CODES:
+        raise HTTPException(400, "该类别代码是系统保留字，请换一个")
+    return code
+
+
+def _category_rate(value) -> float:
+    rate = as_float(value, "税率", default=DEFAULT_TAX_RATE)
+    if not 0 <= rate <= 100:
+        raise HTTPException(400, "税率需在 0 到 100 之间")
+    return round(rate, 4)
+
+
+@router.post("/transaction-categories")
+def create_transaction_category(payload: dict = Body(...), db: Session = Depends(get_db), user: User = Depends(require_settings_write)):
+    """新建入账类别；税率是价内税率，入账时按它算税。"""
+    code = _category_code(payload.get("code"))
+    name = str(payload.get("name", "")).strip()
+    if not name:
+        raise HTTPException(400, "请填写入账类别名称")
+    if len(name) > 80:
+        raise HTTPException(400, "入账类别名称不能超过 80 个字")
+    # code 在产品与流水里是稳定键，创建后不能改；回收站里的同名 code 也不允许重复占用。
+    if db.query(TransactionCategory).filter(TransactionCategory.code == code).first():
+        raise HTTPException(400, "该类别代码已存在（可能已移入回收站，请先恢复或换一个代码）")
+    rate = _category_rate(payload.get("tax_rate"))
+    sort_order = as_int(payload.get("sort_order"), "排序", default=0)
+    row = TransactionCategory(code=code, name=name, name_en=str(payload.get("name_en", "")).strip()[:80], tax_rate=rate, description=str(payload.get("description", "")).strip(), sort_order=sort_order, active=as_bool(payload.get("active"), "启用状态") if "active" in payload else True)
+    db.add(row)
+    db.flush()
+    audit(db, user, "settings", "create", "transaction_category", row.id, {"code": code, "name": name, "tax_rate": rate})
+    db.commit()
+    refresh_cache(db)
+    return transaction_category_dict(row)
+
+
+@router.patch("/transaction-categories/{category_id}")
+def update_transaction_category(category_id: int, payload: dict = Body(...), db: Session = Depends(get_db), user: User = Depends(require_settings_write)):
+    """修改入账类别；代码是稳定键，创建后不可改。"""
+    row = db.get(TransactionCategory, category_id)
+    if not row or row.deleted_at is not None:
+        raise HTTPException(404, "入账类别不存在")
+    if "code" in payload and _category_code(payload.get("code")) != row.code:
+        raise HTTPException(400, "类别代码创建后不能修改")
+    if "name" in payload:
+        name = str(payload.get("name", "")).strip()
+        if not name:
+            raise HTTPException(400, "请填写入账类别名称")
+        row.name = name[:80]
+    if "name_en" in payload:
+        row.name_en = str(payload.get("name_en", "")).strip()[:80]
+    if "description" in payload:
+        row.description = str(payload.get("description", "")).strip()
+    if "tax_rate" in payload:
+        row.tax_rate = _category_rate(payload.get("tax_rate"))
+    if "sort_order" in payload:
+        row.sort_order = as_int(payload.get("sort_order"), "排序", default=row.sort_order or 0)
+    if "active" in payload:
+        row.active = as_bool(payload.get("active"), "启用状态")
+    audit(db, user, "settings", "update", "transaction_category", row.id, {"code": row.code, "name": row.name, "tax_rate": row.tax_rate})
+    db.commit()
+    refresh_cache(db)
+    return transaction_category_dict(row)
+
+
+@router.delete("/transaction-categories/{category_id}")
+def delete_transaction_category(category_id: int, db: Session = Depends(get_db), user: User = Depends(require_settings_write)):
+    """移入回收站；被产品或流水引用的类别不允许删除，只能停用。"""
+    result = move_to_recycle(db, "transaction-categories", category_id, user)
+    refresh_cache(db)
+    return result
 
 
 @router.get("/logs")

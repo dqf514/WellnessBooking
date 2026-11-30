@@ -69,6 +69,7 @@ export const RESOURCE_CAPABILITIES: Record<string, Capability> = {
   documents: "members.write",
   transactions: "finance.write",
   "api-keys": "settings.write",
+  "transaction-categories": "settings.write",
 };
 
 /** 组件内判断当前登录人是否具备某项能力。 */

@@ -1,5 +1,8 @@
 from .card_state import card_display_status
-from .models import Booking, CardProduct, ClassSession, Course, Member, MemberCard, Room, Teacher, Transaction, User
+from .category_service import label as category_label
+from .category_service import name_en as category_name_en
+from .category_service import tax_rate as category_tax_rate
+from .models import Booking, CardProduct, ClassSession, Course, Member, MemberCard, Room, Teacher, Transaction, TransactionCategory, User
 from .permissions import role_capabilities
 from .utils import dt, json_loads, today
 
@@ -30,7 +33,7 @@ def course_dict(row: Course) -> dict:
 
 
 def product_dict(row: CardProduct) -> dict:
-    return {"id": row.id, "name": row.name, "name_en": row.name_en, "category": row.category, "price": row.price, "original_price": row.original_price, "validity_days": row.validity_days, "total_sessions": row.total_sessions, "benefits": json_loads(row.benefits_json, []), "description": row.description, "description_en": row.description_en, "online_sale": row.online_sale, "active": row.active, "sort_order": row.sort_order or 0}
+    return {"id": row.id, "name": row.name, "name_en": row.name_en, "category": row.category, "category_name": category_label(row.category), "category_name_en": category_name_en(row.category), "price": row.price, "original_price": row.original_price, "validity_days": row.validity_days, "total_sessions": row.total_sessions, "benefits": json_loads(row.benefits_json, []), "description": row.description, "description_en": row.description_en, "online_sale": row.online_sale, "active": row.active, "sort_order": row.sort_order or 0}
 
 
 def card_dict(row: MemberCard) -> dict:
@@ -114,4 +117,11 @@ def no_show_dict(row: Booking) -> dict:
 
 
 def transaction_dict(row: Transaction) -> dict:
-    return {"id": row.id, "member_id": row.member_id, "member_name": row.member.name if row.member else "", "member_card_id": row.member_card_id, "product_id": row.product_id, "booking_id": row.booking_id, "product_name": row.product.name if row.product else "", "product_name_en": row.product.name_en if row.product else "", "category": row.category, "kind": row.kind, "amount": row.amount, "payment_method": row.payment_method, "status": row.status, "cash_basis": row.cash_basis, "revenue_mode": row.revenue_mode, "revenue_start_on": row.revenue_start_on, "revenue_days": row.revenue_days, "revenue_sequence": row.revenue_sequence, "created_by": row.created_by, "occurred_at": dt(row.occurred_at), "note": row.note, "redemption_code": row.redemption_code, "redeemed_at": dt(row.redeemed_at), "cancelled_at": dt(row.cancelled_at), "cancelled_by": row.cancelled_by, "is_renewal": bool(row.is_renewal)}
+    # 税率是入账那一刻的快照；老数据没有快照时按当前词典现查，保证小票上仍有税额。
+    rate = row.tax_rate if row.tax_rate is not None and row.tax_rate >= 0 else category_tax_rate(row.category)
+    return {"id": row.id, "member_id": row.member_id, "member_name": row.member.name if row.member else "", "member_card_id": row.member_card_id, "product_id": row.product_id, "booking_id": row.booking_id, "product_name": row.product.name if row.product else "", "product_name_en": row.product.name_en if row.product else "", "category": row.category, "category_name": category_label(row.category), "category_name_en": category_name_en(row.category), "tax_rate": round(float(rate), 4), "kind": row.kind, "amount": row.amount, "payment_method": row.payment_method, "status": row.status, "cash_basis": row.cash_basis, "revenue_mode": row.revenue_mode, "revenue_start_on": row.revenue_start_on, "revenue_days": row.revenue_days, "revenue_sequence": row.revenue_sequence, "created_by": row.created_by, "occurred_at": dt(row.occurred_at), "note": row.note, "redemption_code": row.redemption_code, "redeemed_at": dt(row.redeemed_at), "cancelled_at": dt(row.cancelled_at), "cancelled_by": row.cancelled_by, "is_renewal": bool(row.is_renewal)}
+
+
+def transaction_category_dict(row: TransactionCategory) -> dict:
+    """入账类别词典条目。"""
+    return {"id": row.id, "code": row.code, "name": row.name, "name_en": row.name_en or "", "tax_rate": round(float(row.tax_rate or 0), 4), "description": row.description or "", "sort_order": row.sort_order or 0, "active": bool(row.active)}

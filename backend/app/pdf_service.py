@@ -15,6 +15,8 @@ from reportlab.lib.utils import ImageReader
 from reportlab.platypus import BaseDocTemplate, Flowable, Frame, HRFlowable, Image, PageBreak, PageTemplate, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 from sqlalchemy.orm import Session
 
+from .category_service import resolve_label, tax_label, tax_split
+from .category_service import tax_rate as category_tax_rate
 from .config import UPLOAD_DIR
 from .models import AppSettings, CardProduct, ClassSession, Course, Member, Room, RoomReservation, Transaction
 from .pdf_fonts import register_cjk_font
@@ -31,6 +33,12 @@ MUTED = colors.HexColor("#66776f")
 LINE = colors.HexColor("#d9e1da")
 WHITE = colors.white
 CATEGORY_LABELS = {"group": "团课", "private": "私教/评估", "assessment": "私教/评估", "annual": "年卡/组合套餐", "package": "年卡/组合套餐", "workshop": "工作坊", "training": "培训课", "enterprise": "企业课", "misc": "杂项"}
+
+
+def category_label(code: str) -> str:
+    """类别名优先取「系统设置 → 类别词典」里的名字。"""
+    return resolve_label(code, CATEGORY_LABELS)
+
 PAYMENT_LABELS = {"cash": "现金", "pos": "POS 通", "company_qr": "公司二维码", "alipay": "支付宝", "wechat": "微信", "ar": "AR account", "ent": "ENT", "youzan": "有赞", "dianping": "大众点评", "voucher": "券", "stored_card": "储值卡", "fitness_member": "健身会员", "offline_verify": "到店核销"}
 KIND_LABELS = {"purchase": "购卡", "upgrade": "升卡", "manual": "手动入账", "refund": "退款", "consumption": "消课营收", "consumption_reversal": "营收冲销"}
 STATUS_LABELS = {"paid": "已入账", "pending": "待核销", "cancelled": "已取消", "refunded": "已退款"}
@@ -410,13 +418,16 @@ def _receipt_context(row: Transaction, settings: AppSettings | None, options: di
     venue_name = settings.venue_name if settings and settings.venue_name else "音昱 Wellness"
     venue_name_en = settings.venue_name_en if settings and settings.venue_name_en else "YINYU Wellness"
     item = row.product.name if row.product else KIND_LABELS.get(row.kind, row.kind)
-    net = round(row.amount / 1.06, 2)
+    # 税率取入账那一刻的快照；老数据没有快照时按当前词典现查。
+    rate = row.tax_rate if row.tax_rate is not None and row.tax_rate >= 0 else category_tax_rate(row.category)
+    net, tax = tax_split(row.amount, rate)
     return {
         "title": options.get("header_title") or venue_name,
         "subtitle": options.get("header_subtitle") or venue_name_en,
         "footer_note": options.get("footer_note", ""),
         "item": item,
-        "category": CATEGORY_LABELS.get(row.category, row.category),
+        "category": category_label(row.category),
+        "tax_label": tax_label(rate),
         "entry_type": entry_type_label(row),
         "payment": PAYMENT_LABELS.get(row.payment_method, row.payment_method),
         "member": row.member.name if row.member else "",
@@ -425,7 +436,7 @@ def _receipt_context(row: Transaction, settings: AppSettings | None, options: di
         "operator": row.created_by or "历史入账",
         "amount": _money(row.amount),
         "net": _money(net),
-        "tax": _money(round(row.amount - net, 2)),
+        "tax": _money(tax),
         "receipt_no": f"#{row.id}",
         "date": row.occurred_at.strftime("%Y-%m-%d"),
         "time": row.occurred_at.strftime("%H:%M"),
@@ -530,7 +541,7 @@ def _receipt_classic(row: Transaction, settings: AppSettings | None, context: di
     story.append(LabeledAmount("合计（已含税）", context["amount"], size=10, label_color=INK, value_color=PINE, strong=True, rule=False))
     if options.get("show_tax"):
         story.append(LabeledAmount("去税金额", context["net"], size=8))
-        story.append(LabeledAmount("增值税（6%）", context["tax"], size=8))
+        story.append(LabeledAmount(context["tax_label"], context["tax"], size=8))
     story.extend(_receipt_signature(options))
     story.extend(_receipt_footer(settings, options, context))
     return story
@@ -574,7 +585,7 @@ def _receipt_modern(row: Transaction, settings: AppSettings | None, context: dic
     story.append(total)
     if options.get("show_tax"):
         story.append(Spacer(1, 1 * mm))
-        story.append(_receipt_tax([("去税金额", context["net"]), ("增值税（6%）", context["tax"])]))
+        story.append(_receipt_tax([("去税金额", context["net"]), (context["tax_label"], context["tax"])]))
     story.extend(_receipt_signature(options))
     story.extend(_receipt_footer(settings, options, context))
     return story
@@ -608,7 +619,7 @@ def _receipt_minimal(row: Transaction, settings: AppSettings | None, context: di
     story.append(LabeledAmount("合计", context["amount"], size=11, label_color=INK, value_color=INK, strong=True, rule=False))
     if options.get("show_tax"):
         story.append(LabeledAmount("去税金额", context["net"], size=8))
-        story.append(LabeledAmount("增值税（6%）", context["tax"], size=8))
+        story.append(LabeledAmount(context["tax_label"], context["tax"], size=8))
     story.extend(_receipt_signature(options))
     story.extend(_receipt_footer(settings, options, context))
     return story
@@ -660,7 +671,7 @@ def room_overview_pdf(db: Session, day: str, floor: str, settings: AppSettings |
     for session in sessions:
         if session.room_id not in room_ids:
             continue
-        rows.append([session.course.name, CATEGORY_LABELS.get(session.course.course_type, session.course.course_type), f"{session.start_time}–{session.end_time}", session.teacher.name, f"{session.room.name} · {session.room.floor}", f"{session.reserved_count}/{session.capacity}", session.notes])
+        rows.append([session.course.name, category_label(session.course.course_type), f"{session.start_time}–{session.end_time}", session.teacher.name, f"{session.room.name} · {session.room.floor}", f"{session.reserved_count}/{session.capacity}", session.notes])
     for reservation in reservations:
         if reservation.room_id not in room_ids:
             continue
@@ -674,11 +685,11 @@ def room_overview_pdf(db: Session, day: str, floor: str, settings: AppSettings |
 def transactions_pdf(rows: list[Transaction], date_from: str, date_to: str, category: str, settings: AppSettings | None, totals: dict | None = None) -> bytes:
     data = []
     for row in rows:
-        data.append([f"#{row.id}\n{row.occurred_at.strftime('%Y-%m-%d %H:%M')}", row.member.name if row.member else "非会员", CATEGORY_LABELS.get(row.category, row.category), KIND_LABELS.get(row.kind, row.kind), entry_type_label(row), PAYMENT_LABELS.get(row.payment_method, row.payment_method), _money(row.amount), STATUS_LABELS.get(row.status, row.status), row.note])
+        data.append([f"#{row.id}\n{row.occurred_at.strftime('%Y-%m-%d %H:%M')}", row.member.name if row.member else "非会员", category_label(row.category), KIND_LABELS.get(row.kind, row.kind), entry_type_label(row), PAYMENT_LABELS.get(row.payment_method, row.payment_method), _money(row.amount), STATUS_LABELS.get(row.status, row.status), row.note])
     totals = totals or {}
     cash = round(float(totals.get("cash_total", sum(row.amount for row in rows if row.cash_basis and row.status in {"paid", "refunded"}))), 2)
     revenue = round(float(totals.get("revenue_total", 0)), 2)
     refund = round(float(totals.get("refund_total", sum(abs(row.amount) for row in rows if row.kind == "refund" and row.cash_basis))), 2)
     payment_filter = str(totals.get("payment_label") or "全部")
-    subtitle = f"统计范围：{date_from or '最早'} 至 {date_to or '当前'}    类别：{CATEGORY_LABELS.get(category, category or '全部')}    结账方式：{payment_filter}"
+    subtitle = f"统计范围：{date_from or '最早'} 至 {date_to or '当前'}    类别：{category_label(category) if category else '全部'}    结账方式：{payment_filter}"
     return branded_table_pdf(title="财务流水明细", subtitle=subtitle, settings=settings, summary=[("记录数量", f"{len(rows)} 笔"), ("流水总额（已扣退款）", _money(cash)), ("营收总额（已扣退款）", _money(revenue)), ("退款总额", _money(refund))], sections=[{"title": "流水与营收入账记录", "headers": ["编号 / 时间", "会员", "类别", "业务", "入账类型", "结账方式", "金额", "状态", "备注"], "rows": data, "widths": [29, 22, 24, 20, 32, 24, 25, 20, 93]}])

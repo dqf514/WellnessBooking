@@ -14,6 +14,40 @@ const categoryCopy: Record<string, [string, string]> = {
   misc: ["杂项", "Miscellaneous"],
 };
 
+/** 入账类别词典条目，由「系统设置 → 类别词典」维护。 */
+export type CategoryEntry = {
+  code: string;
+  name: string;
+  name_en: string;
+  tax_rate: number;
+  description: string;
+  sort_order: number;
+  active: boolean;
+};
+
+// 词典缓存：拉一次之后常驻内存，所有页面共用；读不到时回退到上面的静态表。
+let categoryDictionary: CategoryEntry[] = [];
+
+export function setCategoryDictionary(items: CategoryEntry[]) {
+  categoryDictionary = Array.isArray(items) ? items : [];
+}
+
+export function getCategoryDictionary() {
+  return categoryDictionary;
+}
+
+/** 词典里启用的类别；词典为空时回退到静态列表。 */
+export function activeCategories(fallback: string[] = financeCategories) {
+  if (!categoryDictionary.length) return fallback;
+  return categoryDictionary.filter((item) => item.active).sort((a, b) => a.sort_order - b.sort_order).map((item) => item.code);
+}
+
+/** 该类别的税率（价内 %）；词典里没有就是 6%。 */
+export function categoryTaxRate(code: string) {
+  const item = categoryDictionary.find((entry) => entry.code === canonicalCategory(code));
+  return item ? Number(item.tax_rate) : 6;
+}
+
 export const paymentCopy: Record<string, [string, string]> = {
   cash: ["现金", "Cash"], pos: ["POS 通", "POS"], company_qr: ["公司二维码", "Company QR code"], alipay: ["支付宝", "Alipay"], wechat: ["微信", "WeChat Pay"], ar: ["AR account", "AR account"], ent: ["ENT", "ENT"], youzan: ["有赞", "Youzan"], dianping: ["大众点评", "Dianping"], voucher: ["券", "Voucher"], stored_card: ["储值卡", "Stored-value card"], fitness_member: ["健身会员", "Fitness member"], offline_verify: ["到店核销", "In-studio redemption"],
 };
@@ -24,6 +58,9 @@ export function canonicalCategory(value: string) {
 }
 
 export function categoryLabel(value: string, local: (zh: string, en?: string) => string) {
+  // 词典里的名称优先（管理员可以随时改名），词典没有再用静态表。
+  const item = categoryDictionary.find((entry) => entry.code === canonicalCategory(value));
+  if (item) return local(item.name, item.name_en || item.name);
   const copy = categoryCopy[value] ?? [value, value];
   return local(copy[0], copy[1]);
 }

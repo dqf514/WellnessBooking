@@ -1,8 +1,8 @@
 # 音昱 Wellness API 对接文档
 
-> 版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 **151 个 HTTP 接口**。
+> 版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 **165 个 HTTP 接口**。
 >
-> 文档更新：2026-11-26 · 功能基线：预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入。
+> 文档更新：2026-11-30 · 功能基线：预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税。
 >
 > 在线交互文档：`/docs`（Swagger UI）、`/redoc`（ReDoc）；原始 OpenAPI 3 定义：`/openapi.json`。接口路径、方法、参数和实时响应结构以同版本 `/openapi.json` 为最终依据。
 
@@ -79,7 +79,7 @@ Token 类型为 JWT，签名算法 HS256；有效期默认 10080 分钟（7 天�
 
 - 移入回收站按资源类型校验，只能删除自己具备写入能力的资源（见第 16 节）；读取回收站、恢复和彻底删除仅管理员可用。
 - API Key 的实际权限是“密钥 scopes”与“创建人当前角色能力”的交集，两者任一不满足即返回 `403`。
-- 少数入口按“满足其中一项能力”开放：财务入账页面对具备 `finance.view` 的角色返回完整流水，对仅有 `revenue.write` 的前台只提供电子码核销。
+- 少数入口按“满足其中一项能力”开放：财务入账页面对具备 `finance.view` 的角色返回完整流水，对仅有 `revenue.write` 的前台只提供电子码核销；入账类别词典的读取接口对具备 `finance.view` / `products.view` / `settings.view` / `members.view` 中任意一项的角色开放，写入仍需 `settings.write`。
 - 完整矩阵可通过 `GET /api/admin/role-permissions` 查询（管理员）；后台「系统设置 → 账号权限」里可以直接勾选调整，保存后立即生效（`PUT /api/admin/role-permissions`）。
 - 上表是**出厂默认值**。管理员在后台勾选保存后，实际生效的矩阵以 `GET /api/admin/role-permissions` 返回为准；管理员角色固定不可编辑，避免把所有人挡在系统外。
 
@@ -107,7 +107,7 @@ X-API-Key: <完整 API Key>
 | `schedule:write` | 排课、复制周课表、教室占用与 Outlook 日历导入写入 |
 | `catalog:write` | 课程、教室和教练基础资料写入 |
 | `finance:write` | 产品、手工入账、退款、电子码核销、会员卡升额与私教消课营收入账 |
-| `settings:write` | 场馆、品牌、员工账号与短信设置写入 |
+| `settings:write` | 场馆、品牌、员工账号、短信设置与入账类别词典写入 |
 | `maintenance:write` | 数据导入导出、备份和恢复 |
 
 ```bash
@@ -203,7 +203,7 @@ FastAPI 参数校验错误格式：
 
 ### 2.4 CardProduct 与 MemberCard
 
-**CardProduct**：`id`、`name`、`name_en`、`category`、`price`、`original_price`、`validity_days`、`total_sessions`、`benefits`、`description`、`description_en`、`online_sale`、`active`、`sort_order`。
+**CardProduct**：`id`、`name`、`name_en`、`category`、`category_name`、`category_name_en`、`price`、`original_price`、`validity_days`、`total_sessions`、`benefits`、`description`、`description_en`、`online_sale`、`active`、`sort_order`。`category` 取自入账类别词典（见第 19 节）。
 
 **MemberCard**：
 
@@ -253,7 +253,9 @@ FastAPI 参数校验错误格式：
 | --- | --- | --- |
 | `id`、`member_id`、`member_card_id`、`product_id`、`booking_id` | integer / null | 关联资源 ID；消课营收通过 `booking_id` 关联预约 |
 | `member_name`、`product_name`、`product_name_en` | string | 展示名称 |
-| `category` | string | `group` / `private` / `annual` / `workshop` / `training` / `enterprise` / `misc`；历史 `assessment`、`package` 展示时分别归入 `private`、`annual` |
+| `category` | string | `group` / `private` / `annual` / `workshop` / `training` / `enterprise` / `misc`；历史 `assessment`、`package` 展示时分别归入 `private`、`annual`；也可以是入账类别词典里新增的代码（见第 19 节） |
+| `category_name`、`category_name_en` | string | 入账类别词典里的中文名与英文名 |
+| `tax_rate` | number | 入账时快照的价内税率 %（0–100），账单小票按它算税额 |
 | `kind` | string | `purchase` / `manual` / `refund` / `upgrade` / `consumption` / `consumption_reversal` |
 | `amount` | number | 入账为正，退款或冲销为负 |
 | `payment_method` | string | 结账方式，例如 `cash`、`wechat`、`alipay`、`fitness_member`（健身会员） |
@@ -1217,6 +1219,7 @@ ID 必须覆盖当前全部教练且不能重复，否则返回 `400`「请提�
 - **权限**：财务。
 - **Body**：`amount`（非零，必填）、`member_id`（可空）、`category`（默认 `misc`）、`payment_method`（默认 `cash`）、`note`。
 - **入账选项**：`record_cash`、`revenue_mode=none|immediate|amortized`，至少选择流水或一种营收方式；均摊必须提供有效的 `revenue_start_on` 和 1–3650 天的 `revenue_days`。
+- **税率**：`tax_rate` 可选，为价内税率 %（0–100）；不传时取该类别在入账类别词典里的税率，并把当时的税率快照写入流水的 `tax_rate` 字段。
 - **响应**：`kind=manual`、`status=paid` 的 Transaction。不会自动开卡或修改权益。仅入营收时 `cash_basis=false`，不影响现金实收。
 
 ### 9.6 退款
@@ -1937,3 +1940,46 @@ const dashboard = await api("/api/admin/dashboard", {
 
 - **权限**：需 `members.write`；**Body**：无。
 - **响应**：`{ ok: true, notice }`，`status=cancelled`，不再发送。
+
+## 19. 入账类别词典与税率（4）
+
+「入账类别」原本是写死的枚举，现在升级为后台可维护的词典（后台「系统设置 → 类别词典」）。词典同时接管**卡课产品类别**与**财务入账类别**两处下拉，每条类别带中文名、英文名、税率与说明。
+
+税率口径为**价内税率**：去税金额 = 含税金额 ÷ (1 + 税率 ÷ 100)，税额 = 含税金额 − 去税金额。税率在**入账那一刻快照**进流水（`transactions.tax_rate`），之后修改词典不影响已开出的流水与账单小票。
+
+### 19.1 查询入账类别词典
+
+#### GET /api/admin/transaction-categories
+
+- **权限**：具备 `finance.view`、`products.view`、`settings.view`、`members.view` 中**任意一项**即可读取（财务页、产品页都要用下拉）。
+- **响应**：`{ items: TransactionCategory[], reserved_codes: string[] }`。
+- `TransactionCategory` 包含 `id`、`code`（稳定键，创建后不可修改）、`name`、`name_en`、`tax_rate`（价内税率 %）、`description`、`sort_order`、`active`。
+- `reserved_codes` 是系统保留字（`assessment`、`package`、`all`），词典里不允许新建这些代码。
+
+### 19.2 新建入账类别
+
+#### POST /api/admin/transaction-categories
+
+- **权限**：需 `settings.write`（仅管理员）。
+- **Body 必填**：`code`（1–24 位小写字母、数字或下划线且以字母开头）、`name`（不超过 80 字）。
+- **Body 可选**：`name_en`（不超过 80 字）、`tax_rate`（0–100，默认 6）、`description`、`sort_order`（默认 0）、`active`（默认 `true`）。
+- **响应**：新建的 TransactionCategory。
+- `code` 在产品与流水里是稳定键，创建后不可修改；已被占用的 code（含在回收站里的）返回 `400`。
+
+### 19.3 修改入账类别
+
+#### PATCH /api/admin/transaction-categories/{category_id}
+
+- **权限**：需 `settings.write`（仅管理员）。
+- **Body 可选**：`name`、`name_en`、`description`、`tax_rate`（0–100）、`sort_order`、`active`。
+- **响应**：修改后的 TransactionCategory。
+- 传入 `code` 时只允许与原 code 相同，否则返回 `400`。
+- 修改税率只影响**之后**的入账；已有流水与已开出的账单小票保持原税率不变。
+
+### 19.4 删除入账类别（移入回收站）
+
+#### DELETE /api/admin/transaction-categories/{category_id}
+
+- **权限**：需 `settings.write`（仅管理员）。
+- **响应**：`{ ok, message }`，数据移入回收站，可在「系统设置 → 回收站」恢复（见第 16 节）。
+- 该类别已被产品或流水引用时返回 `400`，提示可以改为停用；停用后不再出现在下拉里，历史流水仍按原类别显示。

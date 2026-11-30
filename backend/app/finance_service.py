@@ -5,6 +5,8 @@ from fastapi import HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from .category_service import sort_order as category_sort_order
+from .category_service import tax_rate as category_tax_rate
 from .models import AppSettings, Booking, CardProduct, ClassSession, Course, Member, MemberCard, Transaction, User
 from .utils import valid_date
 
@@ -258,8 +260,8 @@ def revenue_breakdown(db: Session, start: str, end: str, *, category: str = "", 
             "refund_amount": 0.0,
         })
 
-    ordered = sorted(revenue.items(), key=lambda item: (CATEGORY_ORDER.get(item[0], 99), item[0]))
-    ordered_cash = sorted(cash_revenue.items(), key=lambda item: (CATEGORY_ORDER.get(item[0], 99), item[0]))
+    ordered = sorted(revenue.items(), key=lambda item: (category_sort_order(item[0]), item[0]))
+    ordered_cash = sorted(cash_revenue.items(), key=lambda item: (category_sort_order(item[0]), item[0]))
     return {
         "cash_received": round(cash_received, 2),
         "recognized": round(sum(revenue.values()), 2),
@@ -296,6 +298,7 @@ def create_consumption_revenue(db: Session, *, booking: Booking, amount: float, 
         member_card_id=booking.member_card_id,
         product_id=card.product_id if card else None,
         category="private",
+        tax_rate=category_tax_rate("private"),
         kind="consumption",
         amount=value,
         payment_method=payment_method,
@@ -324,6 +327,7 @@ def reverse_booking_revenue(db: Session, booking: Booking, actor_name: str) -> T
         member_card_id=original.member_card_id,
         product_id=original.product_id,
         category="private",
+        tax_rate=original.tax_rate if original.tax_rate is not None and original.tax_rate >= 0 else category_tax_rate("private"),
         kind="consumption_reversal",
         amount=-amount,
         payment_method=original.payment_method,

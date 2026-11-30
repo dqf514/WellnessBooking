@@ -5,9 +5,9 @@ import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch } from "@/lib/api";
 import type { RecycleItem } from "@/types";
 
-const resources = ["users", "members", "teachers", "rooms", "courses", "sessions", "products", "cards", "bookings", "shares", "vouchers", "reminders", "room-reservations", "records", "documents", "transactions", "api-keys"];
+const resources = ["users", "members", "teachers", "rooms", "courses", "sessions", "products", "cards", "bookings", "shares", "vouchers", "reminders", "room-reservations", "records", "documents", "transactions", "api-keys", "transaction-categories"];
 const resourceNames: Record<string, [string, string]> = {
-  users: ["员工账号", "Staff"], members: ["会员档案", "Members"], teachers: ["教练", "Instructors"], rooms: ["教室", "Rooms"], courses: ["课程", "Classes"], sessions: ["排课", "Schedule"], products: ["卡课产品", "Products"], cards: ["会员卡", "Member cards"], bookings: ["已取消预约", "Cancelled bookings"], shares: ["共享关系", "Card shares"], vouchers: ["体验券", "Vouchers"], reminders: ["会员提醒", "Reminders"], "room-reservations": ["教室占用", "Room use"], records: ["会员记录", "Member records"], documents: ["合同 / 评估附件", "Documents"], transactions: ["手工入账", "Manual entries"], "api-keys": ["API Keys", "API Keys"],
+  users: ["员工账号", "Staff"], members: ["会员档案", "Members"], teachers: ["教练", "Instructors"], rooms: ["教室", "Rooms"], courses: ["课程", "Classes"], sessions: ["排课", "Schedule"], products: ["卡课产品", "Products"], cards: ["会员卡", "Member cards"], bookings: ["已取消预约", "Cancelled bookings"], shares: ["共享关系", "Card shares"], vouchers: ["体验券", "Vouchers"], reminders: ["会员提醒", "Reminders"], "room-reservations": ["教室占用", "Room use"], records: ["会员记录", "Member records"], documents: ["合同 / 评估附件", "Documents"], transactions: ["手工入账", "Manual entries"], "api-keys": ["API Keys", "API Keys"], "transaction-categories": ["入账类别", "Transaction categories"],
 };
 
 export function RecycleBinSettings() {

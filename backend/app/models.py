@@ -129,6 +129,23 @@ class ClassSession(Base, TimestampMixin, SoftDeleteMixin):
     bookings: Mapped[list["Booking"]] = relationship(back_populates="session")
 
 
+class TransactionCategory(Base, TimestampMixin, SoftDeleteMixin):
+    """入账类别词典：类别名称、英文名、税率与说明由管理员在系统设置里维护。
+
+    code 是稳定键，产品与流水都存它；税率是价内税率（小票上的含税金额 ÷ (1 + 税率) 得去税金额）。
+    """
+
+    __tablename__ = "transaction_categories"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(24), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    name_en: Mapped[str] = mapped_column(String(80), default="")
+    tax_rate: Mapped[float] = mapped_column(Float, default=6.0)
+    description: Mapped[str] = mapped_column(Text, default="")
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
 class CardProduct(Base, TimestampMixin, SoftDeleteMixin):
     __tablename__ = "card_products"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -325,6 +342,9 @@ class Transaction(Base, SoftDeleteMixin):
     product_id: Mapped[int | None] = mapped_column(ForeignKey("card_products.id"), nullable=True)
     booking_id: Mapped[int | None] = mapped_column(ForeignKey("bookings.id"), nullable=True, index=True)
     category: Mapped[str] = mapped_column(String(24), index=True)
+    # 入账当时的税率快照（价内税率 %）：-1 表示尚未设定，启动时按词典回填。
+    # 快照后管理员改词典不会影响历史流水与已开出的小票。
+    tax_rate: Mapped[float] = mapped_column(Float, default=-1.0)
     kind: Mapped[str] = mapped_column(String(24), default="purchase", index=True)
     amount: Mapped[float] = mapped_column(Float)
     payment_method: Mapped[str] = mapped_column(String(40), default="cash")

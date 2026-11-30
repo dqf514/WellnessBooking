@@ -13,6 +13,7 @@ from starlette.types import Scope
 
 from .api_key_service import record_api_key_usage
 from .booking_service import reconcile_booking_inventory
+from .category_service import backfill_tax_rates, load_cache as load_category_cache
 from .config import UPLOAD_DIR
 from .database import Base, SessionLocal, engine, ensure_constraints, ensure_schema
 from .permissions import load_overrides
@@ -33,6 +34,10 @@ async def lifespan(_: FastAPI):
     ensure_constraints()
     with SessionLocal() as db:
         load_overrides(db)
+    with SessionLocal() as db:
+        # 入账类别词典：先播种默认类别，再给历史流水补上当时该用的税率，最后载入内存缓存。
+        load_category_cache(db)
+        backfill_tax_rates(db)
     stop_event = threading.Event()
     start_scheduler(stop_event)
     yield

@@ -26,6 +26,7 @@ from .models import (
     RoomReservation,
     Teacher,
     Transaction,
+    TransactionCategory,
     User,
 )
 from .permissions import can_manage_resource
@@ -52,6 +53,7 @@ RESOURCE_MODELS = {
     "documents": MemberDocument,
     "transactions": Transaction,
     "api-keys": ApiKey,
+    "transaction-categories": TransactionCategory,
 }
 RESOURCE_LABELS = {
     "users": "员工账号",
@@ -71,6 +73,7 @@ RESOURCE_LABELS = {
     "documents": "合同 / 评估附件",
     "transactions": "手工入账",
     "api-keys": "API Key",
+    "transaction-categories": "入账类别",
 }
 
 
@@ -114,6 +117,8 @@ def _title(resource: str, row) -> str:
         return row.original_name
     if resource == "transactions":
         return f"手工入账 #{row.id} · ¥{row.amount:.2f}"
+    if resource == "transaction-categories":
+        return f"{row.name} · {row.code}"
     return f"#{row.id}"
 
 
@@ -130,6 +135,8 @@ def _subtitle(resource: str, row) -> str:
         return row.note
     if resource == "api-keys":
         return row.key_prefix
+    if resource == "transaction-categories":
+        return f"税率 {float(row.tax_rate or 0):g}%"
     return RESOURCE_LABELS[resource]
 
 
@@ -195,6 +202,12 @@ def _validate_delete(db: Session, resource: str, row, user: User) -> None:
         raise HTTPException(400, "仅已取消预约可移入回收站；其他记录请使用对应业务操作")
     if resource == "transactions" and row.kind != "manual":
         raise HTTPException(400, "购买、升卡和退款流水属于审计凭据，请使用退款或冲销流程，不能删除")
+    if resource == "transaction-categories":
+        # 类别被产品与流水引用着，改名要留着；真要撤掉就改成停用。
+        products = db.query(CardProduct).filter(CardProduct.category == row.code, CardProduct.deleted_at.is_(None)).count()
+        transactions = db.query(Transaction).filter(Transaction.category == row.code).count()
+        if products or transactions:
+            raise HTTPException(400, f"该类别已被 {products} 个产品 / {transactions} 条流水使用，无法删除；可以改为停用")
 
 
 def _validate_restore(db: Session, resource: str, row, state: dict) -> None:

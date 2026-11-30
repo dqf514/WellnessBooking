@@ -5,7 +5,7 @@ from ..database import get_db
 from ..deps import require_reports
 from ..export_service import build_sheets_workbook
 from ..models import User
-from ..report_service import CATEGORY_LABELS, build_report_table, report_options
+from ..report_service import build_report_table, category_label, report_options
 from ..utils import today, valid_date
 from .admin_finance import build_report
 
@@ -76,7 +76,7 @@ def report_overview_xlsx(date_from: str = Query(""), date_to: str = Query(""), d
             ["取消预约", summary["cancelled_bookings"]], ["上课人次", summary["attendees"]],
         ], "widths": [22, 18]},
         {"title": "分类汇总", "headers": ["类别", "现金实收", "确认营收"], "rows": [
-            [CATEGORY_LABELS.get(category, category),
+            [category_label(category),
              next((item["value"] for item in data["cash_by_category"] if item["label"] == category), 0),
              next((item["value"] for item in data["revenue_by_category"] if item["label"] == category), 0)]
             for category in categories

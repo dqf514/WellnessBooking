@@ -8,6 +8,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from sqlalchemy.orm import Session
 
+from .category_service import resolve_label
 from .models import Member, MemberCard
 from .upload_service import upload_path
 
@@ -22,6 +23,12 @@ MEMBER_WIDTHS = [12, 10, 15, 12, 6, 26, 13, 12, 12, 10, 10, 28, 24]
 # 卡种统计页的排序与中文名：年卡/组合套餐排最前，其次团课、私教、评估。
 CATEGORY_ORDER = {"annual": 0, "package": 1, "group": 2, "private": 3, "assessment": 4, "workshop": 5, "training": 6}
 CATEGORY_LABELS = {"group": "团课", "private": "私教", "assessment": "评估", "annual": "年卡/组合套餐", "package": "年卡/组合套餐", "workshop": "工作坊", "training": "培训课"}
+
+
+def category_label(code: str) -> str:
+    """卡种名称优先取「系统设置 → 类别词典」里的名字。"""
+    return resolve_label(code, CATEGORY_LABELS)
+
 # 会员列表按卡种排序时的档位：年卡/组合套餐 → 团课 → 私教/评估 → 未开卡。
 CATEGORY_SORT_ORDER = {"annual": 0, "package": 0, "group": 1, "private": 2, "assessment": 2}
 
@@ -216,7 +223,7 @@ def _append_card_stats_sheet(workbook: Workbook, stats: dict[tuple[str, str], in
     ordered = sorted(stats.items(), key=lambda item: (CATEGORY_ORDER.get(item[0][0], 9), -item[1], item[0][1]))
     for offset, ((category, name), count) in enumerate(ordered):
         row_index = offset + 2
-        for index, value in enumerate([CATEGORY_LABELS.get(category, category), name, count], start=1):
+        for index, value in enumerate([category_label(category), name, count], start=1):
             cell = sheet.cell(row=row_index, column=index, value=value)
             cell.font = BODY_FONT
             cell.border = BORDER

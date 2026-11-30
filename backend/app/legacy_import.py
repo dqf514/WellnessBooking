@@ -21,6 +21,7 @@ from pathlib import Path
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
+from .category_service import tax_rate as category_tax_rate
 from .finance_service import resolve_purchase_revenue_mode
 from .name_normalizer import split_bilingual
 from .models import (
@@ -1469,6 +1470,7 @@ class RocketbirdImporter:
                         "product_id": card.product_id,
                         "booking_id": booking.id,
                         "category": "private",
+                        "tax_rate": category_tax_rate("private"),
                         "kind": "consumption",
                         "amount": amount,
                         "payment_method": "fitness_member",
@@ -1584,6 +1586,7 @@ class RocketbirdImporter:
                 "product_id": product.id if product else None,
                 "booking_id": None,
                 "category": category,
+                "tax_rate": category_tax_rate(category),
                 "kind": kind,
                 "amount": amount,
                 "payment_method": payment_method,

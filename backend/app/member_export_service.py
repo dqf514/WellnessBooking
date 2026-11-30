@@ -14,13 +14,20 @@ from .card_state import CARD_DISPLAY_LABELS, card_display_status
 from .export_service import sheets_to_workbook
 from .models import Booking, ClassSession, ExperienceVoucher, Member, MemberCard, MemberCardShare, MemberDocument, MemberRecord, MemberReminder, Transaction
 from .pdf_service import KIND_LABELS, PAYMENT_LABELS, STATUS_LABELS
-from .report_service import CATEGORY_LABELS as FINANCE_CATEGORY_LABELS
+from .category_service import resolve_label
+from .report_service import category_label as finance_category_label
 from .upload_service import upload_path
 from .utils import dt, json_loads
 
 BOOKING_STATUS_LABELS = {"booked": "待上课", "checked_in": "已签到", "completed": "已消课", "cancelled": "已取消", "no_show": "爽约"}
 COURSE_TYPE_LABELS = {"group": "团课", "private": "私教", "assessment": "体测评估", "workshop": "工作坊", "training": "培训课", "enterprise": "企业课"}
 CARD_CATEGORY_LABELS = {"group": "团课", "private": "私教", "assessment": "评估", "annual": "年卡/组合套餐", "package": "年卡/组合套餐", "workshop": "工作坊", "training": "培训课"}
+
+
+def card_category_label(code: str) -> str:
+    """卡片类别名称优先取「系统设置 → 类别词典」里的名字。"""
+    return resolve_label(code, CARD_CATEGORY_LABELS)
+
 RECORD_TYPE_LABELS = {"assessment": "体测评估", "pt_diary": "私教训练日记", "note": "跟进记录"}
 VOUCHER_STATUS_LABELS = {"active": "有效", "used": "已用完", "expired": "已过期", "cancelled": "已作废"}
 DOCUMENT_CATEGORY_LABELS = {"contract": "合同", "assessment": "体测评估"}
@@ -42,7 +49,7 @@ def _card_benefits(card: MemberCard) -> str:
 
 
 def _card_row(card: MemberCard, owner: str) -> list:
-    return [owner, card.card_no, CARD_CATEGORY_LABELS.get(card.product.category if card.product else "", card.product.category if card.product else ""), card.product.name if card.product else "", card.purchased_at, card.starts_on, card.expires_on, card.purchase_price, card.total_sessions if card.total_sessions is not None else "不限次", card.remaining_sessions if card.remaining_sessions is not None else "", _card_benefits(card), CARD_DISPLAY_LABELS.get(card_display_status(card), card_display_status(card)), f"{card.frozen_from} ~ {card.frozen_until}" if card.frozen_until else "", "、".join(share.member.name for share in getattr(card, "shares", []) if share.deleted_at is None), card.note or ""]
+    return [owner, card.card_no, card_category_label(card.product.category if card.product else ""), card.product.name if card.product else "", card.purchased_at, card.starts_on, card.expires_on, card.purchase_price, card.total_sessions if card.total_sessions is not None else "不限次", card.remaining_sessions if card.remaining_sessions is not None else "", _card_benefits(card), CARD_DISPLAY_LABELS.get(card_display_status(card), card_display_status(card)), f"{card.frozen_from} ~ {card.frozen_until}" if card.frozen_until else "", "、".join(share.member.name for share in getattr(card, "shares", []) if share.deleted_at is None), card.note or ""]
 
 
 def _course_type(row: Booking) -> str:
@@ -129,7 +136,7 @@ def build_member_profile_workbook(db: Session, member: Member) -> bytes:
         {"title": "其它预约记录", "headers": ["预约编号", "开课日期", "开始时间", "结束时间", "课程", "课程类型", "教练", "教室", "预约用卡", "状态", "预约时间", "签到时间", "取消时间", "是否消课", "来源", "备注"], "rows": _booking_rows(other_bookings), "widths": [10, 12, 9, 9, 26, 10, 10, 10, 20, 9, 19, 19, 19, 9, 10, 18]},
         {"title": "私教跟进记录", "headers": ["记录编号", "记录日期", "记录类型", "标题", "内容", "教练"], "rows": _record_rows(followup_records), "widths": [10, 12, 14, 26, 60, 10]},
         {"title": "体测评估", "headers": ["记录编号", "记录日期", "记录类型", "标题", "内容", "教练"], "rows": _record_rows(assessment_records), "widths": [10, 12, 14, 26, 60, 10]},
-        {"title": "消费记录", "headers": ["流水编号", "日期", "类别", "摘要", "支付方式", "金额", "状态", "流水类型", "营收口径", "现金实收", "关联预约", "核销码", "操作人", "备注"], "rows": [[row.id, dt(row.occurred_at), FINANCE_CATEGORY_LABELS.get(row.category, row.category), row.note or (row.product.name if row.product else ""), PAYMENT_LABELS.get(row.payment_method, row.payment_method), row.amount, STATUS_LABELS.get(row.status, row.status), KIND_LABELS.get(row.kind, row.kind), {"none": "不入营收", "immediate": "购卡即确认", "amortized": "按有效期均摊", "legacy": "历史口径"}.get(row.revenue_mode, row.revenue_mode or ""), "是" if row.cash_basis else "否", row.booking_id or "", row.redemption_code or "", row.created_by or "", row.note or ""] for row in transactions], "widths": [10, 19, 14, 26, 12, 10, 10, 12, 14, 9, 10, 18, 10, 24]},
+        {"title": "消费记录", "headers": ["流水编号", "日期", "类别", "摘要", "支付方式", "金额", "状态", "流水类型", "营收口径", "现金实收", "关联预约", "核销码", "操作人", "备注"], "rows": [[row.id, dt(row.occurred_at), finance_category_label(row.category), row.note or (row.product.name if row.product else ""), PAYMENT_LABELS.get(row.payment_method, row.payment_method), row.amount, STATUS_LABELS.get(row.status, row.status), KIND_LABELS.get(row.kind, row.kind), {"none": "不入营收", "immediate": "购卡即确认", "amortized": "按有效期均摊", "legacy": "历史口径"}.get(row.revenue_mode, row.revenue_mode or ""), "是" if row.cash_basis else "否", row.booking_id or "", row.redemption_code or "", row.created_by or "", row.note or ""] for row in transactions], "widths": [10, 19, 14, 26, 12, 10, 10, 12, 14, 9, 10, 18, 10, 24]},
         {"title": "体验券", "headers": ["券编号", "课程类型", "总次数", "剩余次数", "到期日", "状态", "发放人", "发放时间", "备注"], "rows": [[row.id, COURSE_TYPE_LABELS.get(row.course_type, row.course_type), row.total_sessions, row.remaining_sessions, row.expires_on, VOUCHER_STATUS_LABELS.get(row.status, row.status), row.issued_by or "", dt(row.created_at), row.note or ""] for row in vouchers], "widths": [10, 12, 9, 9, 12, 10, 12, 19, 24]},
         {"title": "提醒", "headers": ["提醒编号", "提醒日期", "内容", "状态", "创建人", "创建时间"], "rows": [[row.id, row.remind_on or "随时", row.content, "生效中" if row.active else "已停用", row.created_by or "", dt(row.created_at)] for row in reminders], "widths": [10, 12, 46, 10, 12, 19]},
         {"title": "合同与资料", "headers": ["文件编号", "类别", "文件名", "文件类型", "大小(KB)", "上传人", "上传时间"], "rows": [[row.id, DOCUMENT_CATEGORY_LABELS.get(row.category, row.category), row.original_name, row.content_type, round((row.size_bytes or 0) / 1024, 1), row.uploaded_by or "", dt(row.created_at)] for row in documents], "widths": [10, 12, 34, 26, 11, 12, 19]},

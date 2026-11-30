@@ -63,6 +63,7 @@ def ensure_schema():
                 "cancelled_by": "VARCHAR(80) DEFAULT ''",
                 "booking_id": "INTEGER REFERENCES bookings(id)",
                 "cash_basis": "BOOLEAN DEFAULT 1",
+                "tax_rate": "REAL DEFAULT -1",
                 "revenue_mode": "VARCHAR(24) DEFAULT 'legacy'",
                 "revenue_start_on": "VARCHAR(10) DEFAULT ''",
                 "revenue_days": "INTEGER DEFAULT 0",
@@ -75,7 +76,7 @@ def ensure_schema():
                 "legacy_contract_no": "VARCHAR(64) DEFAULT ''",
             },
         }
-        soft_delete_tables = {"users", "members", "teachers", "rooms", "courses", "class_sessions", "card_products", "member_cards", "bookings", "member_card_shares", "experience_vouchers", "member_reminders", "room_reservations", "member_records", "member_documents", "transactions", "api_keys"}
+        soft_delete_tables = {"users", "members", "teachers", "rooms", "courses", "class_sessions", "card_products", "member_cards", "bookings", "member_card_shares", "experience_vouchers", "member_reminders", "room_reservations", "member_records", "member_documents", "transactions", "api_keys", "transaction_categories"}
         for table in soft_delete_tables:
             additions.setdefault(table, {}).update({
                 "deleted_at": "DATETIME",

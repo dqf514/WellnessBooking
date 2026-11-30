@@ -1882,3 +1882,64 @@
 - 响应体积：四个预约页面接口数据从 1.43–1.72 MB 降到约 100 KB；FCP 分别为 132 / 140 / 128 / 116 ms；JS + CSS 由约 1.2 MB（未压缩）降到 520.7 KB（gzip）。
 - SQL 计数（爽约 250 条记录）：完整结构 562 次 → 8 次，精简结构 4 次。
 - Chrome DevTools Protocol 功能校验：会员选择器检索「贾」返回 4 条候选，选中后输入框回填、提交按钮可用、`form.checkValidity()` 为 true；爽约角标 250、表格数据正确；会员档案侧边清单 40 人；财务页「编辑手工入账」按流水带出会员编号可反查回「Cici … 15010032299」；会员端页面标题正常、无报错。
+
+## 五十二、入账类别词典与按类别计税（2026-11-30）
+
+### 1. 背景与设计
+
+业务反馈「不同产品可能有不同税率」。原先的「入账类别」是两份写死的常量：前端 `src/lib/financeCopy.ts` 的 `financeCategories`（7 项）与后端 `backend/app/routers/admin_finance.py` 的 `TRANSACTION_CATEGORIES`（9 项），两边本来就不一致；税率则写死在 `backend/app/pdf_service.py` 的 `amount / 1.06` 与三处字面量「增值税（6%）」。
+
+本次把「入账类别」升级为**后台可维护的词典**，并让税率按类别维护、按类别计税。三个决定：词典**同时接管卡课产品类别**（否则「不同产品不同税率」不成立）；词典放在**系统设置**里、**仅管理员**（`settings.write`）可增删改；税率**入账时快照**进流水，改词典不影响历史小票。
+
+### 2. 后端：数据层
+
+- `backend/app/models.py`：新增 `TransactionCategory`（`code` 唯一索引、`name`、`name_en`、`tax_rate` Float 默认 6.0、`description`、`sort_order`、`active`，含 `TimestampMixin` 与 `SoftDeleteMixin`）；`Transaction` 新增 `tax_rate: Mapped[float]`。
+- `backend/app/database.py`：`ensure_schema()` 的 `transactions` additions 增加 `"tax_rate": "REAL DEFAULT -1"`（`-1` 作哨兵，使回填幂等且真正的 0% 不会被重写）；`soft_delete_tables` 增加 `transaction_categories`。新表由 `Base.metadata.create_all` 自动创建。
+- `backend/app/category_service.py`（新增）：仿 `permissions.py` 的进程内缓存模式。`ensure_seed()` 播种 7 条种子（税率均 6%），`load_cache()` / `refresh_cache()` 维护 `_entries`；`canonical()` 复用 `finance_service.normalized_category` 处理 `assessment` → `private`、`package` → `annual` 两个历史别名；`label()` / `name_en()` / `tax_rate()` / `sort_order()` 带静态兜底；`tax_split(amount, rate)` 按**价内税率**返回 `(net, tax)`；`tax_label(rate)` 返回「增值税（X%）」。缓存**包含软删除行**，历史产品与流水仍能显示原名。
+- `backend/app/main.py`：lifespan 里依次 `load_category_cache(db)` → `backfill_tax_rates(db)`，把 `tax_rate < 0` 的历史流水按类别补上当时的税率（种子都是 6，等于保持现状）。
+- `backend/app/serializers.py`：`transaction_dict` 增加 `category_name` / `category_name_en` / `tax_rate`（`tax_rate < 0` 时回退查词典）；`product_dict` 增加 `category_name` / `category_name_en`；新增 `transaction_category_dict`。
+
+### 3. 后端：接口、权限与回收站
+
+- `backend/app/deps.py`：新增 `require_capability_any(*caps)`（任一能力即可，并沿用 API Key 的 scope 校验）；`require_categories_view = require_capability_any("finance.view", "products.view", "settings.view", "members.view")`；`required_api_key_scope` 增加 `/api/admin/transaction-categories` → `settings:write`（否则 API Key 会被判为「不支持此接口」）。
+- `backend/app/routers/admin_settings.py`：新增 4 个接口——`GET/POST /api/admin/transaction-categories`、`PATCH/DELETE /api/admin/transaction-categories/{category_id}`。请求体沿用仓库惯例 `payload: dict = Body(...)` + 白名单；`code` 校验 `^[a-z][a-z0-9_]{0,23}$` 且拒绝保留字 `assessment` / `package` / `all`；税率范围 0–100；每次写入后 `refresh_cache(db)`。
+- `backend/app/recycle_service.py`：`RESOURCE_MODELS` / `RESOURCE_LABELS` / `_title` / `_subtitle` 四处登记 `transaction-categories`；`_validate_delete` 增加「已被产品或流水引用则不可删」的校验，提示「该类别已被 N 个产品 / M 条流水使用，无法删除；可以改为停用」。
+- `backend/app/permissions.py` 与 `src/lib/permissions.ts`：`RESOURCE_CAPABILITIES` 增加 `"transaction-categories": "settings.write"`。
+- `backend/app/routers/admin_finance.py`：`TRANSACTION_CATEGORIES` 换成 `LEGACY_CATEGORY_CODES` + `resolve_category(db, value, field)`（词典里没有但属于历史内置类别时仍然放行）；手工入账支持 `tax_rate` 覆盖，编辑时改类别会重置税率，退款复制原单税率；产品创建/修改校验类别。
+
+### 4. 后端：税率快照写入点
+
+`backend/app/card_service.py`（购卡）、`backend/app/routers/admin_membership.py`（升卡）、`backend/app/routers/public.py`（线上购卡）、`backend/app/routers/admin_finance.py`（手工入账、退款）、`backend/app/finance_service.py`（消课营收与冲销）、`backend/app/legacy_import.py`（历史流水导入）——每处写入时按类别取税率并存进 `transactions.tax_rate`。
+
+`backend/app/pdf_service.py`：`_receipt_context` 改为 `rate = row.tax_rate if row.tax_rate >= 0 else category_tax_rate(row.category)`，税额按 `tax_split` 计算并输出 `tax_label`，三套版式里写死的「增值税（6%）」换成 `context["tax_label"]`。
+
+### 5. 后端：类别标签统一走词典
+
+`report_service.py`、`pdf_service.py`、`export_service.py`、`member_export_service.py`、`finance_service.py`（`CATEGORY_ORDER` → `category_sort_order`）里写死的类别标签映射全部改为「先查词典缓存、查不到回退静态表」，管理员改名后报表、导出、小票与报错提示一起变。
+
+### 6. 前端
+
+- `src/lib/financeCopy.ts`：新增 `CategoryEntry` 类型与模块级词典缓存 `setCategoryDictionary()` / `getCategoryDictionary()` / `activeCategories()` / `categoryTaxRate()`；`categoryLabel()` 优先用词典里的名字，静态表退化为兜底。
+- `src/lib/categoryDictionary.ts`（新增）：`loadCategoryDictionary()` 拉取词典并写入缓存，失败时静默回退到静态列表（页面不会白屏）。
+- `src/pages/admin/settings/CategoryDictionarySettings.tsx`（新增）：表格（入账类别 / 英文 / 税率 / 说明 / 排序 / 状态 / 操作）+ `<Modal>` 表单（code 创建后可改、`NumberInput` 税率与排序、启用开关）；写操作由 `useCan("settings.write")` 控制；删除走 `RecycleDeleteButton resource="transaction-categories"`。
+- `src/pages/admin/SettingsPage.tsx`：新增「类别词典」页签。
+- `src/pages/admin/FinancePage.tsx`：类别筛选与手动入账下拉改用词典；手动入账弹窗新增「税率 %」字段（`changeEntryCategory` 按类别自动带出）；流水列表类别格补「· 税率 X%」。
+- `src/pages/admin/ProductsPage.tsx`：产品筛选与表单的类别下拉改用词典（产品类别从此也能选「企业课」「杂项」）。
+- `src/components/ReceiptTemplatePreview.tsx`：样张的税额与税率标签由 `SAMPLE_TAX_RATE` 常量推导，不再写死 6%。
+- `src/types.ts`：新增 `TransactionCategory`；`Transaction` 补 `category_name` / `category_name_en` / `tax_rate`；`Product` 补 `category_name` / `category_name_en`。
+- `src/pages/admin/settings/RecycleBinSettings.tsx`：`resources` 与 `resourceNames` 增加「入账类别」。
+
+### 7. 文档
+
+- `docs/API.md`：新增第 19 节「入账类别词典与税率（4）」；§1.4 补「词典读取接口按任一能力开放」的说明；§1.5 的 `settings:write` scope 说明补「入账类别词典写入」；§2.4 `CardProduct` 与 §2.6 `Transaction` 补 `category_name` / `tax_rate` 字段；手工入账补 `tax_rate` 说明；接口总数 151 → 165。
+- `public/api-docs.html` 重新生成（19 章 165 个接口）。
+- `docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`、`public/changelog-details.html`（新增 BATCH 40 章节与一条修复条目）、`src/lib/changelog.ts`（`API_ENDPOINT_COUNT` 161 → 165）同步。
+- `public/help.html`：§6 补「类别词典」的用法与价内税率口径。
+
+### 8. 验证
+
+- `npm run build`（`tsc -b` + vite build）通过。
+- 接口级（独立测试库）：4 个接口的 CRUD；保留字、重复代码、非法格式、税率越界均返回中文提示；被引用的类别删除返回「该类别已被 6 个产品 / 3 条流水使用，无法删除；可以改为停用」；回收站可见并可恢复；API Key 作用域映射 GET → `read`、写 → `settings:write`。
+- 浏览器（Chrome DevTools Protocol）：系统设置出现「类别词典」页签，7 条种子正常显示；新建「体能训练 / strength / 3%」成功并出现在财务与产品的下拉里；手动入账选中它时**税率自动带出 3**，提交后流水 `tax_rate=3.0`、界面显示「手动 · 税率 3%」。
+- 税率快照：把类别税率改成 6% 后，**旧流水仍是 3.0**；改回 3% 后新购卡流水为 3.0。
+- 小票：`_receipt_context` 输出「增值税（3%）」、净额 ¥970.87、税额 ¥29.13，与 1000 ÷ 1.03 手算一致。

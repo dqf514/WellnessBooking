@@ -76,6 +76,9 @@ def required_api_key_scope(request: Request) -> str | None:
         return "catalog:write"
     if path.startswith(("/api/admin/products", "/api/admin/transactions", "/api/admin/orders")):
         return "finance:write"
+    # 入账类别词典属于系统设置：写操作走 settings:write。
+    if path.startswith("/api/admin/transaction-categories"):
+        return "settings:write"
     if path.startswith(("/api/admin/settings", "/api/admin/users", "/api/admin/sms-settings", "/api/admin/import")):
         return "settings:write"
     if path.startswith("/api/admin/maintenance"):
@@ -89,6 +92,21 @@ def require_capability(capability: str):
     def dependency(request: Request, user: User = Depends(get_current_user)) -> User:
         if not has_capability(user.role, capability):
             raise HTTPException(status_code=403, detail="当前角色无权执行此操作")
+        if getattr(request.state, "auth_kind", "jwt") == "api_key":
+            scope = required_api_key_scope(request)
+            if not scope or scope not in getattr(request.state, "api_key_scopes", []):
+                raise HTTPException(status_code=403, detail=f"API Key 缺少所需权限范围：{scope or '不支持此接口'}")
+        return user
+
+    return dependency
+
+
+def require_capability_any(*capabilities: str):
+    """满足其中任一能力即可通过；用于多个岗位都要用到的公共字典这类接口。"""
+
+    def dependency(request: Request, user: User = Depends(get_current_user)) -> User:
+        if not any(has_capability(user.role, capability) for capability in capabilities):
+            raise HTTPException(status_code=403, detail="当前角色无权查看此内容")
         if getattr(request.state, "auth_kind", "jwt") == "api_key":
             scope = required_api_key_scope(request)
             if not scope or scope not in getattr(request.state, "api_key_scopes", []):
@@ -126,3 +144,5 @@ require_recycle_write = require_capability("recycle.write")
 require_recycle_view = require_capability("recycle.view")
 require_settings_view = require_capability("settings.view")
 require_settings_write = require_capability("settings.write")
+# 入账类别词典：所有岗位都要读（产品页、财务页的下拉），写仅管理员。
+require_categories_view = require_capability_any("finance.view", "products.view", "settings.view", "members.view")
