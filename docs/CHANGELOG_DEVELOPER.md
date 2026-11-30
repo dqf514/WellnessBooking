@@ -1730,3 +1730,21 @@
 - 二维码内容校验：用 reportlab 重新编码同一 token 后逐模块比对 PNG 像素，2025 个模块 **0 处不一致**，确认图里就是接口返回的那枚 token。
 - 小程序端到端流程验证：在 Node 里桩掉 `wx.*` 与 `Page()`，把 `miniprogram/pages` 下各页面的**真实 js** 跑起来，连本机后端逐页走一遍，30 项检查全部通过——登录取码、首页、课表三视图、我的页四个分页、签到码下载落盘（校验 PNG magic byte）、选卡、引导者，以及写操作：预约（选开课前 120 分钟截止线之外的团课、用持有有效团课卡的会员）→ 出现在我的预约 → 取消 → 状态变 `cancelled`，购卡申请 → 生成待核销订单与电子码 → 取消 → 状态变 `cancelled`。
 
+
+## 四十六、后台短信登录按钮加倒计时（2026-11-30）
+
+### 1. 前端
+
+- `src/pages/LoginPage.tsx`：新增 `cooldown` 状态与每秒递减的 `useEffect`；`sendCode()` 成功后 `setCooldown(60)`。
+- 短信验证模式的「获取验证码」按钮改为 `disabled={busy || cooldown > 0}`，文案在倒计时期间显示 `${cooldown}s`，归零后恢复「获取验证码」。
+- 倒计时长度与后端 `sms_service.send_otp` 的 60 秒重发限制一致；会员端 `PublicHome.tsx` 与 `MemberProfilePanel.tsx` 本来就是这个写法，本次把后台补齐。
+
+### 2. 文档
+
+- `docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`、`public/changelog-details.html`（新增 BATCH 34 章节与修复条目）、`src/lib/changelog.ts` 同步本次改动。
+- 未涉及接口变更，`docs/API.md` 与 `public/api-docs.html` 无需改动。
+
+### 3. 验证
+
+- `npm run build`（`tsc -b` + vite build）通过。
+- Chrome DevTools Protocol 实测后台 `/login` 短信验证模式：点「获取验证码」后按钮文案变为 `59s` 且 `disabled=true`，3 秒后变为 `56s`，提示行显示本地演示验证码 `246810`。

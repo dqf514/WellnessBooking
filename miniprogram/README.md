@@ -12,7 +12,8 @@
 
    后端监听 `http://127.0.0.1:38734`。
 
-2. **打开开发者工具**：导入项目 → 目录选 `miniprogram/` → AppID 选「测试号」。
+2. **打开开发者工具**：导入项目 → 目录选 `miniprogram/`。项目里已填好本场馆的小程序 AppID
+   （`project.config.json` 的 `appid`），导入后直接用自己的账号打开即可；要用测试号也行，导入时改成「测试号」。
 
 3. **关闭域名校验**：右上角「详情 → 本地设置 → 不校验合法域名、TLS 版本以及 HTTPS 证书」打勾。
    仓库里 `project.config.json` 已经预置 `"urlCheck": false`，导入后一般已经是关闭状态。
@@ -67,7 +68,8 @@ miniprogram/
 2. **微信公众平台 → 开发管理 → 开发设置 → 服务器域名**：把同一个域名加进 `request` 与 `downloadFile` 白名单。
    域名必须已备案、证书链完整且受信任、且不能是 IP 或 localhost。
 
-另外提醒：`project.config.json` 里的 `appid` 目前是 `touristappid`（测试号），正式发布要换成你自己的小程序 AppID。
+另外提醒：`project.private.config.json` 是开发者工具为本机生成的本地设置文件（个人偏好、编译缓存等），
+已加入 `.gitignore`，不随代码提交。
 
 ## 五、已知的取舍
 

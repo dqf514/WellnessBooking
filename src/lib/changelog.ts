@@ -12,6 +12,20 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-11-30",
     version: APP_VERSION,
+    title: { zh: "后台短信登录加倒计时，别再重复点发送", en: "The staff sign-in code button now counts down" },
+    summary: { zh: "员工后台用手机号登录时，点「获取验证码」以后按钮一直停在原样，既看不出验证码是不是已经发出去，也不知道还能不能再点；硬着头皮再点一次，后端就回一句「发送过于频繁，请 58 秒后再试」。现在点下按钮立刻变成秒数倒计时，从 60 往下走，走完才恢复成「获取验证码」，倒计时期间按钮直接禁用。这与后端同一手机号 60 秒内只发一条的限制正好对齐，会员端网页与小程序本来就是这么做的，这次把后台补齐，三处口径一致。", en: "On the staff sign-in screen, the “Send code” button used to look exactly the same after you clicked it — there was no way to tell whether the code had gone out or whether you could click again, and a second click came back with “too frequent, try again in 58 seconds”. The button now turns into a countdown the moment the code is sent, ticking down from 60 and only returning to “Send code” when it reaches zero, with the button disabled in between. That matches the backend rule of one code per phone number per minute, and the member web and mini program already behaved this way — now all three line up." },
+    groups: [
+      { title: { zh: "点一下就进入倒计时", en: "One click, then it counts down" }, points: [
+        { zh: "验证码发送成功后按钮立刻变成秒数，从 60 逐秒往下走，走完自动恢复成「获取验证码」", en: "Once the code is sent the button turns into seconds, ticking down from 60 and returning to “Send code” at zero" },
+        { zh: "倒计时期间按钮处于禁用状态，点不动，不会连点被后端拦下", en: "The button is disabled during the countdown, so repeated taps can’t trip the backend limit" },
+        { zh: "倒计时长度与后端「同一手机号 60 秒内只发一条」的限制对齐", en: "The countdown matches the backend rule of one code per phone number per minute" },
+        { zh: "会员端网页与小程序原本就有倒计时，这次把后台补齐，三处口径一致", en: "The member web and mini program already had one — this brings the staff side in line" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-11-30",
+    version: APP_VERSION,
     title: { zh: "会员端微信小程序上线，微信里就能约课和签到", en: "The member WeChat mini program is live" },
     summary: { zh: "会员端此前只有网页版：会员要自己记住网址、在手机浏览器里打开、再处理「添加到主屏幕」，很多长辈干脆不订。现在有了原生微信小程序：微信里搜小程序名就能用，底部三个按钮「首页 / 课表 / 我的」，与网页端共用同一套后台、同一份数据——网页端约的课小程序里立刻能看到，小程序约的课前台名单上立刻出现。首页显示场馆信息、电话一键拨打与今日团课；课表支持日 / 周 / 月三种视图与左右箭头翻页，并能扫前台课程码自助签到；到店签到页把二维码直接画在屏幕上，60 秒倒计时自动换码；「我的」分个人信息、我的预约、我的卡、购卡申请四栏，含改姓名生日、拍照上传、两步换手机号、取消预约与取消购卡申请。前台流程一点没变，预约、签到、扣次、购卡核销的规则与网页端完全一致。签到二维码改由服务端直接渲染成 PNG 返回，小程序端不必引入二维码库。", en: "The member side used to be web-only: members had to remember the address, open it in a phone browser and then add it to the home screen, and plenty of older members simply never booked. There is now a native WeChat mini program — find it by name in WeChat and it just works, with three bottom tabs (Home, Schedule, Me). It talks to the same backend and the same data as the web version, so a class booked on one shows up on the other instantly. The home page carries the venue details, a tap-to-call number and today’s classes; the schedule offers day, week and month views with arrows, plus a scan-to-check-in button; the check-in page draws the QR code straight on screen and refreshes it on a 60-second countdown; “Me” is split into profile, bookings, cards and card orders, with name and birthday editing, photo upload, a two-step phone change, and self-service cancellation of bookings and card orders. Nothing changes for the front desk — booking, check-in, benefit deduction and card redemption all follow exactly the same rules as on the web. The check-in QR code is now rendered server-side as a PNG, so the mini program needs no QR library." },
     groups: [
