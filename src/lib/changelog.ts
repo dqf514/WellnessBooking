@@ -2,13 +2,42 @@
 export const APP_VERSION = "1.1.0";
 export const APP_RELEASE_DATE = "2026-11-30";
 export const API_VERSION = "v1.0.0";
-export const API_ENDPOINT_COUNT = 160;
+export const API_ENDPOINT_COUNT = 161;
 
 export interface ChangelogText { zh: string; en: string }
 export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] }
 export interface ChangelogRelease { date: string; version: string; title: ChangelogText; summary: ChangelogText; groups: ChangelogGroup[] }
 
 export const changelogReleases: ChangelogRelease[] = [
+  {
+    date: "2026-11-30",
+    version: APP_VERSION,
+    title: { zh: "小程序首页瘦身，后台预约页加载提速", en: "A leaner mini program home and much faster booking pages" },
+    summary: { zh: "小程序首页原先顶上是一整块场馆信息——场馆名、Logo、一句标语、地址、电话，占掉小屏上一大块地方，底下的四个入口反而被挤到要滚动才看全。现在首页只留四个入口与今日团课，场馆名、地址与电话挪到「我的」页底部，电话照样点一下就拨打；首页顺带少取一次接口。同一批把上传照片改成先弹「隐私保护指引」再调起相册，正式版不会被平台拦下；并在小程序说明里补齐了从备案到提审发布的六步上线流程。后台这边，「团课 / 私教 / 评估 / 工作坊预约」四个页面以前每次打开都要传 1.4 MB 上下的一整包数据，明显比别的页面慢；现在接口响应与前端资源全部压缩，会员下拉改为按输入内容到服务端检索，爽约记录改成精简结构且不再卡首屏，Logo 与 favicon 单独走极小的接口——实测接口数据降到 100 KB 上下，首屏出现时间从数秒降到 120–140 毫秒。另修复教室总览多教室视图点时间格子保存预约报「预约日期格式应为 YYYY-MM-DD」的问题：「预约教室」窗口里补上了「预约日期」字段。", en: "The mini program home used to open with a full venue block — name, logo, tagline, address and phone — that took up most of a small screen and pushed the four entries below the fold. The home page now keeps only the four entries and today’s classes, while the venue name, address and phone move to the bottom of the “Me” tab, where the phone number is still one tap away. The home page also loads one request less. Photo upload now asks for privacy authorisation first, so the production build is no longer blocked by the platform, and the mini program guide gained the six steps from filing to release. On the admin side the four booking pages used to pull 1.4 MB of JSON per visit and were noticeably slower than the rest; responses and front-end assets are now compressed, the member dropdown searches the server instead of downloading every member, the no-show list returns a trimmed structure off the critical path, and the logo and favicon come from a tiny dedicated endpoint — around 100 KB per page now, with first paint at 120–140 ms. Also fixed: saving a room reservation from the multi-room grid failed with “预约日期格式应为 YYYY-MM-DD”; the reserve dialog now shows a date field." },
+    groups: [
+      { title: { zh: "小程序首页瘦身", en: "A leaner mini program home" }, points: [
+        { zh: "首页只留四个快捷入口与今日团课，场馆名、地址、电话挪到「我的」页底部", en: "The home page keeps only the four entries and today’s classes; venue details move to the bottom of the “Me” tab" },
+        { zh: "电话仍然是点击即拨打，位置换了但功能没丢", en: "The phone number is still one tap away" },
+        { zh: "首页不再拉取整包场馆信息，少一次接口请求", en: "The home page no longer fetches the full venue payload" },
+      ] },
+      { title: { zh: "上传照片先问隐私授权", en: "Privacy consent before uploading a photo" }, points: [
+        { zh: "点上传先弹「隐私保护指引」，同意后再调起相册", en: "Tapping upload shows the privacy guide first, then opens the album once consent is given" },
+        { zh: "不同意时提示「请先同意隐私保护指引，再上传照片」", en: "Declining shows a clear Chinese prompt" },
+        { zh: "基础库版本过老、没有隐私授权接口时自动跳过，老设备照常可用", en: "Older base libraries without the API skip the step" },
+      ] },
+      { title: { zh: "后台预约四个页面提速", en: "Faster admin booking pages" }, points: [
+        { zh: "接口响应与前端资源全部启用压缩，同样内容体积降到四分之一左右", en: "Responses and assets are compressed, cutting the payload to about a quarter" },
+        { zh: "会员下拉改为按输入内容到服务端检索，不再每次拉回整份名单", en: "The member dropdown searches the server instead of downloading the whole list" },
+        { zh: "爽约记录改成精简结构，并且不再卡住首屏", en: "The no-show list is trimmed and no longer blocks first paint" },
+        { zh: "Logo 与 favicon 单独走极小的接口，不再为一两个地址拖整包数据", en: "Logo and favicon come from a tiny dedicated endpoint" },
+        { zh: "实测接口数据从 1.4–1.7 MB 降到 100 KB 上下，首屏出现时间降到 120–140 毫秒", en: "Around 100 KB per page now, with first paint at 120–140 ms" },
+      ] },
+      { title: { zh: "修复教室预约保存失败", en: "Room reservation save fixed" }, points: [
+        { zh: "多教室视图点时间格子保存预约不再报「预约日期格式应为 YYYY-MM-DD」", en: "Saving from the multi-room grid no longer fails the date check" },
+        { zh: "「预约教室」窗口补上「预约日期」字段，点哪个格子默认就是哪一天，也可以自己改", en: "The reserve dialog now shows a date field, prefilled from the cell you clicked" },
+      ] },
+    ],
+  },
   {
     date: "2026-11-30",
     version: APP_VERSION,

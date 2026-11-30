@@ -357,7 +357,7 @@ curl -X POST "$API/api/auth/login" \
 - 新密码至少 8 位；原密码错误返回 `400`。
 - **响应**：`{ "ok": true }`。只更新当前 Token 对应员工。
 
-## 4. 会员端接口（20）
+## 4. 会员端接口（21）
 
 ### 4.1 会员端初始化数据
 
@@ -367,6 +367,12 @@ curl -X POST "$API/api/auth/login" \
 - **响应**：`venue`、`courses`、`teachers`、`products`。
 - `venue` 含 `name`、`name_en`、`address`、`address_en`、`phone`、`logo_url`、`favicon_url`、`booking_cutoff_minutes`。
 - 仅返回启用课程、启用且可见教练、启用产品，产品按价格排序。
+
+#### GET /api/public/branding
+
+- **权限**：公开；**请求**：无。
+- **响应**：`{ venue: { name, name_en, logo_url, favicon_url } }`。
+- 只含品牌与场馆名，不带课程、教练与产品。后台每页都要 Logo 与 favicon，用这个接口比拉整包 bootstrap 省几百 KB。
 
 ### 4.2 查询会员课表
 
@@ -584,8 +590,9 @@ curl -H "Authorization: Bearer <会员令牌>" \
 #### GET /api/admin/members/options
 
 - **权限**：只读。
-- **Query**：`q`（姓名/英文名/手机号模糊搜索）、`active_only`（默认 `false`）、`limit`（最多返回条数，默认 200，最大 20000）。
+- **Query**：`q`（姓名/英文名/手机号模糊搜索）、`active_only`（默认 `false`）、`limit`（最多返回条数，默认 200，最大 20000）、`ids`（会员编号，逗号分隔，一次最多 200 个）。
 - **响应**：`{ items: [{ id, name, name_en, phone, active }], total }`；这是下拉选择用的精简名单，不含卡课与档案详情，会员上千时也能秒开。
+- 传了 `ids` 就按编号精确取人，此时忽略 `q` 与 `active_only`（已知编号时反查姓名用）。
 
 ### 6.2 新建会员
 
@@ -686,7 +693,9 @@ curl -H "Authorization: Bearer <会员令牌>" \
 #### GET /api/admin/no-shows
 
 - **权限**：只读；**请求**：无。
+- **Query**：`brief`（默认 `false`）。传 `brief=1` 只回列表页要显示的字段，不再带整包预约详情。
 - **响应**：`{ items: Booking[] }`，仅 `no_show` 状态，按预约时间倒序。
+- `brief=1` 时每条为 `{ id, member_id, status, booked_at, member: { id, name, name_en, phone, photo_url, no_show_blocked_until, active }, session: { id, session_date, start_time, end_time, course: { id, name, name_en } } }`。
 
 ### 6.11 升卡
 

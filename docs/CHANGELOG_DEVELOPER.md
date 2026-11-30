@@ -1830,3 +1830,55 @@
 
 - 本机没有微信开发者工具，改用 Chromium 按 375px 视口（`rpx → px` 按 ÷2 等比换算）渲染同一份 WXML 结构与 WXSS 做近似校验：四个入口同处一行，标签 x 区间为 45–91 / 136–159 / 210–245 / 296–319（内容宽 351px 内），四个图标几何正常、无溢出。
 - `.shot/mp_harness.cjs` 的逻辑级校验不依赖标记结构，改动前后均通过。
+
+## 五十一、小程序首页瘦身与后台预约页面提速（2026-11-30）
+
+### 1. 后端：响应压缩与接口瘦身
+
+- `backend/app/main.py`：新增 `starlette.middleware.gzip.GZipMiddleware`（`minimum_size=1024`、`compresslevel=6`）。
+  - `exclude_content_types` 显式写全默认集合（图片、音视频、字体、zip / xlsx、gzip、grpc、text/event-stream）：Starlette 1.10 的该参数是**替换**默认集合而非合并，漏列会让图片与字体被白压一遍。
+  - 中间件注册顺序：CORS 之后、api_key_usage 之前，最终 user_middleware 为 `[api_key_usage, GZip, CORS]`。
+- `backend/app/routers/public.py`：新增 `GET /api/public/branding`，只返回 `venue.name / name_en / logo_url / favicon_url`。此前后台每个页面为了两个地址要拉整包 `/api/public/bootstrap`（含课程、教练、产品，约 290 KB）。
+- `backend/app/routers/admin_core.py`：
+  - `GET /api/admin/members/options` 新增 `ids` 参数：按编号精确取人（一次最多 200 个），此时忽略 `q` 与 `active_only`；编号非法返回 400「会员编号格式不正确」。原先前端只能 `limit=20000` 整包拉名单（452 KB）。
+  - `GET /api/admin/no-shows` 新增 `brief` 参数：`brief=1` 走 `selectinload(Booking.member)` 与 `selectinload(Booking.session).selectinload(ClassSession.course)` 并只返回表格用得到的字段；不带 `brief` 的完整分支补齐了 `selectinload`（顾问、会员卡产品、课程、教练、教室），原先逐条懒加载导致 N+1。
+- `backend/app/serializers.py`：新增 `no_show_dict(row)`，输出精简爽约结构（会员摘要 + 课程摘要）。
+
+### 2. 前端：会员检索服务端化、预约页首屏解耦
+
+- `src/lib/memberOptions.ts`（新增）：`memberLabel()` / `fetchMemberOptions()` / `useMemberOptions()`，统一会员检索的取数、250 ms 防抖与「姓名 + 英文名 · 手机号」标签格式。
+- `src/components/MemberPicker.tsx`：改为自检索。移除 `members` 属性（原先依赖整包名单），新增 `activeOnly`；内部用 `known` Map 缓存见过的会员，外部改值时先查缓存、查不到再按 `ids` 反查一次；保留 `emitted` ref 防止外部值回写覆盖用户正在输入的文本。
+- `src/components/MemberProfileDrawer.tsx`：移除 `members` 属性，侧边「切换会员」清单改为 `useMemberOptions({ q, limit: 40 })` 服务端检索。
+- `src/pages/admin/BookingsPage.tsx`：`load()` 只等课程表返回就出表格；爽约记录改为独立的 `loadNoShows()`（`/api/admin/no-shows?brief=1`），不再卡首屏；`action()` 在 `no_show` 动作后补刷爽约列表；两处 `MemberPicker` 改用 `activeOnly`。
+- `src/pages/admin/FinancePage.tsx`、`src/pages/admin/MembersPage.tsx`：去掉 `limit=20000` 的整包会员名单请求与相关 state。
+- `src/context/BrandingContext.tsx`：改调 `/api/public/branding`（不再拉整包 bootstrap）。
+- `src/types.ts`：新增 `NoShowRow`。
+
+### 3. 前端：修复教室预约保存失败
+
+- `src/pages/admin/RoomsPage.tsx`：多教室视图点时间格子后保存预约报「预约日期格式应为 YYYY-MM-DD」。
+  - 根因：`openForm` 里 `dayOverride` 缺省值是**空字符串**，`??` 不会兜底，空串被当成日期发给后端；单教室模式显式传了 `day.date` 所以不受影响。
+  - 修复：`setFormDate(reservation?.reservation_date || dayOverride || date)`，提交时统一用 `formDate`（原编辑态用 `editingReservation.reservation_date`，改后以表单为准）。
+  - 同时「预约教室」弹窗补上「预约日期」输入框，多教室与单教室行为一致。
+
+### 4. 小程序：首页瘦身、隐私授权与上线指南
+
+- `miniprogram/pages/home/home.wxml` / `home.js`：删除顶部场馆卡片（场馆名 / Logo / 标语 / 地址 / 电话）与 `callVenue()`，首页不再请求 `/api/public/bootstrap`。
+- `miniprogram/pages/me/me.js` / `me.wxml` / `me.wxss`：新增「场馆信息」卡片（场馆、地址、电话，点击即拨打），登录与否都能看到；`loadVenue()` 单独取 `/api/public/bootstrap`。
+- `miniprogram/pages/me/me.js`：`choosePhoto()` 改为先 `wx.requirePrivacyAuthorize` 再调起相册，失败提示「请先同意隐私保护指引，再上传照片」；基础库 < 2.32.3 无该接口时直接选照片。
+- `miniprogram/app.json`：加 `"__usePrivacyCheck__": true`；`miniprogram/app.js`：`globalData.venue` 移除。
+- `miniprogram/README.md`：第四章由「发布前必须改的两处」扩写为「第 0 步 – 第 6 步」完整上线流程：后端环境变量表（`JWT_SECRET` / `SMS_DEV_MODE=false` / `SEED_DEMO_DATA=false` / `DATABASE_URL`）、公众平台备案与主体认证、隐私保护指引声明手机号与照片、服务器域名白名单（`request` 与 `uploadFile` 都要加）、改 `miniprogram/config.js` 的 `API_BASE`、开发者工具上传、提审与发布、发布后自检清单。
+
+### 5. 文档
+
+- `docs/API.md`：新增 `GET /api/public/branding`（§4，会员端接口计数 20 → 21）；`GET /api/admin/members/options` 补 `ids` 参数说明；`GET /api/admin/no-shows` 补 `brief` 参数与精简结构说明。
+- `public/api-docs.html` 重新生成（18 章 161 个接口）。
+- `docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`、`public/changelog-details.html`（新增 BATCH 39 章节与两条修复条目）、`src/lib/changelog.ts` 同步本次改动。
+- `public/help.html`：§6「教室总览与内部占用」补充说明——「预约教室」窗口里有「预约日期」字段，点哪个时间格子就默认是哪一天，也可以自己改。
+
+### 6. 验证
+
+- `npm run build`（`tsc -b` + vite build）通过。
+- 响应体积：四个预约页面接口数据从 1.43–1.72 MB 降到约 100 KB；FCP 分别为 132 / 140 / 128 / 116 ms；JS + CSS 由约 1.2 MB（未压缩）降到 520.7 KB（gzip）。
+- SQL 计数（爽约 250 条记录）：完整结构 562 次 → 8 次，精简结构 4 次。
+- Chrome DevTools Protocol 功能校验：会员选择器检索「贾」返回 4 条候选，选中后输入框回填、提交按钮可用、`form.checkValidity()` 为 true；爽约角标 250、表格数据正确；会员档案侧边清单 40 人；财务页「编辑手工入账」按流水带出会员编号可反查回「Cici … 15010032299」；会员端页面标题正常、无报错。

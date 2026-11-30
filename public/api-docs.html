@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#173f35">
-  <meta name="description" content="音昱 Wellness 完整 API 对接文档，覆盖 160 个接口、权限、字段、业务规则与示例。">
+  <meta name="description" content="音昱 Wellness 完整 API 对接文档，覆盖 161 个接口、权限、字段、业务规则与示例。">
   <meta name="generator" content="docs/build_api_docs.py">
   <link id="api-favicon" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='18' fill='%23173f35'/%3E%3Cpath d='M28 6C15 7 8 13 8 23c7 1 15-2 20-17ZM8 29c3-8 8-12 16-17' fill='none' stroke='%23e9efe7' stroke-width='1.5'/%3E%3C/svg%3E">
   <title>API 对接文档 · 音昱 Wellness</title>
@@ -33,11 +33,11 @@
     <aside class="sidebar" aria-label="API 文档目录">
       <label class="search-label"><span>搜索接口、字段或业务规则</span><input class="search-input" id="api-search" type="search" placeholder="例如：签到、退款、bookings" autocomplete="off"><span class="search-hint">按 / 快速搜索，Esc 清空</span></label>
       <p class="search-results" id="search-results" aria-live="polite"></p>
-      <p class="toc-title">API REFERENCE · 160 ENDPOINTS</p>
+      <p class="toc-title">API REFERENCE · 161 ENDPOINTS</p>
       <nav><ul class="toc-list"><li><a href="#1-接入基础">1. 接入基础</a></li>
 <li><a href="#2-通用数据结构">2. 通用数据结构</a></li>
 <li><a href="#3-健康检查与员工认证-9">3. 健康检查与员工认证（9）</a></li>
-<li><a href="#4-会员端接口-20">4. 会员端接口（20）</a></li>
+<li><a href="#4-会员端接口-21">4. 会员端接口（21）</a></li>
 <li><a href="#5-经营概览与基础元数据-2">5. 经营概览与基础元数据（2）</a></li>
 <li><a href="#6-会员档案-会员卡-权益与爽约-23">6. 会员档案、会员卡、权益与爽约（23）</a></li>
 <li><a href="#7-会员合同与评估文件-7">7. 会员合同与评估文件（7）</a></li>
@@ -58,7 +58,7 @@
       <label class="section-jump"><span>跳转到文档章节</span><select id="mobile-jump"><option value="1-接入基础">1. 接入基础</option>
 <option value="2-通用数据结构">2. 通用数据结构</option>
 <option value="3-健康检查与员工认证-9">3. 健康检查与员工认证（9）</option>
-<option value="4-会员端接口-20">4. 会员端接口（20）</option>
+<option value="4-会员端接口-21">4. 会员端接口（21）</option>
 <option value="5-经营概览与基础元数据-2">5. 经营概览与基础元数据（2）</option>
 <option value="6-会员档案-会员卡-权益与爽约-23">6. 会员档案、会员卡、权益与爽约（23）</option>
 <option value="7-会员合同与评估文件-7">7. 会员合同与评估文件（7）</option>
@@ -330,11 +330,15 @@
 <h4 id="post-api-auth-change-password"><span class="method method-post">POST</span><a href="#post-api-auth-change-password" class="route">/api/auth/change-password</a></h4>
 <ul><li><strong>权限</strong>：员工；<strong>Body</strong>：<code>old_password</code>、<code>new_password</code>。</li><li>新密码至少 8 位；原密码错误返回 <code>400</code>。</li><li><strong>响应</strong>：<code>{ &quot;ok&quot;: true }</code>。只更新当前 Token 对应员工。</li></ul>
 </section>
-<h2 id="4-会员端接口-20">4. 会员端接口（20）<a class="anchor" href="#4-会员端接口-20" aria-label="链接到此节">#</a></h2>
+<h2 id="4-会员端接口-21">4. 会员端接口（21）<a class="anchor" href="#4-会员端接口-21" aria-label="链接到此节">#</a></h2>
 <h3 id="4-1-会员端初始化数据">4.1 会员端初始化数据<a class="anchor" href="#4-1-会员端初始化数据" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/public/bootstrap">
 <h4 id="get-api-public-bootstrap"><span class="method method-get">GET</span><a href="#get-api-public-bootstrap" class="route">/api/public/bootstrap</a></h4>
 <ul><li><strong>权限</strong>：公开；<strong>请求</strong>：无。</li><li><strong>响应</strong>：<code>venue</code>、<code>courses</code>、<code>teachers</code>、<code>products</code>。</li><li><code>venue</code> 含 <code>name</code>、<code>name_en</code>、<code>address</code>、<code>address_en</code>、<code>phone</code>、<code>logo_url</code>、<code>favicon_url</code>、<code>booking_cutoff_minutes</code>。</li><li>仅返回启用课程、启用且可见教练、启用产品，产品按价格排序。</li></ul>
+</section>
+<section class="endpoint" data-search="get /api/public/branding">
+<h4 id="get-api-public-branding"><span class="method method-get">GET</span><a href="#get-api-public-branding" class="route">/api/public/branding</a></h4>
+<ul><li><strong>权限</strong>：公开；<strong>请求</strong>：无。</li><li><strong>响应</strong>：<code>{ venue: { name, name_en, logo_url, favicon_url } }</code>。</li><li>只含品牌与场馆名，不带课程、教练与产品。后台每页都要 Logo 与 favicon，用这个接口比拉整包 bootstrap 省几百 KB。</li></ul>
 </section>
 <h3 id="4-2-查询会员课表">4.2 查询会员课表<a class="anchor" href="#4-2-查询会员课表" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/public/sessions">
@@ -454,7 +458,7 @@
 </section>
 <section class="endpoint" data-search="get /api/admin/members/options">
 <h4 id="get-api-admin-members-options"><span class="method method-get">GET</span><a href="#get-api-admin-members-options" class="route">/api/admin/members/options</a></h4>
-<ul><li><strong>权限</strong>：只读。</li><li><strong>Query</strong>：<code>q</code>（姓名/英文名/手机号模糊搜索）、<code>active_only</code>（默认 <code>false</code>）、<code>limit</code>（最多返回条数，默认 200，最大 20000）。</li><li><strong>响应</strong>：<code>{ items: [{ id, name, name_en, phone, active }], total }</code>；这是下拉选择用的精简名单，不含卡课与档案详情，会员上千时也能秒开。</li></ul>
+<ul><li><strong>权限</strong>：只读。</li><li><strong>Query</strong>：<code>q</code>（姓名/英文名/手机号模糊搜索）、<code>active_only</code>（默认 <code>false</code>）、<code>limit</code>（最多返回条数，默认 200，最大 20000）、<code>ids</code>（会员编号，逗号分隔，一次最多 200 个）。</li><li><strong>响应</strong>：<code>{ items: [{ id, name, name_en, phone, active }], total }</code>；这是下拉选择用的精简名单，不含卡课与档案详情，会员上千时也能秒开。</li><li>传了 <code>ids</code> 就按编号精确取人，此时忽略 <code>q</code> 与 <code>active_only</code>（已知编号时反查姓名用）。</li></ul>
 </section>
 <h3 id="6-2-新建会员">6.2 新建会员<a class="anchor" href="#6-2-新建会员" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/members">
@@ -516,7 +520,7 @@
 <h3 id="6-10-爽约记录">6.10 爽约记录<a class="anchor" href="#6-10-爽约记录" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/no-shows">
 <h4 id="get-api-admin-no-shows"><span class="method method-get">GET</span><a href="#get-api-admin-no-shows" class="route">/api/admin/no-shows</a></h4>
-<ul><li><strong>权限</strong>：只读；<strong>请求</strong>：无。</li><li><strong>响应</strong>：<code>{ items: Booking[] }</code>，仅 <code>no_show</code> 状态，按预约时间倒序。</li></ul>
+<ul><li><strong>权限</strong>：只读；<strong>请求</strong>：无。</li><li><strong>Query</strong>：<code>brief</code>（默认 <code>false</code>）。传 <code>brief=1</code> 只回列表页要显示的字段，不再带整包预约详情。</li><li><strong>响应</strong>：<code>{ items: Booking[] }</code>，仅 <code>no_show</code> 状态，按预约时间倒序。</li><li><code>brief=1</code> 时每条为 <code>{ id, member_id, status, booked_at, member: { id, name, name_en, phone, photo_url, no_show_blocked_until, active }, session: { id, session_date, start_time, end_time, course: { id, name, name_en } } }</code>。</li></ul>
 </section>
 <h3 id="6-11-升卡">6.11 升卡<a class="anchor" href="#6-11-升卡" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/cards/{card_id}/upgrade">
@@ -1260,7 +1264,7 @@ const dashboard = await api(&quot;/api/admin/dashboard&quot;, {
 <h4 id="post-api-admin-notices-notice-id-cancel"><span class="method method-post">POST</span><a href="#post-api-admin-notices-notice-id-cancel" class="route">/api/admin/notices/{notice_id}/cancel</a></h4>
 <ul><li><strong>权限</strong>：需 <code>members.write</code>；<strong>Body</strong>：无。</li><li><strong>响应</strong>：<code>{ ok: true, notice }</code>，<code>status=cancelled</code>，不再发送。</li></ul>
 </section>
-      <footer class="docs-footer"><span>音昱 Wellness · API v1.0.0 · 160 个业务接口</span><span><a href="/help.html">系统操作指南</a> · <a href="/openapi.json">OpenAPI 3</a> · 文档源：<a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md">docs/API.md</a></span></footer>
+      <footer class="docs-footer"><span>音昱 Wellness · API v1.0.0 · 161 个业务接口</span><span><a href="/help.html">系统操作指南</a> · <a href="/openapi.json">OpenAPI 3</a> · 文档源：<a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md">docs/API.md</a></span></footer>
     </main>
   </div>
   <script>
