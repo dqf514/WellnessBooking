@@ -15,6 +15,7 @@ Page({
     error: "",
     message: "",
     member: null,
+    venue: null,
     photoUrl: "",
     cards: [],
     vouchers: [],
@@ -39,6 +40,26 @@ Page({
     const logged = !!getToken();
     this.setData({ logged });
     if (logged) this.load();
+    this.loadVenue();
+  },
+
+  /** 场馆信息放在页面底部，登录与否都能看到（首页为了省空间已经不放了）。 */
+  async loadVenue() {
+    try {
+      const boot = await request({ url: "/api/public/bootstrap" });
+      this.setData({ venue: boot.venue || null });
+    } catch (err) {
+      this.setData({ venue: null });
+    }
+  },
+
+  callVenue() {
+    const phone = this.data.venue && this.data.venue.phone;
+    if (!phone) {
+      wx.showToast({ title: "场馆未登记电话", icon: "none" });
+      return;
+    }
+    wx.makePhoneCall({ phoneNumber: phone });
   },
 
   async load() {
@@ -120,8 +141,9 @@ Page({
     }
   },
 
+  /** 上传照片属于隐私接口：正式版要用户先在「隐私保护指引」上同意，否则相册会被平台拦下。 */
   choosePhoto() {
-    wx.chooseMedia({
+    const pick = () => wx.chooseMedia({
       count: 1,
       mediaType: ["image"],
       sourceType: ["album", "camera"],
@@ -140,6 +162,12 @@ Page({
           this.setData({ busy: false });
         }
       },
+    });
+    // 基础库 2.32.3 以下没有隐私授权接口，直接选照片即可。
+    if (typeof wx.requirePrivacyAuthorize !== "function") { pick(); return; }
+    wx.requirePrivacyAuthorize({
+      success: pick,
+      fail: () => this.setData({ error: "请先同意隐私保护指引，再上传照片" }),
     });
   },
 

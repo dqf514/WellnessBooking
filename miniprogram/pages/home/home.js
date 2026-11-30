@@ -3,7 +3,6 @@ const format = require("../../utils/format");
 
 Page({
   data: {
-    venue: null,
     todayLabel: "",
     sessions: [],
     bookings: [],
@@ -26,12 +25,8 @@ Page({
     this.setData({ logged, loading: true, error: "" });
     const today = format.today();
     try {
-      const [boot, sessions] = await Promise.all([
-        request({ url: "/api/public/bootstrap" }),
-        request({ url: `/api/public/sessions?date_from=${today}&date_to=${today}&course_type=group` }),
-      ]);
+      const sessions = await request({ url: `/api/public/sessions?date_from=${today}&date_to=${today}&course_type=group` });
       this.setData({
-        venue: boot.venue,
         sessions: sessions.items || [],
         todayLabel: format.dateLabel(today),
       });
@@ -74,15 +69,6 @@ Page({
     } catch (err) {
       wx.showModal({ title: "取消失败", content: err.message, showCancel: false });
     }
-  },
-
-  callVenue() {
-    const phone = this.data.venue && this.data.venue.phone;
-    if (!phone) {
-      wx.showToast({ title: "场馆未登记电话", icon: "none" });
-      return;
-    }
-    wx.makePhoneCall({ phoneNumber: phone });
   },
 
   openSchedule() {

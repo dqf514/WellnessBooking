@@ -1,20 +1,7 @@
 <view class="wrap">
   <text wx:if="{{error}}" class="notice notice-error">{{error}}</text>
 
-  <view class="card venue-card">
-    <view class="venue-head">
-      <view class="venue-name">
-        <text class="venue-title">{{venue.name || '音昱 Wellness'}}</text>
-        <text class="venue-tagline">会员预约 · 到店签到</text>
-      </view>
-      <image wx:if="{{venue.logo_url}}" class="venue-logo" src="{{venue.logo_url}}" mode="aspectFill"/>
-    </view>
-    <view class="venue-meta" wx:if="{{venue.address}}">
-      <text class="venue-line">地址：{{venue.address}}</text>
-    </view>
-    <view class="venue-meta" wx:if="{{venue.phone}}" bindtap="callVenue">
-      <text class="venue-line venue-phone">电话：{{venue.phone}}（点击拨打）</text>
-    </view>
+  <view class="card quick-card">
     <view class="quick-grid">
       <view class="quick-item" bindtap="openCode">
         <view class="quick-icon">

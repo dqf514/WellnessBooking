@@ -45,6 +45,11 @@
 
 .logout-btn { margin-top: 20rpx; }
 
+.venue-row { display: flex; align-items: flex-start; padding: 14rpx 0; }
+.venue-label { flex: 0 0 90rpx; color: var(--muted); font-size: 25rpx; }
+.venue-value { flex: 1; min-width: 0; color: var(--ink); font-size: 26rpx; }
+.venue-phone { color: var(--pine-700); text-decoration: underline; }
+
 .mask {
   position: fixed;
   top: 0;

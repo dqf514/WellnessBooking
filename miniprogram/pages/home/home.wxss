@@ -1,15 +1,6 @@
-.venue-card { background: var(--pine-900); border-color: var(--pine-900); color: #fff; }
-.venue-head { display: flex; align-items: flex-start; justify-content: space-between; }
-.venue-name { flex: 1; }
-.venue-title { display: block; font-size: 38rpx; font-weight: 600; letter-spacing: .02em; }
-.venue-tagline { display: block; margin-top: 8rpx; font-size: 24rpx; color: var(--sage-300); }
-.venue-logo { width: 96rpx; height: 96rpx; margin-left: 20rpx; border-radius: 16rpx; background: #fff; }
-.venue-meta { margin-top: 16rpx; }
-.venue-line { font-size: 25rpx; color: #d6e0da; }
-.venue-phone { color: #fff; text-decoration: underline; }
-
-/* 场馆卡片下方的四个快捷入口：图标 + 文字，挤在一行里，不换行。 */
-.quick-grid { display: flex; margin-top: 28rpx; }
+/* 顶部深色条只放四个快捷入口：小程序屏幕窄，场馆名称与地址电话挪到「我的」页。 */
+.quick-card { padding: 24rpx 20rpx; background: var(--pine-900); border-color: var(--pine-900); color: #fff; }
+.quick-grid { display: flex; }
 .quick-item { flex: 1; display: flex; flex-direction: column; align-items: center; }
 .quick-icon {
   display: flex;
