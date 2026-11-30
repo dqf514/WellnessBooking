@@ -12,6 +12,25 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-11-30",
     version: APP_VERSION,
+    title: { zh: "教室总览筛选条压成一行，下方版面让出来", en: "The room overview filter bar is now a single line" },
+    summary: { zh: "教室总览顶上那条筛选区以前是「上标题、下控件」的叠放写法，教室、日历、楼层各带一行小标题，整条近一百像素高，下面的日历和月视图被压掉一截。现在标签与控件并到同一行：教室下拉框、日历「日 / 周 / 月」切换与左右箭头、楼层下拉框、今天按钮、图例一行排开，整条压到 58 像素，下方版面原样让出来。图例同时精简了一项，去掉了「Outlook 会议」——Outlook 日程本来就是导入进来的，日历格与占用条上照旧看得见，不必再占一个图例位。", en: "The filter bar at the top of the room overview used to stack a small caption above each control, which made the whole bar nearly a hundred pixels tall and squeezed the calendar below it. Captions and controls now sit on one line: the room dropdown, the day / week / month switch with its arrows, the floor dropdown, the Today button and the legend all line up in a single row, and the bar is down to 58 pixels. The legend also loses one entry — Outlook events still show in the calendar cells and on the booking bars, they just no longer take up a legend slot." },
+    groups: [
+      { title: { zh: "一条筛选区，一行排开", en: "One row, one bar" }, points: [
+        { zh: "教室、日历、楼层各自的标签与控件并到同一行，整条由近一百像素压到 58 像素", en: "Captions and controls share one line; the bar drops from nearly a hundred pixels to 58" },
+        { zh: "下拉框、按钮与日历切换按钮的高度一并调低，行内节奏一致", en: "Dropdowns, buttons and the view switch are all trimmed to match" },
+        { zh: "普通多教室视图与单教室模式共用这条筛选区，两边都是同样的紧凑排布", en: "The multi-room view and the single-room mode share the same compact bar" },
+        { zh: "手机窄屏下自动换行，标签仍与控件同行", en: "On narrow phones the fields wrap, captions still sit beside their controls" },
+      ] },
+      { title: { zh: "图例精简了一项", en: "A slimmer legend" }, points: [
+        { zh: "图例只留课程占用、内部使用、企业活动三项，「Outlook 会议」不再占位", en: "The legend keeps classes, internal use and corporate events; Outlook no longer takes a slot" },
+        { zh: "Outlook 日程照旧出现在日历格与占用条上，占用条仍标着「Outlook 会议」", en: "Outlook events still appear in the calendar cells and on the bars, still tagged as Outlook meetings" },
+        { zh: "只是显示层面的精简，不改变任何数据与导入逻辑", en: "Display only — no change to data or to the import logic" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-11-30",
+    version: APP_VERSION,
     title: { zh: "教室总览加单教室模式，一间教室的日 / 周 / 月摊开看", en: "Room overview gains a single-room mode with day, week and month views" },
     summary: { zh: "以前教室总览是一屏并排所有教室、看的是某一天，某一间教室这一周、这个月被排了什么，只能一天一天翻。现在顶部多了一个「单教室模式」按钮：打开后，原来选日期的位置变成教室下拉框，选定一间教室，右边接着是「日 / 周 / 月」日历切换与左右箭头。日视图是熟悉的时间轴，周视图把一周七天并排铺开，月视图是整月的日历格、每格列出当天的课程与占用；左右箭头按当前视图翻页——日看前后一天、周看前后一周、月看前后一个月。周视图里点某一天的空白时段直接预约，日期就落在那一天；月视图里点「查看当天」跳回那天的日视图。原来的多教室视图丝毫不受影响，随时点「退出单教室模式」回到原样。", en: "The room overview used to show every room side by side for a single day, so finding out what one room looked like over a week or a month meant paging through the days by hand. There is now a “Single room” button at the top: switch it on and the date field turns into a room dropdown — pick one room and the calendar switch (day / week / month) with arrows appears next to it. The day view is the familiar timeline, the week view lays seven days side by side, and the month view is a calendar grid where each cell lists that day’s classes and reservations. The arrows page by the current unit — a day, a week or a month. Click an empty slot on a given day in the week view and the booking form already carries that day’s date; in the month view, “Open day” jumps back to that day. The multi-room view is untouched: press “Exit single room” to go back." },
     groups: [

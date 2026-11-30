@@ -1667,3 +1667,23 @@
 - `npm run build`（`tsc -b` + vite build）通过。
 - 接口实测：`date_from` / `date_to` / `room_id` 组合返回按天分组的 `days`；结束日期早于开始日期与超过 62 天分别返回两条中文提示。
 - 界面实测（CDP）：日 / 周 / 月三种视图与左右箭头翻页正常；周视图点周三 10:00 空档，提交的 `reservation_date` 与该列标题日期一致；普通多教室视图回归无变化（仍为 18 列并排）。
+
+## 四十四、教室总览筛选条压成一行（2026-11-30）
+
+### 1. 前端：筛选区改为单行布局（`src/pages/admin/RoomsPage.tsx`）
+
+- 筛选区的 `<section>` 增加 `rooms-filter` 类，作为本页面专属的紧凑样式挂载点；普通多教室视图与单教室模式共用。
+- 图例去掉「Outlook 会议」一项，只保留「课程占用 / 内部使用 / 企业活动」；Outlook 日程的渲染（`usage_type === "outlook"`）未改动，仍出现在日历格与占用条上。
+
+### 2. 样式（`src/styles.css`）
+
+- `.rooms-filter`：`align-items: center`、内边距收为 `9px 14px`，标签与控件同一行。
+- `.rooms-filter .field` 由 grid 改为 flex 行排（`display: flex; align-items: center`），标题 `span` 不换行。
+- `.rooms-filter .field select, .rooms-filter .field input`：`min-height: 38px`、`padding: 6px 10px`；按钮同为 38 像素；日历切换按钮与左右箭头 32 像素。
+- `.rooms-filter .room-legend`：`margin: 0 0 0 auto`，靠右贴齐且不再占用下方间距。
+- 窄屏（≤700px）下每个 `.field` 独占一行，标签仍与控件同行。
+
+### 3. 验证
+
+- `npm run build`（`tsc -b` + vite build）通过。
+- 界面实测（CDP）：筛选区高度由改动前约 96 像素降到 **58 像素**；单教室模式下五个控件的纵坐标一致（同一行），图例条目为 3 项。
