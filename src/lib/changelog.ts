@@ -12,6 +12,34 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-11-30",
     version: APP_VERSION,
+    title: { zh: "单教室模式默认打开月视图，整月安排一眼摊开", en: "Single-room mode now opens on the month view" },
+    summary: { zh: "教室总览的「单教室模式」进入后，视图以前默认停在日视图，想看一间教室这个月被排了什么只能一天一天往前翻。现在默认就是月视图：一间教室的整月安排一眼摊开，每格列出当天的课程与占用并标出有安排的天数；要细看某一天，点「查看当天」跳回当天。日 / 周视图照旧随时可切，左右箭头仍按当前视图翻页——看月视图时就是前后一个月。", en: "Opening the room overview’s single-room mode used to land on the day view, so finding out what one room looked like over a month meant paging through the days by hand. It now opens on the month view: the whole month laid out as a calendar grid, each cell listing that day’s classes and reservations and marking how many items fall on it. Tap “Open day” on any cell to jump back to that day. The day and week views are still a click away, and the arrows still page by the current unit — a month when the month view is showing." },
+    groups: [
+      { title: { zh: "进去就是月视图", en: "It opens on the month" }, points: [
+        { zh: "进入单教室模式后默认停在月视图，整月按日历格摊开", en: "Single-room mode opens on the month view, the whole month laid out as a calendar grid" },
+        { zh: "每格列出当天的课程与占用，并标出当天有几项安排", en: "Each cell lists that day’s classes and reservations and shows how many items fall on it" },
+        { zh: "要细看某一天，点「查看当天」跳回当天的日视图", en: "Tap “Open day” to jump back to that day’s timeline" },
+        { zh: "日 / 周视图照旧随时可切，左右箭头按当前视图翻页", en: "The day and week views are still a click away; the arrows page by the current unit" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-11-30",
+    version: APP_VERSION,
+    title: { zh: "后台页头统一压成一行，纵向空间还给内容", en: "Every admin page header is now one line" },
+    summary: { zh: "后台每个页面的顶部以前都是三行：一句英文小标、一个中文大标题、再加一段说明小字，光这几行就吃掉近百像素，下方真正要看的内容被整体推下去一屏。现在整个后台的页头统一压成一行：标题在左、操作按钮在右，英文小标与说明小字一律去掉；标题字号从 31 收到 26，与下方内容的间距从 27 收到 14 像素。教室总览、会员管理、排课、预约与签到、财务入账、报表中心、卡课产品、课程库、会员通知、系统设置、教室与教练管理、今天的安排——所有后台页面一处不落地改成同一副样子，每页多出约 60 像素的正文空间，教室总览的日程表因此能多露出近一个小时段。", en: "Every admin page used to open with three lines: a small English kicker, the Chinese title and a short description. Those lines alone took close to a hundred pixels and pushed the content you actually came for down a screen. All admin headers are now a single row — title on the left, actions on the right — with the English kicker and the description dropped. The title drops from 31 to 26 pixels and the gap to the content from 27 to 14. The room overview, members, schedule, bookings, finance, reports, products, courses, notices, settings, room and instructor management and the dashboard all share the same look, giving each page about 60 extra pixels of content — the room overview schedule alone now shows nearly an extra hour." },
+    groups: [
+      { title: { zh: "标题在左，按钮在右，只占一行", en: "Title left, actions right" }, points: [
+        { zh: "英文小标与说明小字一律去掉，标题字号由 31 收到 26", en: "The English kicker and the description are gone; the title drops from 31 to 26 pixels" },
+        { zh: "与下方内容的间距由 27 收到 14 像素，操作按钮垂直居中", en: "The gap to the content drops from 27 to 14 pixels, with the actions centred" },
+        { zh: "所有后台页面一处不落地统一：教室总览、会员管理、排课、预约与签到、财务、报表、卡课产品、课程库、会员通知、系统设置、资源管理与今天的安排", en: "Every admin page shares the same look: room overview, members, schedule, bookings, finance, reports, products, courses, notices, settings, resources and the dashboard" },
+        { zh: "手机窄屏下标题仍独占一行，按钮自动换行铺满", en: "On a narrow phone the title still takes its own line and the buttons wrap underneath" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-11-30",
+    version: APP_VERSION,
     title: { zh: "后台短信登录加倒计时，别再重复点发送", en: "The staff sign-in code button now counts down" },
     summary: { zh: "员工后台用手机号登录时，点「获取验证码」以后按钮一直停在原样，既看不出验证码是不是已经发出去，也不知道还能不能再点；硬着头皮再点一次，后端就回一句「发送过于频繁，请 58 秒后再试」。现在点下按钮立刻变成秒数倒计时，从 60 往下走，走完才恢复成「获取验证码」，倒计时期间按钮直接禁用。这与后端同一手机号 60 秒内只发一条的限制正好对齐，会员端网页与小程序本来就是这么做的，这次把后台补齐，三处口径一致。", en: "On the staff sign-in screen, the “Send code” button used to look exactly the same after you clicked it — there was no way to tell whether the code had gone out or whether you could click again, and a second click came back with “too frequent, try again in 58 seconds”. The button now turns into a countdown the moment the code is sent, ticking down from 60 and only returning to “Send code” when it reaches zero, with the button disabled in between. That matches the backend rule of one code per phone number per minute, and the member web and mini program already behaved this way — now all three line up." },
     groups: [

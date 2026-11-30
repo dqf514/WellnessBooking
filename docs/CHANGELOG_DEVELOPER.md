@@ -1748,3 +1748,40 @@
 
 - `npm run build`（`tsc -b` + vite build）通过。
 - Chrome DevTools Protocol 实测后台 `/login` 短信验证模式：点「获取验证码」后按钮文案变为 `59s` 且 `disabled=true`，3 秒后变为 `56s`，提示行显示本地演示验证码 `246810`。
+
+## 四十七、后台页头统一压成一行（2026-11-30）
+
+### 1. 前端
+
+- `src/components/AdminUI.tsx`：`PageHeader` 去掉 `eyebrow` 与 `description` 两个属性，只保留 `title` 与 `actions`；结构简化为 `<header className="page-header"><div><h1>{title}</h1></div>…</header>`。
+- `src/styles.css`：`.page-header` 由 `align-items: end` 改为 `align-items: center`、`margin-bottom` 由 27px 收到 14px、`.page-header h1` 由 31px 收到 26px 且 `margin-bottom: 0`；`.page-actions` 增加 `align-items: center`。960px 断点里的 `.page-header { align-items: flex-start; }` 同步改为 `center`。
+- 12 个后台页面的 `<PageHeader>` 调用全部去掉 `eyebrow` / `description` 属性：`BookingsPage` / `CoursesPage` / `DashboardPage` / `FinancePage` / `MembersPage` / `NoticesPage` / `ProductsPage` / `ReportsPage` / `ResourceManagementPage` / `RoomsPage` / `SchedulePage` / `SettingsPage`。
+- 页头区高度由约 100px 收到约 40px，每页多出约 60px 正文空间；手机窄屏仍为标题一行 + 按钮换行。
+
+### 2. 文档
+
+- `docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`、`public/changelog-details.html`（新增 BATCH 35 章节与修复条目「后台页头占地方」）、`src/lib/changelog.ts` 同步本次改动。
+- 未涉及接口变更，`docs/API.md` 与 `public/api-docs.html` 无需改动。
+
+### 3. 验证
+
+- `npm run build`（`tsc -b` + vite build）通过；`noUnusedLocals` 下无残留未使用变量。
+- Chrome DevTools Protocol 实测 8 个页面（教室总览、会员管理、今天的安排、预约与签到、排课、报表中心、系统设置、教室总览手机窄屏），页头均呈现为「标题在左、按钮在右」的单行，无溢出、无换行错位。
+
+## 四十八、单教室模式默认打开月视图（2026-11-30）
+
+### 1. 前端
+
+- `src/pages/admin/RoomsPage.tsx`：`toggleSingleMode()` 进入单教室模式时调用 `setViewMode("month")`，把视图从默认的「日」切到「月」。
+- 影响：进入单教室模式后 `range` 由 `monthStart(date)` / `monthEnd(date)` 计算（`src/lib/date.ts`），接口按整月拉取该教室的排课与占用；月视图 42 格，每格列出当天课程与占用，「查看当天」仍可跳回日视图。
+- 日 / 周视图与左右箭头翻页逻辑不变（`shiftView` 按当前视图的单位走）。
+
+### 2. 文档
+
+- `docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`、`public/changelog-details.html`（新增 BATCH 36 章节）、`src/lib/changelog.ts` 同步本次改动。
+- 未涉及接口变更，`docs/API.md` 与 `public/api-docs.html` 无需改动。
+
+### 3. 验证
+
+- `npm run build`（`tsc -b` + vite build）通过。
+- Chrome DevTools Protocol 实测：进入教室总览 → 点「单教室模式」，`.room-view-switch` 中激活项为「月」，`.room-month-cell` 渲染 42 格，范围标签显示「2026 年 11 月」，默认选中下拉框第一间教室。
