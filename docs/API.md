@@ -1122,11 +1122,12 @@ ID 必须覆盖当前全部教室且不能重复。列表和总览按楼层、�
 #### POST /api/admin/room-reservations/import-ics
 
 - **权限**：需 `bookings.write`。
-- **Body**：`ics`（string，必填，ICS 文本内容）、`room_id`（integer，可选；为 0 或缺省时按日程 `LOCATION` 自动匹配教室）。
+- **Body**：`ics`（string，必填，ICS 文本内容）、`room_id`（integer，可选；指定后该文件里的**全部日程都归到这一间教室**，一个教室一个 Outlook 日历的典型用法；为 0 或缺省时按日程 `LOCATION` 自动匹配教室；传入不存在的教室编号返回 400「所选教室不存在，请重新选择」）。
 - **响应**：`{ ok, created, skipped, total }`，`skipped` 为跳过原因数组（如「已经导入过」「与课程冲突」「未指定教室」）。
 - 解析 Outlook 导出的 `.ics`：支持 `DTSTART;TZID=Asia/Shanghai`、UTC（`Z`）、全天事件与 `RRULE:FREQ=WEEKLY` 每周重复。
 - 每条日程按 `UID` 去重，重复导入不会产生重复占用；导入的占用 `usage_type` 与 `source` 均为 `outlook`，在教室总览里以「Outlook 会议」标注。
 - 与已有课程或占用冲突的日程会跳过，不覆盖已有排课。
+- 后台「导入 Outlook 日历」窗口以「一行 = 一间教室 + 一个 .ics 文件」的方式提交同一接口，多间教室可一次导入完成。
 
 ### 8.33 教练自定义排序
 

@@ -375,7 +375,7 @@ def reserve_room(payload: dict = Body(...), db: Session = Depends(get_db), user:
 def import_room_reservations_ics(payload: dict = Body(...), db: Session = Depends(get_db), user: User = Depends(require_bookings_write)):
     """导入 Outlook 会议室日历：解析 ICS 文本并生成教室占用记录。
 
-    指定 room_id 时全部归到该教室；不指定时按日程里的地点自动匹配教室名称。
+    指定 room_id 时全部归到该教室（一个教室一个 Outlook 日历的典型用法）；不指定时按日程里的地点自动匹配教室名称。
     """
     text = str(payload.get("ics") or "")
     if not text.strip():
@@ -385,6 +385,8 @@ def import_room_reservations_ics(payload: dict = Body(...), db: Session = Depend
         raise HTTPException(400, "没有解析到有效日程，请确认文件是日历导出（.ics）")
     rooms = {row.id: row for row in db.query(Room).filter(Room.deleted_at.is_(None)).all()}
     default_room_id = as_int(payload.get("room_id", 0), "教室")
+    if default_room_id and default_room_id not in rooms:
+        raise HTTPException(400, "所选教室不存在，请重新选择")
     usage_type = str(payload.get("usage_type") or "outlook")
     created = 0
     skipped: list[str] = []

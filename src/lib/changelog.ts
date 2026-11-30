@@ -1,6 +1,6 @@
 // 系统版本与更新日志：后台“系统设置 → 更新日志”展示，按日期为分界列出主要内容。
 export const APP_VERSION = "1.1.0";
-export const APP_RELEASE_DATE = "2026-11-29";
+export const APP_RELEASE_DATE = "2026-11-30";
 export const API_VERSION = "v1.0.0";
 export const API_ENDPOINT_COUNT = 159;
 
@@ -9,6 +9,30 @@ export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] 
 export interface ChangelogRelease { date: string; version: string; title: ChangelogText; summary: ChangelogText; groups: ChangelogGroup[] }
 
 export const changelogReleases: ChangelogRelease[] = [
+  {
+    date: "2026-11-30",
+    version: APP_VERSION,
+    title: { zh: "Outlook 日历按教室导入，一个教室一个日历一次搞定", en: "Outlook calendars import per room: one room, one calendar, one pass" },
+    summary: { zh: "教室的 Outlook 日历导入改成「按教室归位」。以前导入窗口一次只处理一个 .ics 文件，教室要靠日程里写的地点名去猜；几个会议室各用各的 Outlook 日历时很容易导错地方。现在每一行就是一间教室加它自己的 .ics 文件：左边选教室、右边选文件，点「再加一间教室」继续加行，一个教室一个日历一次全部导完。选定了教室，该文件里的全部日程都归到这一间教室，不再依赖日程里写的地点，留空则仍按地点自动匹配。教室列表取全部教室，不受当前查看日期与楼层筛选影响；每间教室的标题栏还多了一个导入按钮，点一下就只导入那一间教室，教室已经选好、只需挑文件。选了一个不存在的教室时明确提示「所选教室不存在，请重新选择」，不再悄悄退回自动匹配。", en: "Outlook room calendars now import per room. The import window used to handle a single .ics file and had to guess the room from the event location, which is error-prone when every room keeps its own Outlook calendar. Each row is now one room plus its own .ics file: pick the room on the left and the file on the right, add rows as needed, and import them all in one go. When a room is chosen, every event in that file belongs to that room — no more relying on the location text; leaving the room empty still matches by location. The room list contains every room, no longer filtered by the date or floor on screen, and each room’s header gained an import button that opens the window with that room already selected. Picking a room that does not exist now says so instead of quietly falling back to matching by location." },
+    groups: [
+      { title: { zh: "一行一间教室", en: "One row per room" }, points: [
+        { zh: "「导入 Outlook 日历」窗口里每一行 = 一间教室 + 它自己的 .ics 文件", en: "Each row in the import window is one room plus its own .ics file" },
+        { zh: "点「再加一间教室」可以继续加行，一次点「开始导入」全部导完", en: "Add rows as needed and press “Import” once to do them all" },
+        { zh: "选定了教室，该文件里的全部日程都归到这一间教室", en: "With a room selected, every event in that file belongs to that room" },
+        { zh: "留空则仍按日程里的地点自动匹配教室；每行右边的「×」可删掉该行", en: "Leave it empty to match by the event location; the “×” on a row removes it" },
+      ] },
+      { title: { zh: "教室标题栏就能导入", en: "Import from the room header" }, points: [
+        { zh: "教室总览里每间教室的标题栏新增第三个按钮（下载箭头）", en: "Each room header in the overview gained a third button (a down arrow)" },
+        { zh: "点开即打开导入窗口，并且已经把这一间教室选好，只需挑文件", en: "It opens the import window with that room already selected — you only pick the file" },
+        { zh: "手机端的教室卡片上同样有这个按钮", en: "The same button is on the room cards on phones" },
+      ] },
+      { title: { zh: "教室列表与选错提示", en: "Room list and wrong-room checks" }, points: [
+        { zh: "导入窗口里的教室列表取全部教室，不受当前日期或楼层筛选影响", en: "The room list in the import window holds every room, regardless of the date or floor on screen" },
+        { zh: "选了一个不存在的教室时明确提示「所选教室不存在，请重新选择」", en: "Picking a room that does not exist now says “The selected room does not exist, please pick again”" },
+        { zh: "重复导入同一条日程依旧按日程 UID 跳过，不会产生重复占用", en: "Re-importing the same event is still skipped by its UID, so nothing is duplicated" },
+      ] },
+    ],
+  },
   {
     date: "2026-11-29",
     version: APP_VERSION,

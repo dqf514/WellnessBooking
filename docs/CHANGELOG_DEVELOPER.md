@@ -1566,3 +1566,35 @@
 - 短信：手动插入一条 `failed` / `failed_data` 的提醒日志后轮询，`sent: 0` 且日志条数不变，确认不再重发（测试数据已删除）。
 - 签字栏：三套版式与真实流水 #459 的签字线均延伸到版心右边缘（标签块 x 11.3–74.4 pt，版心右边缘 201.3 pt），单页输出。
 - 摘要开关：把 `show_note` 存为 `false` 后，有备注的真实流水 #4 的小票不再含「备注」二字，恢复为 `True` 后重新出现；三套样张预览同步变化，均为单页。
+
+## 四十一、Outlook 日历按教室导入（2026-11-30）
+
+### 1. 后端：指定教室时全部日程归入该教室
+
+- `backend/app/routers/admin_schedule.py` 的 `import_room_reservations_ics()`：新增 `room_id` 存在性校验，传入不存在的教室编号时返回 400「所选教室不存在，请重新选择」——此前会静默退回按 `LOCATION` 自动匹配，日程被导进别的教室。
+- 指定 `room_id` 时，文件内全部日程无条件归入该教室，不再受日程 `LOCATION` 影响（一个教室一个 Outlook 日历的典型用法）；不指定时维持原有的地点匹配逻辑。
+- `docs/API.md` 第 8.32 节同步 `room_id` 语义与 400 提示。
+
+### 2. 前端：导入窗口改为「一行 = 一间教室 + 一个 .ics」
+
+- `src/pages/admin/RoomsPage.tsx`：状态由 `importRoomId` / `importFile` 改为 `importRows: ImportRow[]`（`{ key, roomId, file }`），`importKey` 计数器保证行 key 稳定；新增 `openImport(roomId?)` 负责打开窗口并预填教室。
+- 教室下拉的数据源由「当前日期 + 楼层筛选后的 `rooms`」改为 `meta.rooms`（全部教室，按楼层与排序编号排列），不再受筛选影响。
+- 提交时逐行调用同一个 `POST /api/admin/room-reservations/import-ics`，把 `created` / `total` / `skipped` 汇总成一条提示；未选文件的行直接跳过。
+- 教室标题栏（桌面端列头与手机端卡片）新增导入按钮，点击即 `openImport(room.id)`。
+- 弹窗文案补充「一个教室一个 Outlook 日历」的用法说明。
+
+### 3. 样式
+
+- `src/styles.css` 新增 `.import-ics-list` / `.import-ics-row` / `.import-ics-file`；窄屏（≤700px）下 `.import-ics-row` 改为单列堆叠。
+
+### 4. 文档
+
+- `public/help.html` 第 8 步「导入 Outlook 会议室日历」改写，说明一行一教室的批量导入与教室标题栏的单独导入入口。
+- `public/changelog-details.html` 追加 BATCH 29（图 130–132）；`docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`、`src/lib/changelog.ts`（新增 BATCH 29、`APP_RELEASE_DATE = 2026-11-30`）同步。
+
+### 5. 验证
+
+- `npm run build`（`tsc -b` + vite build）通过。
+- 接口实测：指定 `room_id` 导入且日程 `LOCATION` 写的是另一间教室 → 日程仍落在指定教室；重复导入同一 `UID` → 跳过「已经导入过」；`room_id=9999` → 400「所选教室不存在，请重新选择」；不指定教室且地点无法匹配 → 跳过并提示「未指定教室」。
+- 界面实测：教室标题栏第三个按钮打开的窗口已预选该教室；批量窗口可加行、逐行选教室与文件（`.shots/rooms-import-ics-batch.png`、`.shots/rooms-import-ics-room.png`）。
+- 测试产生的两条占用已从开发库删除。
