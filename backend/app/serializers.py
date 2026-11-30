@@ -86,5 +86,32 @@ def booking_dict(row: Booking, include_session: bool = True) -> dict:
     return data
 
 
+def no_show_dict(row: Booking) -> dict:
+    """爽约列表用的精简结构：只保留表格要显示的字段，避免整包预约详情把列表撑大。"""
+    session = row.session
+    return {
+        "id": row.id,
+        "member_id": row.member_id,
+        "status": row.status,
+        "booked_at": dt(row.booked_at),
+        "member": {
+            "id": row.member.id,
+            "name": row.member.name,
+            "name_en": row.member.name_en,
+            "phone": row.member.phone,
+            "photo_url": row.member.photo_url,
+            "no_show_blocked_until": row.member.no_show_blocked_until,
+            "active": row.member.active,
+        },
+        "session": {
+            "id": session.id,
+            "session_date": session.session_date,
+            "start_time": session.start_time,
+            "end_time": session.end_time,
+            "course": {"id": session.course.id, "name": session.course.name, "name_en": session.course.name_en},
+        } if session else None,
+    }
+
+
 def transaction_dict(row: Transaction) -> dict:
     return {"id": row.id, "member_id": row.member_id, "member_name": row.member.name if row.member else "", "member_card_id": row.member_card_id, "product_id": row.product_id, "booking_id": row.booking_id, "product_name": row.product.name if row.product else "", "product_name_en": row.product.name_en if row.product else "", "category": row.category, "kind": row.kind, "amount": row.amount, "payment_method": row.payment_method, "status": row.status, "cash_basis": row.cash_basis, "revenue_mode": row.revenue_mode, "revenue_start_on": row.revenue_start_on, "revenue_days": row.revenue_days, "revenue_sequence": row.revenue_sequence, "created_by": row.created_by, "occurred_at": dt(row.occurred_at), "note": row.note, "redemption_code": row.redemption_code, "redeemed_at": dt(row.redeemed_at), "cancelled_at": dt(row.cancelled_at), "cancelled_by": row.cancelled_by, "is_renewal": bool(row.is_renewal)}

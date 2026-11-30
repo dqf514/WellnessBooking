@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.requests import Request
 from starlette.responses import RedirectResponse
 from starlette.types import Scope
@@ -40,6 +41,16 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="音昱 Wellness 预约管理 API", version="1.0.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["http://127.0.0.1:38733", "http://localhost:38733", "http://127.0.0.1:38735", "http://localhost:38735"], allow_credentials=False, allow_methods=["*"], allow_headers=["*"])
+# 响应压缩：接口 JSON 与前端产物都走 gzip。弱网下同样的内容体积能降到四分之一左右，
+# 这是后台「预约与签到」四个页面加载慢的最大单一原因（原来一次要传 1.4 MB JSON）。
+# 已经压缩过的格式不再二次压缩：图片、音视频、字体、zip/xlsx 压不动却要白耗 CPU。
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6, exclude_content_types=(
+    "application/grpc", "application/gzip", "application/x-gzip", "application/zip",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/vnd.ms-excel", "application/vnd.ms-excel.sheet.macroEnabled.12",
+    "audio/*", "font/woff", "font/woff2", "image/avif", "image/gif", "image/jpeg",
+    "image/png", "image/webp", "text/event-stream", "video/*",
+))
 
 
 @app.middleware("http")

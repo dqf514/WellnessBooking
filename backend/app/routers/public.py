@@ -62,6 +62,17 @@ def bootstrap(db: Session = Depends(get_db)):
     }
 
 
+@router.get("/branding")
+def branding(db: Session = Depends(get_db)):
+    """品牌信息：Logo、favicon 与场馆名。
+
+    后台每个页面都要用这两个地址，但 bootstrap 还带着课程、教练与产品（几百 KB），
+    所以单独拆一个极小的接口，避免每次打开后台都拖一整包回来。
+    """
+    settings = db.get(AppSettings, 1)
+    return {"venue": {"name": settings.venue_name, "name_en": settings.venue_name_en, "logo_url": settings.logo_url, "favicon_url": settings.favicon_url}}
+
+
 @router.get("/app-config")
 def app_config(db: Session = Depends(get_db)):
     """登录页需要的运行期开关（不含任何敏感数据）。"""

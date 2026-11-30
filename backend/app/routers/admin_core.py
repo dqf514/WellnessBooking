@@ -4,7 +4,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy import func, or_, select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..card_service import issue_card
 from ..card_state import card_status_condition
@@ -16,7 +16,7 @@ from ..log_util import audit
 from ..membership_service import MEMBER_SOURCE_OPTIONS, due_reminders, normalize_member_source, reminder_dict, voucher_dict
 from ..models import Booking, CardProduct, ClassSession, Course, ExperienceVoucher, Member, MemberCard, MemberCardShare, MemberRecord, MemberReminder, Room, Teacher, Transaction, User
 from ..permissions import has_capability
-from ..serializers import booking_dict, card_dict, course_dict, member_dict, product_dict, profile_booking_dict, room_dict, session_dict, teacher_dict, transaction_dict, user_dict
+from ..serializers import booking_dict, card_dict, course_dict, member_dict, no_show_dict, product_dict, profile_booking_dict, room_dict, session_dict, teacher_dict, transaction_dict, user_dict
 from ..upload_service import image_size, remove_upload, save_image
 from ..utils import add_days, as_bool, as_float, as_int, clean_payload, today, valid_benefits, valid_date, valid_phone
 
@@ -154,14 +154,31 @@ def _card_stats(db: Session, member_ids) -> list[dict]:
 
 
 @router.get("/members/options")
-def member_options(q: str = Query(""), active_only: bool = Query(False), limit: int = Query(200, ge=1, le=20000), db: Session = Depends(get_db), _: User = Depends(require_members_view)):
-    """下拉选择用的精简会员名单：不含卡课与档案详情，会员上千也能秒开。"""
+def member_options(q: str = Query(""), active_only: bool = Query(False), limit: int = Query(200, ge=1, le=20000), ids: str = Query(""), db: Session = Depends(get_db), _: User = Depends(require_members_view)):
+    """下拉选择用的精简会员名单：不含卡课与档案详情，会员上千也能秒开。
+
+    ids 用来按编号精确取人（前端已知会员编号时反查姓名与手机号），此时忽略 q 与 active_only。
+    """
     query = db.query(Member.id, Member.name, Member.name_en, Member.phone, Member.active).filter(Member.deleted_at.is_(None))
-    if q.strip():
-        term = f"%{q.strip()}%"
-        query = query.filter(or_(Member.name.like(term), Member.name_en.like(term), Member.phone.like(term)))
-    if active_only:
-        query = query.filter(Member.active.is_(True))
+    wanted = []
+    for part in ids.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        try:
+            wanted.append(int(part))
+        except ValueError:
+            raise HTTPException(400, "会员编号格式不正确")
+    if len(wanted) > 200:
+        raise HTTPException(400, "一次最多查询 200 位会员")
+    if wanted:
+        query = query.filter(Member.id.in_(wanted))
+    else:
+        if q.strip():
+            term = f"%{q.strip()}%"
+            query = query.filter(or_(Member.name.like(term), Member.name_en.like(term), Member.phone.like(term)))
+        if active_only:
+            query = query.filter(Member.active.is_(True))
     total = query.count()
     rows = query.order_by(Member.name).limit(limit).all()
     return {"items": [{"id": row.id, "name": row.name, "name_en": row.name_en, "phone": row.phone, "active": row.active} for row in rows], "total": total}
@@ -471,8 +488,20 @@ def update_member_record(record_id: int, payload: dict = Body(...), db: Session 
 
 
 @router.get("/no-shows")
-def no_shows(db: Session = Depends(get_db), _: User = Depends(require_members_view)):
-    rows = db.query(Booking).filter(Booking.status == "no_show", Booking.deleted_at.is_(None)).order_by(Booking.booked_at.desc()).all()
+def no_shows(brief: bool = Query(False), db: Session = Depends(get_db), _: User = Depends(require_members_view)):
+    """爽约记录：只列未到店的预约，按预约时间倒序。brief=1 只回表格用得到的字段。"""
+    query = db.query(Booking).filter(Booking.status == "no_show", Booking.deleted_at.is_(None)).order_by(Booking.booked_at.desc())
+    # 关联表全部预加载：不预加载的话每条预约都要单独查一次会员、课程与卡，爽约几百条就是上千条 SQL。
+    if brief:
+        rows = query.options(selectinload(Booking.member), selectinload(Booking.session).selectinload(ClassSession.course)).all()
+        return {"items": [no_show_dict(row) for row in rows]}
+    rows = query.options(
+        selectinload(Booking.member).selectinload(Member.advisor),
+        selectinload(Booking.member_card).selectinload(MemberCard.product),
+        selectinload(Booking.session).selectinload(ClassSession.course),
+        selectinload(Booking.session).selectinload(ClassSession.teacher),
+        selectinload(Booking.session).selectinload(ClassSession.room),
+    ).all()
     return {"items": [booking_dict(row) for row in rows]}
 
 
