@@ -920,12 +920,18 @@ curl -X POST "$API/api/auth/login" \
 
 权益适用范围按“课程类别”判定，而不是单一课程类型：健康评估类课程（课程名或产品名包含「健康评估」「体测」或 `assessment`）可核销对应产品，名称为健康评估的产品即使归在团课类别也能用于评估课；课程名带健康评估的团课会优先匹配评估类产品。卡未设置有效期时不再按过期处理。找不到可用权益时返回 `400`，并列出会员现有卡及不适用的原因。
 
-### 8.10 教室某日总览
+### 8.10 教室总览（单日 / 区间 / 单教室）
 
 #### GET /api/admin/rooms/overview
 
-- **权限**：只读（`catalog.view`）；**Query**：`date`（默认今日）、`floor`（可选，按楼层精确筛选）。
-- **响应**：`{ date, rooms }`；每个 Room 增加 `sessions` 和 `reservations`，教室按 `floor`、`sort_order`、`id` 排列。
+- **权限**：只读（`catalog.view`）；**Query**：
+  - `date`（默认今日）——单日视图的基准日期；
+  - `floor`（可选）——按楼层精确筛选教室；
+  - `date_from` / `date_to`（可选）——取数区间，缺省时等于 `date` 当天；`date_to` 不得早于 `date_from`，单次最多 62 天；
+  - `room_id`（可选）——只保留这一间教室，单教室模式据此只盯一间教室。
+- **响应**：`{ date, date_from, date_to, rooms, days }`。
+  - `rooms[]` 每个 Room 增加 `sessions` 与 `reservations`，教室按 `floor`、`sort_order`、`id` 排列；两者的内容为区间内的全部条目。
+  - `days[]` 为按日期分组的同一批数据：`{ date, sessions[], reservations[] }`，顺序覆盖 `date_from` 到 `date_to` 的每一天，供周视图与月视图直接铺排。
 - `reservations[]` 含 `id`、`room_id`、`title`、`reservation_date`、`start_time`、`end_time`、`usage_type`、`notes`；只包含启用教室、正常排课和有效占用。
 
 ### 8.11 创建教室占用

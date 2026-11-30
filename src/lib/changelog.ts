@@ -12,6 +12,31 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-11-30",
     version: APP_VERSION,
+    title: { zh: "教室总览加单教室模式，一间教室的日 / 周 / 月摊开看", en: "Room overview gains a single-room mode with day, week and month views" },
+    summary: { zh: "以前教室总览是一屏并排所有教室、看的是某一天，某一间教室这一周、这个月被排了什么，只能一天一天翻。现在顶部多了一个「单教室模式」按钮：打开后，原来选日期的位置变成教室下拉框，选定一间教室，右边接着是「日 / 周 / 月」日历切换与左右箭头。日视图是熟悉的时间轴，周视图把一周七天并排铺开，月视图是整月的日历格、每格列出当天的课程与占用；左右箭头按当前视图翻页——日看前后一天、周看前后一周、月看前后一个月。周视图里点某一天的空白时段直接预约，日期就落在那一天；月视图里点「查看当天」跳回那天的日视图。原来的多教室视图丝毫不受影响，随时点「退出单教室模式」回到原样。", en: "The room overview used to show every room side by side for a single day, so finding out what one room looked like over a week or a month meant paging through the days by hand. There is now a “Single room” button at the top: switch it on and the date field turns into a room dropdown — pick one room and the calendar switch (day / week / month) with arrows appears next to it. The day view is the familiar timeline, the week view lays seven days side by side, and the month view is a calendar grid where each cell lists that day’s classes and reservations. The arrows page by the current unit — a day, a week or a month. Click an empty slot on a given day in the week view and the booking form already carries that day’s date; in the month view, “Open day” jumps back to that day. The multi-room view is untouched: press “Exit single room” to go back." },
+    groups: [
+      { title: { zh: "一个按钮切成单教室视角", en: "One button, one room" }, points: [
+        { zh: "教室总览右上角新增「单教室模式」按钮，打开后按钮变为「退出单教室模式」", en: "A new “Single room” button sits at the top right and turns into “Exit single room” once you are in" },
+        { zh: "原来选日期的位置变成教室下拉框，选定哪间就看哪间", en: "The date field becomes a room dropdown — pick one room and that is the room you see" },
+        { zh: "楼层筛选、「今天」按钮与图例照旧可用", en: "Floor filter, the “Today” button and the legend keep working" },
+        { zh: "手机端同样可用：窄屏下切换成按天列出的卡片", en: "It works on phones too: on a narrow screen the days are listed as cards" },
+      ] },
+      { title: { zh: "日 / 周 / 月三种看法", en: "Day, week and month" }, points: [
+        { zh: "日视图是熟悉的时间轴，周视图把一周七天并排铺开", en: "The day view is the familiar timeline; the week view lays seven days side by side" },
+        { zh: "月视图是七列日历格，每格列出当天的课程与占用，当天高亮", en: "The month view is a seven-column calendar grid; each cell lists that day’s classes and reservations, and today is highlighted" },
+        { zh: "左右箭头按当前视图翻页：日看前后一天、周看前后一周、月看前后一个月", en: "The arrows page by the current unit: a day, a week or a month" },
+        { zh: "月视图里点「查看当天」跳回那天的日视图", en: "“Open day” in the month view jumps back to that day’s day view" },
+      ] },
+      { title: { zh: "在周视图里直接约到那一天", en: "Book straight from the week" }, points: [
+        { zh: "周视图里点某一天的空时段，预约弹窗自动带上那一天的日期", en: "Click an empty slot on a given day and the booking form already carries that day’s date" },
+        { zh: "每列抬头右边有「排课」与「预约」两个快捷按钮", en: "Each column header carries “schedule” and “reserve” shortcut buttons" },
+        { zh: "原来的多教室视图接口与画面均未改动，随时可退出单教室模式", en: "The multi-room view is unchanged in both the API and the screen; you can leave single-room mode at any time" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-11-30",
+    version: APP_VERSION,
     title: { zh: "30MB 的日历也能导完，分段上传看得见进度", en: "A 30 MB calendar now imports fine, in parts, with visible progress" },
     summary: { zh: "这一批解决的是「日历文件太大导不进来」。几十 MB 的 Outlook 会议室日历以前必须整个塞进一次请求，导入过程没有进度、看不到走到哪一步；服务端又是逐条查库、逐条比冲突，同一份文件里几千条日程要两两互相比对，条数一多就成倍变慢。现在浏览器会在文件里按日程边界切成若干段（每段最多 1500 条 / 2MB）依次上传，导入时明确显示「正在导入 文件名 第 2 / 8 段」，几十 MB 不用裁剪、不用按年份分批。服务端的查重与冲突检测改成整批完成，同一次导入内部的重叠检查也按教室与日期分桶。实测：3000 条日程从 19.7 秒降到 1.15 秒，3 万条日程（16.8MB）从 419 秒降到 21 秒，42.6MB 的大文件整批导入约 24 秒。同一份文件重复导入依旧按日程 UID 跳过，不会产生重复占用。", en: "This batch fixes the case of a calendar too large to import. A room calendar of tens of MB used to be pushed in a single request with no progress to look at, and the server checked duplicates and conflicts one event at a time — thousands of events in one file were compared against each other pairwise, so the slower it got the more it dragged. The browser now cuts the file along event boundaries (up to 1500 events / 2 MB per part) and uploads the parts one by one, showing “importing file, part 2 of 8” while it runs, so big files need neither trimming nor splitting by year. On the server, duplicate checks and conflict detection are done for the whole batch at once, and the overlap check inside one import is bucketed by room and day. Measured: 3000 events went from 19.7 s to 1.15 s, 30000 events (16.8 MB) from 419 s to 21 s, and a 42.6 MB file now imports in about 24 s. Re-importing the same file still skips by event UID, so nothing is duplicated." },
     groups: [

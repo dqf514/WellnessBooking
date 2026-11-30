@@ -1629,3 +1629,41 @@
 - 基准（同一台开发机、同一份文件）：3000 条日程 19.73 秒 → 1.15 秒；30000 条日程（16.8MB）一次性提交 419.28 秒 → 分段提交 21.6 秒；42.6MB / 30000 条分段提交约 24 秒。
 - 界面实测（CDP 走真实文件上传）：5000 条日程切成 4 段，进度提示按段刷新，落库 4986 条（其余与既有排课冲突被跳过）；再次导入同一文件 created=0，UID 去重生效。
 - 基准与测试产生的占用已从开发库删除（`room_reservations` 表清空）。
+
+## 四十三、教室总览单教室模式（2026-11-30）
+
+### 1. 后端：教室总览支持区间与单教室（`backend/app/routers/admin_schedule.py`）
+
+- `GET /api/admin/rooms/overview` 新增查询参数 `date_from` / `date_to` / `room_id`；只传 `date` 时的行为与此前完全一致（多教室 × 单日），既有调用方不受影响。
+- 查询范围上限 62 天：超出返回 400「查询范围不合法，单次最多 62 天」；结束日期早于开始日期返回 400「结束日期不能早于开始日期」。
+- 响应新增 `days` 数组，按日期分组给出 `sessions` 与 `reservations`，周视图与月视图不必在前端自己拆日期；原有 `rooms[].sessions` / `rooms[].reservations` 保持不变。
+- 该路由的查询参数 `date` 与 `datetime.date` 同名，模块导入改为 `from datetime import date as dt_date`，避免遮蔽导致 `fromisoformat` 报错。
+
+### 2. 前端：单教室模式（`src/pages/admin/RoomsPage.tsx`）
+
+- 顶部新增「单教室模式」按钮；打开后筛选区里原来选日期的位置换成教室下拉框，右边是「日 / 周 / 月」切换与左右箭头。
+- 取数区间随视图变化：日视图 = 当天；周视图 = 本周一至周日；月视图 = 当月所在周起 42 天（补齐首尾）。
+- 取数函数的依赖里不放 `local`（`useLanguage()` 每次渲染都会重建该函数，放进 `useCallback` 依赖会导致反复取数）。
+- 周视图每列抬头带日期、星期与安排条数，点空档预约时把该列日期传下去（`openForm(..., dayOverride)`），预约日期由 `formDate` 决定。
+- 月视图为七列 42 格日历，当天高亮，每格最多列 3 条、超出显示「+N」；「查看当天」跳回该日的日视图。
+- 窄屏（≤700px）下改用按天列表 `.room-single-list`。
+
+### 3. 样式（`src/styles.css`）
+
+- 新增 `.room-single-toggle`、`.room-view-switch`、`.room-range-label`、`.room-month*`、`.room-single-list` 等规则，追加在文件末尾以覆盖既有规则。
+
+### 4. 日期工具（`src/lib/date.ts`）
+
+- 新增 `monthStart()` / `addMonths()`：按月翻页时落到目标月的同一天，月末不足时取该月最后一天。
+
+### 5. 文档
+
+- `docs/API.md` 第 8.10 节改写为「教室总览（单日 / 区间 / 单教室）」；`public/api-docs.html` 已重新生成。
+- `public/help.html` 第 6 节补一段单教室模式说明。
+- `public/changelog-details.html` 追加 BATCH 31（图 134–137）；`docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`、`src/lib/changelog.ts` 同步。
+
+### 6. 验证
+
+- `npm run build`（`tsc -b` + vite build）通过。
+- 接口实测：`date_from` / `date_to` / `room_id` 组合返回按天分组的 `days`；结束日期早于开始日期与超过 62 天分别返回两条中文提示。
+- 界面实测（CDP）：日 / 周 / 月三种视图与左右箭头翻页正常；周视图点周三 10:00 空档，提交的 `reservation_date` 与该列标题日期一致；普通多教室视图回归无变化（仍为 18 列并排）。

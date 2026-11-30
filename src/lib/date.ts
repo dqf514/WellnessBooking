@@ -19,6 +19,19 @@ export function shortDate(value: string) {
   const date = new Date(`${value}T12:00:00`);
   return `${date.getMonth() + 1}/${date.getDate()}`;
 }
+/** 所在月份的第一天。 */
+export function monthStart(value: string) {
+  const date = new Date(`${value}T12:00:00`);
+  return isoDate(new Date(date.getFullYear(), date.getMonth(), 1));
+}
+/** 前后推若干个月，落到目标月的同一天（月末不足时取该月最后一天）。 */
+export function addMonths(value: string, months: number) {
+  const date = new Date(`${value}T12:00:00`);
+  const target = new Date(date.getFullYear(), date.getMonth() + months, 1);
+  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  target.setDate(Math.min(date.getDate(), lastDay));
+  return isoDate(target);
+}
 export function weekday(value: string, english = false) {
   const names = english ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
   return names[new Date(`${value}T12:00:00`).getDay()];

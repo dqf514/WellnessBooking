@@ -1318,3 +1318,53 @@ body:has(.modal-backdrop .notice-error) .notice-error:not(.modal-backdrop .notic
 /* 会员卡：剩余次数放大并用绿色突出，请假/停卡信息同样放大并标黄。 */
 .profile-cards article small.profile-card-benefits { color: var(--pine-700); font-size: 13px; font-weight: 600; line-height: 1.6; }
 .profile-cards article small.profile-card-freeze { color: #79512d; font-size: 13px; font-weight: 600; line-height: 1.6; }
+
+/* —— 第 31 批：教室总览的单教室模式（只看一间教室，日 / 周 / 月） —— */
+/* 顶部开关：单教室模式打开时按钮反白，提示当前已经在单教室视角。 */
+.room-single-toggle.active { border-color: var(--pine-900); background: var(--pine-900); color: #fff; }
+/* 日期位置换成教室下拉框后，右边接日历视图切换与左右翻页箭头。 */
+.room-view-picker { gap: 8px; }
+.room-view-switch { display: inline-flex; flex: 0 0 auto; overflow: hidden; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+.room-view-switch button { min-width: 34px; padding: 0 10px; border: 0; border-right: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
+.room-view-switch button:last-child { border-right: 0; }
+.room-view-switch button:hover { background: var(--sage-100); color: var(--pine-900); }
+.room-view-switch button.active { background: var(--pine-900); color: #fff; }
+.room-range-label { min-width: 118px; flex: 1 1 auto; color: var(--ink); font-size: 12px; text-align: center; white-space: nowrap; }
+/* 周视图里每一列是一天，标题显示日期与当天安排条数。 */
+.room-day-column > header { flex-direction: column; align-items: flex-start; gap: 3px; }
+.room-day-column > header strong { font-size: 15px; }
+.room-day-column > header span { margin-top: 0; }
+.room-day-column .room-header-actions { align-self: flex-end; }
+/* 月视图：七列日历，每格列出当天的课程与占用。 */
+.room-month { overflow-x: auto; border: 1px solid var(--line); border-radius: 5px; background: #fff; }
+.room-month-head { display: grid; grid-template-columns: repeat(7, minmax(86px, 1fr)); min-width: 640px; border-bottom: 1px solid var(--line); background: #f6f8f3; }
+.room-month-head span { padding: 8px 10px; color: var(--muted); font-size: 11px; text-align: center; }
+.room-month-grid { display: grid; grid-template-columns: repeat(7, minmax(86px, 1fr)); min-width: 640px; }
+.room-month-cell { display: flex; flex-direction: column; gap: 5px; min-height: 122px; padding: 7px 8px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.room-month-cell:nth-child(7n) { border-right: 0; }
+.room-month-cell.outside { background: #fafbf8; }
+.room-month-cell.outside .room-month-day, .room-month-cell.outside header small { color: #c5ccc2; }
+.room-month-cell.today { background: var(--sage-100); }
+.room-month-cell > header { display: flex; align-items: baseline; gap: 5px; }
+.room-month-day { font-family: var(--font-display); font-size: 15px; }
+.room-month-cell > header small { color: var(--muted); font-size: 10px; }
+.room-month-cell > header em { margin-left: auto; padding: 0 6px; border-radius: 9px; background: var(--sage-100); color: var(--pine-900); font-size: 10px; font-style: normal; }
+.room-month-cell.today > header em { background: #fff; }
+.room-month-cell ul { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.room-month-item { display: flex; width: 100%; gap: 5px; padding: 3px 5px; overflow: hidden; border: 0; border-left: 3px solid var(--course-color, var(--sage-500)); border-radius: 2px; background: color-mix(in srgb, var(--course-color, var(--sage-500)) 14%, white); color: inherit; font: inherit; font-size: 10px; text-align: left; cursor: pointer; }
+.room-month-item b { flex: 0 0 auto; color: var(--muted); font-weight: 500; }
+.room-month-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.room-month-item.internal { border-left-color: var(--amber); background: #f3e8d7; }
+.room-month-item.company, .room-month-item.enterprise { border-left-color: var(--blue); background: var(--blue-soft); }
+.room-month-item.outlook { border-left-color: #7a6fb0; background: #eeeaf7; }
+.room-month-item:disabled { cursor: default; opacity: 1; }
+.room-month-more { padding: 0; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 10px; text-align: left; cursor: pointer; }
+.room-month-more:hover { color: var(--pine-700); text-decoration: underline; }
+.room-month-open { margin-top: auto; padding: 0; border: 0; background: transparent; color: var(--pine-700); font: inherit; font-size: 10px; text-align: left; cursor: pointer; }
+.room-month-open:hover { text-decoration: underline; }
+.room-single-list { display: grid; gap: 10px; }
+@media (max-width: 700px) {
+  .room-view-picker { flex-wrap: wrap; }
+  .room-range-label { min-width: 100%; order: 3; }
+  .room-month-head, .room-month-grid { min-width: 560px; }
+}

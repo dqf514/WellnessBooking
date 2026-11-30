@@ -1,5 +1,6 @@
 import logging
 import uuid
+from datetime import date as dt_date
 from pathlib import Path
 
 from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, UploadFile
@@ -343,15 +344,37 @@ def room_availability(date: str = Query(...), start_time: str = Query(...), end_
 
 
 @router.get("/rooms/overview")
-def room_overview(date: str = Query(""), floor: str = Query(""), db: Session = Depends(get_db), _: User = Depends(require_catalog_view)):
+def room_overview(date: str = Query(""), floor: str = Query(""), date_from: str = Query(""), date_to: str = Query(""), room_id: int = Query(0), db: Session = Depends(get_db), _: User = Depends(require_catalog_view)):
+    """教室总览。
+
+    默认只返回某一天的各教室占用；传入 date_from/date_to 可以取一段时间（周视图、月视图），
+    传入 room_id 则只保留一间教室——单教室模式据此把某一间教室的日程摊开看清楚。
+    """
     day = valid_date(date or today())
+    start = valid_date(date_from) if date_from else day
+    end = valid_date(date_to) if date_to else start
+    if end < start:
+        raise HTTPException(400, "结束日期不能早于开始日期")
+    if (dt_date.fromisoformat(end) - dt_date.fromisoformat(start)).days > 62:
+        raise HTTPException(400, "查询范围不合法，单次最多 62 天")
     query = db.query(Room).filter(Room.active.is_(True), Room.deleted_at.is_(None))
     if floor:
         query = query.filter(Room.floor == floor)
+    if room_id:
+        query = query.filter(Room.id == room_id)
     rooms = query.order_by(Room.floor, Room.sort_order, Room.id).all()
-    sessions = db.query(ClassSession).filter(ClassSession.session_date == day, ClassSession.status == "scheduled", ClassSession.deleted_at.is_(None)).order_by(ClassSession.start_time).all()
-    reservations = db.query(RoomReservation).filter(RoomReservation.reservation_date == day, RoomReservation.status == "active", RoomReservation.deleted_at.is_(None)).all()
-    return {"date": day, "rooms": [{**room_dict(room), "sessions": [session_dict(row) for row in sessions if row.room_id == room.id], "reservations": [{"id": row.id, "room_id": row.room_id, "title": row.title, "reservation_date": row.reservation_date, "start_time": row.start_time, "end_time": row.end_time, "usage_type": row.usage_type, "notes": row.notes} for row in reservations if row.room_id == room.id]} for room in rooms]}
+    room_ids = {room.id for room in rooms}
+    sessions = [row for row in db.query(ClassSession).filter(ClassSession.session_date >= start, ClassSession.session_date <= end, ClassSession.status == "scheduled", ClassSession.deleted_at.is_(None)).order_by(ClassSession.start_time, ClassSession.id).all() if row.room_id in room_ids]
+    reservations = [row for row in db.query(RoomReservation).filter(RoomReservation.reservation_date >= start, RoomReservation.reservation_date <= end, RoomReservation.status == "active", RoomReservation.deleted_at.is_(None)).all() if row.room_id in room_ids]
+    session_items = [session_dict(row) for row in sessions]
+    reservation_items = [{"id": row.id, "room_id": row.room_id, "title": row.title, "reservation_date": row.reservation_date, "start_time": row.start_time, "end_time": row.end_time, "usage_type": row.usage_type, "notes": row.notes} for row in reservations]
+    # 按日期分组，供周视图与月视图直接铺排，避免前端自己拆日期。
+    days: list[dict] = []
+    cursor = start
+    while cursor <= end:
+        days.append({"date": cursor, "sessions": [item for item in session_items if item["session_date"] == cursor], "reservations": [item for item in reservation_items if item["reservation_date"] == cursor]})
+        cursor = add_days(cursor, 1)
+    return {"date": day, "date_from": start, "date_to": end, "rooms": [{**room_dict(room), "sessions": [item for item in session_items if item["room_id"] == room.id], "reservations": [item for item in reservation_items if item["room_id"] == room.id]} for room in rooms], "days": days}
 
 
 @router.post("/room-reservations")

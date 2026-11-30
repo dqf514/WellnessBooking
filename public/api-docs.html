@@ -676,10 +676,10 @@
 <p>卡选择按到期日、ID 升序，需活动、已生效、未过期、未冻结且权益适用；优先使用有效卡，无可用卡时才选择有效体验券。扣次与返还均使用版本号做并发校验。</p>
 <p>权益适用范围按“课程类别”判定，而不是单一课程类型：健康评估类课程（课程名或产品名包含「健康评估」「体测」或 <code>assessment</code>）可核销对应产品，名称为健康评估的产品即使归在团课类别也能用于评估课；课程名带健康评估的团课会优先匹配评估类产品。卡未设置有效期时不再按过期处理。找不到可用权益时返回 <code>400</code>，并列出会员现有卡及不适用的原因。</p>
 </section>
-<h3 id="8-10-教室某日总览">8.10 教室某日总览<a class="anchor" href="#8-10-教室某日总览" aria-label="链接到此节">#</a></h3>
+<h3 id="8-10-教室总览-单日-区间-单教室">8.10 教室总览（单日 / 区间 / 单教室）<a class="anchor" href="#8-10-教室总览-单日-区间-单教室" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/rooms/overview">
 <h4 id="get-api-admin-rooms-overview"><span class="method method-get">GET</span><a href="#get-api-admin-rooms-overview" class="route">/api/admin/rooms/overview</a></h4>
-<ul><li><strong>权限</strong>：只读（<code>catalog.view</code>）；<strong>Query</strong>：<code>date</code>（默认今日）、<code>floor</code>（可选，按楼层精确筛选）。</li><li><strong>响应</strong>：<code>{ date, rooms }</code>；每个 Room 增加 <code>sessions</code> 和 <code>reservations</code>，教室按 <code>floor</code>、<code>sort_order</code>、<code>id</code> 排列。</li><li><code>reservations[]</code> 含 <code>id</code>、<code>room_id</code>、<code>title</code>、<code>reservation_date</code>、<code>start_time</code>、<code>end_time</code>、<code>usage_type</code>、<code>notes</code>；只包含启用教室、正常排课和有效占用。</li></ul>
+<ul><li><strong>权限</strong>：只读（<code>catalog.view</code>）；<strong>Query</strong>：</li><li><code>date</code>（默认今日）——单日视图的基准日期；</li><li><code>floor</code>（可选）——按楼层精确筛选教室；</li><li><code>date_from</code> / <code>date_to</code>（可选）——取数区间，缺省时等于 <code>date</code> 当天；<code>date_to</code> 不得早于 <code>date_from</code>，单次最多 62 天；</li><li><code>room_id</code>（可选）——只保留这一间教室，单教室模式据此只盯一间教室。</li><li><strong>响应</strong>：<code>{ date, date_from, date_to, rooms, days }</code>。</li><li><code>rooms[]</code> 每个 Room 增加 <code>sessions</code> 与 <code>reservations</code>，教室按 <code>floor</code>、<code>sort_order</code>、<code>id</code> 排列；两者的内容为区间内的全部条目。</li><li><code>days[]</code> 为按日期分组的同一批数据：<code>{ date, sessions[], reservations[] }</code>，顺序覆盖 <code>date_from</code> 到 <code>date_to</code> 的每一天，供周视图与月视图直接铺排。</li><li><code>reservations[]</code> 含 <code>id</code>、<code>room_id</code>、<code>title</code>、<code>reservation_date</code>、<code>start_time</code>、<code>end_time</code>、<code>usage_type</code>、<code>notes</code>；只包含启用教室、正常排课和有效占用。</li></ul>
 </section>
 <h3 id="8-11-创建教室占用">8.11 创建教室占用<a class="anchor" href="#8-11-创建教室占用" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/room-reservations">
