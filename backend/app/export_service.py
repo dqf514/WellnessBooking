@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from .category_service import resolve_label
 from .models import Member, MemberCard
-from .upload_service import upload_path
+from .upload_service import photo_file
 
 HEADER_FILL = PatternFill("solid", fgColor="F0A868")
 HEADER_FONT = Font(name="微软雅黑", size=11, bold=True, color="3B2314")
@@ -155,7 +155,7 @@ def _month_end(month: str) -> str:
     return f"{year:04d}-{mon:02d}-31"
 
 
-def build_member_workbook(db: Session, scope: str = "all", month: str = "", categories: list[str] | None = None, only_card_holders: bool = False) -> bytes:
+def build_member_workbook(db: Session, scope: str = "all", month: str = "", categories: list[str] | None = None, only_card_holders: bool = False, with_photos: bool = True) -> bytes:
     """生成会员列表工作簿：中文表头、会员照片直接嵌入单元格，并附卡种统计页。"""
     rows, _title = _scope_members(db, scope, month, categories, only_card_holders)
     today = datetime.now().strftime("%Y-%m-%d")
@@ -171,6 +171,8 @@ def build_member_workbook(db: Session, scope: str = "all", month: str = "", cate
         sheet.column_dimensions[get_column_letter(index)].width = MEMBER_WIDTHS[index - 1]
     sheet.row_dimensions[1].height = 26
     stats: dict[tuple[str, str], int] = {}
+    embedded = 0
+    has_photo = 0
     for offset, member in enumerate(rows):
         row_index = offset + 2
         cards = _member_cards(member)
@@ -192,24 +194,27 @@ def build_member_workbook(db: Session, scope: str = "all", month: str = "", cate
             cell.alignment = Alignment(horizontal="center" if index in {2, 4, 5, 7, 8, 9, 11} else "left", vertical="center")
         sheet.cell(row=row_index, column=7).number_format = "#,##0.00"
         sheet.row_dimensions[row_index].height = 72
-        path = upload_path(member.photo_url, "members")
+        path = photo_file(member.photo_url, "members", 96) if with_photos else None
+        if member.photo_url:
+            has_photo += 1
         if path:
             try:
                 picture = ExcelImage(str(path))
                 picture.width = 48
                 picture.height = 48
                 sheet.add_image(picture, f"B{row_index}")
+                embedded += 1
             except Exception:  # noqa: BLE001 - 单张照片异常不应中断整表导出
                 pass
     sheet.freeze_panes = "A2"
-    _append_card_stats_sheet(workbook, stats, rows)
+    _append_card_stats_sheet(workbook, stats, rows, embedded, has_photo if with_photos else 0, with_photos)
     buffer = BytesIO()
     workbook.save(buffer)
     return buffer.getvalue()
 
 
-def _append_card_stats_sheet(workbook: Workbook, stats: dict[tuple[str, str], int], rows: list[Member]) -> None:
-    """附一页卡种统计：每种会员卡各有多少位会员。"""
+def _append_card_stats_sheet(workbook: Workbook, stats: dict[tuple[str, str], int], rows: list[Member], embedded: int = 0, missing: int = 0, with_photos: bool = True) -> None:
+    """附一页卡种统计：每种会员卡各有多少位会员，并说明照片嵌入情况。"""
     sheet = workbook.create_sheet(title="卡种统计")
     headers = ["卡种", "会员卡名称", "会员人数"]
     for index, header in enumerate(headers, start=1):
@@ -234,6 +239,18 @@ def _append_card_stats_sheet(workbook: Workbook, stats: dict[tuple[str, str], in
         cell.font = Font(name="微软雅黑", size=10, bold=True)
         cell.border = BORDER
         cell.alignment = Alignment(horizontal="center" if index in {1, 3} else "left", vertical="center")
+    # 照片说明写在统计页末尾：让导出的人一眼知道照片嵌进去了几张、还有几张没取到。
+    note_row = total_row + 2
+    if with_photos:
+        note = f"照片：已嵌入 {embedded} 张"
+        if missing > embedded:
+            note += f"，{missing - embedded} 张未能取得"
+    else:
+        note = "照片：本次未附带"
+    for index, value in enumerate(["照片", note], start=1):
+        cell = sheet.cell(row=note_row, column=index, value=value)
+        cell.font = BODY_FONT
+        cell.alignment = Alignment(horizontal="left", vertical="center")
     sheet.freeze_panes = "A2"
 
 

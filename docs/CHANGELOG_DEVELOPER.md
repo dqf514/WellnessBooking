@@ -2197,3 +2197,40 @@
 - 长文本注入测试：24 字课程名自动折行、14px 完整显示；30 字日程标题折成两行、11px 完整显示，均无溢出、无截断。
 - 移动端（390×844）：教室名 17px、块内 20px，文字不出格。
 - `npm run build`（`tsc -b`）通过。
+
+---
+
+## 六十一、会员名单导出真正内嵌照片，会员端登录提示精简（2026-12-01）
+
+### 1. 背景
+
+`GET /api/admin/export/members.xlsx` 的菜单名一直叫「导出会员名单（Excel，含照片）」，但导出的「照片」列始终是空的。原因是 `export_service.build_member_workbook` 用 `upload_path()` 取图，而该函数只认 `/uploads/members/xxx` 这种本地上传地址；历史数据里 5234 名会员的照片是外链 URL（仅 23 个不同地址），因此没有任何一张能被读进工作簿。同时会员端手机号登录弹窗里挂着「演示会员可使用 13900001001」，属于内部演示信息。
+
+### 2. 后端改动
+
+- `backend/app/upload_service.py`：
+  - 新增 `photo_file(url, folder, max_side)`：本地上传直接读文件；外链地址用 `urllib.request` 下载（10 秒超时、8 MiB 上限），再统一转成 JPEG 缩略图。
+  - 缩略图按 `sha1(url|size)` 缓存到 `backend/data/photo-cache/<key>.jpg`，**命中缓存直接返回**（5234 个会员共用 23 个地址，只下载 23 次）；下载或解码失败的地址写 `<key>.bad` 标记，后续导出不再重试。
+  - 统一转 JPEG 的原因：openpyxl 只接受 PNG / JPEG，WebP 会写出打不开的图片；带 alpha 的图先铺白底再存 JPEG。
+- `backend/app/export_service.py`：`build_member_workbook()` 增加 `with_photos=True` 开关，逐个会员把 96 像素缩略图以 `openpyxl.drawing.image.Image` 锚定在「照片」列（`B{row}`），并统计嵌入数与缺图数，在「卡种统计」页写出「照片：已嵌入 N 张，M 张未能取得」。
+- `backend/app/member_export_service.py`：客户档案导出改用 `photo_file(..., 240)`，在「基本信息」页右上角嵌入 240 像素照片。
+- `backend/app/routers/admin_exports.py`：`export_members_xlsx` 增加 `with_photos: bool = Query(True)` 查询参数。
+- `backend/app/member_guide_service.py`：《会员手机端操作指南》第二步的示意图由「手机号 13900001001」改为「手机号 / 首次登录自动注册」。
+
+### 3. 前端改动
+
+- `src/pages/admin/MembersPage.tsx`：导出弹窗新增 `exportPhotos` 状态与「附带会员照片」勾选项（默认勾上），请求带上 `with_photos=1/0`，成功提示语按是否带照片追加「，与照片」。
+- `src/pages/PublicHome.tsx`：会员端登录弹窗提示改为「首次登录会自动建立会员档案，验证码已自动发送。」，删除演示会员号码（中英文同步）。
+
+### 4. 文档
+
+- `docs/API.md`：13.11 补 `with_photos` 参数、外链照片下载与缓存说明；13.12 档案页照片说明改为「外链照片同样会自动下载并缓存」；重新生成 `public/api-docs.html`。
+- `public/help.html`：「7. 导出会员名单」补照片内嵌与「附带会员照片」勾选项说明。
+- `public/changelog-details.html`：新增 BATCH 49 章节、概览块、hero 段落与两条修复条目，批次计数 47 → 48、修复数 47 → 48；`docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`、`src/lib/changelog.ts` 同步。
+
+### 5. 验证
+
+- 真实数据导出：5241 名会员 → 9.28 MB 工作簿，内嵌 5234 张 JPEG，5234 个 `oneCellAnchor` 落在 B 列 5234 个不同行，「卡种统计」页显示「照片：已嵌入 5234 张」，全程 11.6 秒（缓存预热后重复导出同样 11 秒左右）。
+- 客户档案导出：`xl/media/image1.jpeg` 存在，照片正常嵌入。
+- CDP 实测：导出弹窗显示两个勾选项（仅导出已购卡客户 / 附带会员照片）；会员端登录弹窗文案为「首次登录会自动建立会员档案，验证码已自动发送。」。
+- `npm run build`（`tsc -b`）通过。

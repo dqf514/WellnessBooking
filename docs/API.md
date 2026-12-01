@@ -1633,10 +1633,12 @@ ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提�
 #### GET /api/admin/export/members.xlsx
 
 - **权限**：需 `members.view`；API Key 需 `read` 范围。
-- **Query**：`scope` 取 `all`（全部会员）、`new`（当月新进会员）、`renew_pending`（当月未续会会员），默认 `all`；`month` 为统计月份 `YYYY-MM`，`scope=all` 时忽略；`categories` 为卡种多选（英文逗号分隔，如 `group,private,annual`，为空表示不限）；`only_cards` 默认 `true`，只导出真正买过卡的客户，设为 `false` 才包含未开卡的散客。
+- **Query**：`scope` 取 `all`（全部会员）、`new`（当月新进会员）、`renew_pending`（当月未续会会员），默认 `all`；`month` 为统计月份 `YYYY-MM`，`scope=all` 时忽略；`categories` 为卡种多选（英文逗号分隔，如 `group,private,annual`，为空表示不限）；`only_cards` 默认 `true`，只导出真正买过卡的客户，设为 `false` 才包含未开卡的散客；`with_photos` 默认 `true`，设为 `false` 则不嵌入照片。
 - **响应**：`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` 文件流，`Content-Disposition: attachment`。
 - 工作表名为“会员列表”，中文表头：会员姓名、照片、手机号码、生日、性别、会员卡类别、合同总金额、购买时间、到期时间、会籍归属、会员时长、备注、邮件地址；首行冻结。
 - 会员照片直接嵌入“照片”列单元格（无照片留空），其余列取该会员当前有效会员卡的汇总数据。
+- 照片来源有两种：后台本地上传的照片直接读取；历史数据里的外链照片会在导出时自动下载，并统一转成 96 像素的 JPEG 缩略图缓存到 `backend/data/photo-cache/`，同一地址只下载一次，文件因此会大一些。取不到或格式异常的照片跳过，并在“卡种统计”页写明「照片：已嵌入 N 张，M 张未能取得」。
+- `with_photos=false` 时完全不出网，导出更快，文件也更小。
 - `categories` 与 `GET /api/admin/members` 的卡种口径一致：`group` 团课、`private` 私教与评估、`annual` 年卡与组合套餐。
 
 ### 13.12 导出客户档案 Excel（一张 Excel、多张 Sheet）
@@ -1647,7 +1649,7 @@ ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提�
 - **路径**：`member_id` 为会员主键；会员不存在或已进回收站时返回 404。
 - **响应**：`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` 文件流，`Content-Disposition: attachment`，文件名 `wellness-member-{member_id}-{日期}.xlsx`。
 - 一份工作簿共 11 张 Sheet，覆盖客户档案页面上的全部数据（档案页的上课记录是分页懒加载的，这里导出的是全量）：
-  - 「基本信息」：姓名、手机号、性别、生日、来源、会籍归属、微信号、邮件地址、紧急联系人、建档时间、会员时长、备注，外加持卡数、上课记录总数、已消课 / 取消 / 爽约次数、累计消费金额等汇总项；有本地照片时嵌入右上角。
+  - 「基本信息」：姓名、手机号、性别、生日、来源、会籍归属、微信号、邮件地址、紧急联系人、建档时间、会员时长、备注，外加持卡数、上课记录总数、已消课 / 取消 / 爽约次数、累计消费金额等汇总项；有照片时嵌入右上角（外链照片同样会自动下载并缓存）。
   - 「会员卡」：本人卡与共享卡逐张列出（卡号、卡种、购卡时间、开卡日、到期日、金额、总次数、剩余次数、权益明细、卡状态、冻结期间、共享给、备注）。
   - 「团课预约记录」「私教预约记录」「其它预约记录」：按课程类型拆分的全部预约记录（预约编号、开课日期与时间、课程、课程类型、教练、教室、预约用卡、状态、预约 / 签到 / 取消时间、是否消课、来源、备注）。
   - 「私教跟进记录」「体测评估」：会员记录（记录编号、日期、类型、标题、内容、教练）。

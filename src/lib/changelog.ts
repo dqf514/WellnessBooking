@@ -12,6 +12,29 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-12-01",
     version: APP_VERSION,
+    title: { zh: "会员名单导出真的带上照片，登录提示更清楚", en: "The member export really carries photos now" },
+    summary: { zh: "后台「会员管理 → 导出 → 导出会员名单（Excel，含照片）」，菜单名字里明明写着「含照片」，可打开导出的文件一看，「照片」那一列是空的——历史数据里的会员照片绝大多数存成外链地址，而导出程序只会读取本地上传的那一类照片，于是五千多张脸一张都没进表格。现在导出前会把外链照片取回来、缓存到服务器本地，并统一转成 96 像素的 JPEG 缩略图（Excel 只认 JPG / PNG），再真的嵌进单元格里；同一个地址只下载一次，第二次导出直接复用缓存。取不到或格式异常的照片自动跳过，并在「卡种统计」页写明「照片：已嵌入 N 张，M 张未能取得」。实测 5241 名会员的完整导出嵌入 5234 张照片，文件 9.3 MB，用时 11.6 秒；客户档案的单页导出同样带上 240 像素的照片。导出窗口新增「附带会员照片」勾选项，默认勾上，不需要时取消即可——不联网、导出更快、文件也小得多。同一批里，会员端手机号登录弹窗上那行「演示会员可使用 13900001001」也撤掉了，改成「首次登录会自动建立会员档案，验证码已自动发送」；《会员手机端操作指南》的登录示意图同步更新。", en: "Under “Members → Export → Export member list (Excel)”, the menu promised photos, but the “photo” column of the exported file was empty: most legacy member photos are external links and the exporter only read locally uploaded images, so not one of five thousand faces made it into the workbook. Exported photos are now fetched, cached on the server and converted to 96-pixel JPEG thumbnails (Excel only accepts JPG and PNG) before being embedded in the cells; each address is downloaded once and reused afterwards. Photos that cannot be fetched are skipped, and the “card-type summary” sheet states how many were embedded. A full export of 5241 members embedded 5234 photos — 9.3 MB in 11.6 seconds — and the single-member profile export carries a 240-pixel photo too. The export dialog gained an “Include member photos” checkbox, on by default; untick it and the export stays offline, faster and far smaller. The same batch removed the demo phone number from the member sign-in dialog, which now reads “Your membership profile is created automatically on first sign-in”, and the member guide was updated to match." },
+    groups: [
+      { title: { zh: "导出 Excel 真的把照片嵌进去", en: "Photos are really embedded now" }, points: [
+        { zh: "外链照片导出前自动下载并缓存成 96 像素 JPEG 缩略图", en: "External photos are downloaded and cached as 96-pixel JPEG thumbnails" },
+        { zh: "同一个地址只下载一次，第二次导出直接复用缓存", en: "Each address is downloaded once and reused afterwards" },
+        { zh: "取不到的照片自动跳过，并在「卡种统计」页写明嵌入数量", en: "Unfetchable photos are skipped and the summary sheet states the count" },
+        { zh: "实测 5241 名会员的导出嵌入了 5234 张照片，用时 11.6 秒", en: "5241 members exported with 5234 embedded photos in 11.6 seconds" },
+      ] },
+      { title: { zh: "导出窗口可按需取舍照片", en: "Photos are optional in the export dialog" }, points: [
+        { zh: "新增「附带会员照片」勾选项，默认勾上", en: "A new “Include member photos” checkbox, on by default" },
+        { zh: "取消勾选后不联网、导出更快、文件也小得多", en: "Unticking it keeps the export offline, faster and much smaller" },
+      ] },
+      { title: { zh: "会员端登录提示去掉演示账号", en: "The demo account is gone from the sign-in dialog" }, points: [
+        { zh: "「演示会员可使用 13900001001」整个删除", en: "The “Demo member: 13900001001” hint is removed" },
+        { zh: "改为「首次登录会自动建立会员档案，验证码已自动发送」", en: "It now reads “Your membership profile is created automatically on first sign-in”" },
+        { zh: "《会员手机端操作指南》的登录示意图同步更新", en: "The member guide’s sign-in illustration was updated to match" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-01",
+    version: APP_VERSION,
     title: { zh: "全屏排课表字号全面放大，课程名自动换行不再被截断", en: "Bigger type on the big board, long class names wrap instead of being cut" },
     summary: { zh: "全屏排课表是投到公共区域大屏上给会员看的，字却一直只有十几像素，坐在三米外根本看不清；课程名一长就被一行文字截掉后半截。现在整块大屏的字号全面放大——左上角标题 15 → 26 像素、左侧时间刻度 11 → 18 像素（时间轴本身从 52 加宽到 76 像素）、标题栏教室名 12 → 22 像素并可占两行，中间的日期与实时时钟也同步放大；右上角那几行操作提示保持原样。排课块里的文字改成自动换行，并按格子的宽高挑一个尽量大的字号：短名字用大字号（实测 20 像素），长课程名自动折行并适当缩小，实在放不下时先舍掉时间那一行，把位置让给课程名。实测 24 字课程名折行后完整显示，30 字日程标题折成两行、字号降到 11 像素，依然一字不落。手机端的缩放与拖动查看不受影响。", en: "The full-screen schedule is what members see on a public display, yet its text was barely a dozen pixels tall — unreadable from across the room — and a long class name was cut off mid-sentence. Type is now much larger throughout: the title in the top left goes from 15 to 26 pixels, the hourly scale on the left from 11 to 18 pixels (the axis itself widens from 52 to 76 pixels), the room names in the header from 12 to 22 pixels and may now take two lines, and the centred date and ticking clock are enlarged too; the hint text in the top right stays as it was. Text inside the blocks now wraps automatically and each block picks the largest font that fits its own cell — short names get a big font (21 pixels measured), long names wrap and shrink, and when the block is too short the time line gives up its space to the class name. A 24-character class name wraps and shows in full; a 30-character booking wraps to two lines at 11 pixels with nothing missing. Zooming and panning on phones are unaffected." },
     groups: [

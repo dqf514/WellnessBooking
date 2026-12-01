@@ -16,7 +16,7 @@ from .models import Booking, ClassSession, ExperienceVoucher, Member, MemberCard
 from .pdf_service import KIND_LABELS, PAYMENT_LABELS, STATUS_LABELS
 from .category_service import resolve_label
 from .report_service import category_label as finance_category_label
-from .upload_service import upload_path
+from .upload_service import photo_file
 from .utils import dt, json_loads
 
 BOOKING_STATUS_LABELS = {"booked": "待上课", "checked_in": "已签到", "completed": "已消课", "cancelled": "已取消", "no_show": "爽约"}
@@ -151,7 +151,7 @@ def build_member_profile_workbook(db: Session, member: Member) -> bytes:
 
 def _embed_photo(workbook, member: Member) -> None:
     """把会员照片放进「基本信息」页右上角，没有照片就跳过。"""
-    path = upload_path(member.photo_url, "members")
+    path = photo_file(member.photo_url, "members", 240)
     if not path:
         return
     try:
