@@ -2165,3 +2165,35 @@
 
 - CDP 实测（1600×900，2026-12-01）：大屏只渲染 **4 间**当天有安排的教室（修售室 1 / 练功房 / 静修斋 / 私教室），每列宽度均为 **383.3px**，四列合计 1533.2px = 网格宽度 1533px，正好占满全宽。
 - `npm run build`（`tsc -b`）通过。
+
+---
+
+## 六十、全屏排课表字号全面放大，排课块文字自动换行（2026-12-01）
+
+### 1. 背景
+
+全屏排课表投在公共区域大屏上，字号却按后台页面的尺度来做：标题 15px、时间刻度 11px、教室名 12px，块内课程名还固定 `white-space: nowrap` + `text-overflow: ellipsis`——长名字被一行文字截断。而一天 16 个整点摊在屏幕上，每个格子只有 40 多像素高，单纯调大 CSS 字号会让文字撑出格子。
+
+### 2. 前端改动
+
+- `src/components/RoomScheduleBoard.tsx`：
+  - `AXIS_WIDTH` 52 → 76，`COLUMN_HEADER` 30 → 46 → 52（与 CSS 里的时间轴宽度、标题栏高度保持一致，桌面端 `hourHeight` 由 `body.clientHeight - COLUMN_HEADER` 推算）。
+  - 新增 `fitBlockTexts()`：用 canvas `measureText` 量出课程名的自然宽度，按块的实际宽高**二分查找一个尽量大的字号**（11–26px），并同步决定时间那一行放不放得下；结果写进内联 `font-size` 与 `-webkit-line-clamp`。
+  - 字号按块的高度分档：块高 ≥96px 允许 3 行，矮块 2 行，最矮的块先隐藏时间行、课程名单行显示。
+  - `useLayoutEffect` 在 `layout / visibleRooms / date / compact` 变化后重新计算（切换日期、窗口缩放都会重算）。
+- `src/styles.css`：
+  - 标题 15 → 26px、日期 22 → 30px、时钟 32 → 40px、时间刻度 11 → 18px、教室名 12 → 22px（`display:-webkit-box` + `line-clamp: 2`，长名字折两行）、楼层 11 → 16px；标题栏高度 30 → 52px。
+  - 块内文字：`.room-board-block > strong` 由 `nowrap` 改为 `display:-webkit-box` + `overflow-wrap: anywhere` + `-webkit-line-clamp`，**自动换行**；`> span`（时间）保持单行并缩为次要层级。
+  - 移动端（≤700px）单独收窄字号：教室名 17px、时间刻度 14px。
+
+### 3. 文档
+
+- `public/help.html`：「全屏排课表」说明补上「字号放大、块内文字自动换行」，英文同步。
+- `public/changelog-details.html`：新增 BATCH 48 章节、概览块、hero 段落与修复条目，批次计数 46 → 47、修复数 46 → 47；`docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`、`src/lib/changelog.ts` 同步。
+
+### 4. 验证
+
+- CDP 实测（1600×900）：标题 26px、教室名 22px、时间刻度 18px、时钟 40px；块内短课程名 20px、时间行 13px，文字全部落在格子内。
+- 长文本注入测试：24 字课程名自动折行、14px 完整显示；30 字日程标题折成两行、11px 完整显示，均无溢出、无截断。
+- 移动端（390×844）：教室名 17px、块内 20px，文字不出格。
+- `npm run build`（`tsc -b`）通过。

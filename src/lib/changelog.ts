@@ -12,6 +12,26 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-12-01",
     version: APP_VERSION,
+    title: { zh: "全屏排课表字号全面放大，课程名自动换行不再被截断", en: "Bigger type on the big board, long class names wrap instead of being cut" },
+    summary: { zh: "全屏排课表是投到公共区域大屏上给会员看的，字却一直只有十几像素，坐在三米外根本看不清；课程名一长就被一行文字截掉后半截。现在整块大屏的字号全面放大——左上角标题 15 → 26 像素、左侧时间刻度 11 → 18 像素（时间轴本身从 52 加宽到 76 像素）、标题栏教室名 12 → 22 像素并可占两行，中间的日期与实时时钟也同步放大；右上角那几行操作提示保持原样。排课块里的文字改成自动换行，并按格子的宽高挑一个尽量大的字号：短名字用大字号（实测 20 像素），长课程名自动折行并适当缩小，实在放不下时先舍掉时间那一行，把位置让给课程名。实测 24 字课程名折行后完整显示，30 字日程标题折成两行、字号降到 11 像素，依然一字不落。手机端的缩放与拖动查看不受影响。", en: "The full-screen schedule is what members see on a public display, yet its text was barely a dozen pixels tall — unreadable from across the room — and a long class name was cut off mid-sentence. Type is now much larger throughout: the title in the top left goes from 15 to 26 pixels, the hourly scale on the left from 11 to 18 pixels (the axis itself widens from 52 to 76 pixels), the room names in the header from 12 to 22 pixels and may now take two lines, and the centred date and ticking clock are enlarged too; the hint text in the top right stays as it was. Text inside the blocks now wraps automatically and each block picks the largest font that fits its own cell — short names get a big font (21 pixels measured), long names wrap and shrink, and when the block is too short the time line gives up its space to the class name. A 24-character class name wraps and shows in full; a 30-character booking wraps to two lines at 11 pixels with nothing missing. Zooming and panning on phones are unaffected." },
+    groups: [
+      { title: { zh: "整块大屏的字号全面放大", en: "Bigger type throughout the board" }, points: [
+        { zh: "左上角标题 15 → 26 像素，日期与实时时钟同步放大", en: "The top-left title grows from 15 to 26 pixels, along with the date and clock" },
+        { zh: "左侧时间刻度 11 → 18 像素，时间轴加宽到 76 像素", en: "The hourly scale grows from 11 to 18 pixels and the axis widens to 76" },
+        { zh: "标题栏教室名 12 → 22 像素，名字长的教室可以占两行", en: "Room names grow from 12 to 22 pixels and may take two lines" },
+        { zh: "右上角的操作提示保持原样", en: "The hint text in the top right stays as it was" },
+      ] },
+      { title: { zh: "排课内容自动换行，尽量完整显示", en: "Block text wraps so nothing is lost" }, points: [
+        { zh: "排课块与日程块的文字自动换行，长课程名折成两行", en: "Class and booking text wraps instead of running on one line" },
+        { zh: "每个块按格子的宽高挑尽量大的字号，短名字用大字号", en: "Each block picks the largest font that fits its own cell" },
+        { zh: "格子矮时先舍掉时间那一行，把位置让给课程名", en: "In a short block the time line gives up its space to the class name" },
+        { zh: "实测 24 字课程名与 30 字日程标题都完整显示", en: "A 24-character class name and a 30-character booking both show in full" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-01",
+    version: APP_VERSION,
     title: { zh: "全屏排课表只显示当天有排课的教室，列宽平均占满全宽", en: "The big board shows only the rooms booked that day" },
     summary: { zh: "「全屏排课表」是投到公共区域大屏上给会员看的。以前它把场馆里所有教室都摆出来，没排课的教室就是一条空柱子，白占着宽度，把真正有课的教室挤得又窄又挤，课程块里的字也看不清。现在大屏只显示当天有安排的教室——有团课排期，或有内部使用、公司活动、Outlook 会议等占用——空教室不再占那一列。剩下的这几间教室把整屏宽度平均分掉：实测 4 间教室时每列 383 像素，四列相加正好等于表格宽度，一点不浪费，课程块里的时间与课程名宽出一大截，站在远处也看得清。当天一间教室都没有安排时，大屏中央直接显示「当天没有排课」，而不是一整屏空格子。手机端的缩放与拖动查看不受影响。", en: "The “Full screen schedule” is what members see on a public display. It used to lay out every room in the venue, so rooms with nothing booked were blank columns taking up width while the rooms that did have classes were squeezed. The board now shows only the rooms with something on that day — a class, or an internal, company or Outlook booking — and those rooms share the full width equally: with four rooms each column measures 383 pixels and the four add up to exactly the table width, so every column is much wider and the text inside the blocks is readable from across the room. On a day with nothing scheduled the board says so in the middle instead of showing an empty grid. Zooming and panning on phones are unaffected." },
     groups: [

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/UI";
 import type { Room, Session } from "@/types";
@@ -6,8 +6,8 @@ import type { Room, Session } from "@/types";
 export interface BoardReservation { id: number; room_id: number; title: string; reservation_date: string; start_time: string; end_time: string; usage_type: string; notes: string }
 export interface BoardRoom extends Room { sessions: Session[]; reservations: BoardReservation[] }
 
-const AXIS_WIDTH = 52;
-const COLUMN_HEADER = 30;
+const AXIS_WIDTH = 76;
+const COLUMN_HEADER = 52;
 const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
 function toMinutes(value: string) { const [h, m] = value.split(":").map(Number); return h * 60 + m; }
 function pad(value: number) { return String(value).padStart(2, "0"); }
@@ -90,6 +90,47 @@ export function RoomScheduleBoard({ rooms, date, hours, local, onPrev, onNext, o
 
   // 切换到手机端布局时重置缩放与位置，避免沿用桌面端的偏移。
   useEffect(() => { zoomRef.current = 1; panRef.current = { x: 0, y: 0 }; setZoom(1); setPan({ x: 0, y: 0 }); }, [compact]);
+
+  // 排课块里的文字尽量都显示出来：按块的宽高给课程名挑一个尽量大的字号，实在放不下时先舍掉时间那一行。
+  const measureRef = useRef<CanvasRenderingContext2D | null>(null);
+  function fitBlockTexts() {
+    const root = bodyRef.current;
+    if (!root) return;
+    if (!measureRef.current) measureRef.current = document.createElement("canvas").getContext("2d");
+    const ctx = measureRef.current;
+    if (!ctx) return;
+    root.querySelectorAll<HTMLElement>(".room-board-block").forEach((block) => {
+      const strong = block.querySelector<HTMLElement>("strong");
+      const time = block.querySelector<HTMLElement>("span");
+      if (!strong) return;
+      const name = (strong.textContent ?? "").trim();
+      if (!name) return;
+      const style = getComputedStyle(strong);
+      const boxStyle = getComputedStyle(block);
+      const availH = block.clientHeight - parseFloat(boxStyle.paddingTop) - parseFloat(boxStyle.paddingBottom);
+      const availW = strong.clientWidth;
+      if (availH <= 0 || availW <= 0) return;
+      ctx.font = `${style.fontWeight} 100px ${style.fontFamily}`;
+      const widthAt100 = ctx.measureText(name).width;
+      const timeSize = (size: number) => Math.max(10, Math.min(14, Math.round(size * 0.65)));
+      const linesAt = (size: number) => Math.max(1, Math.ceil((widthAt100 * size / 100) / availW));
+      const fits = (size: number, withTime: boolean) => linesAt(size) * size * 1.2 + (withTime ? timeSize(size) * 1.15 : 0) + 2 <= availH;
+      const pick = (withTime: boolean) => {
+        let low = 11, high = 26, best = 0;
+        while (low <= high) { const mid = (low + high) >> 1; if (fits(mid, withTime)) { best = mid; low = mid + 1; } else high = mid - 1; }
+        return best;
+      };
+      let size = fits(26, true) ? 26 : pick(true);
+      let showTime = true;
+      if (!size) { size = pick(false); showTime = false; }
+      if (!size) { size = 11; showTime = false; }
+      strong.style.fontSize = `${size}px`;
+      strong.style.webkitLineClamp = String(linesAt(size));
+      if (time) { time.style.fontSize = `${timeSize(size)}px`; time.style.display = showTime ? "" : "none"; }
+    });
+  }
+
+  useLayoutEffect(() => { fitBlockTexts(); }, [layout, visibleRooms, date, compact]);
 
   // 缩放与平移：以锚点为基准换算画布坐标，缩放时锚点下的内容保持不动。
   function applyZoom(next: number, anchor?: { x: number; y: number }) {
