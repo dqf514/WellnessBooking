@@ -1,6 +1,6 @@
 // 系统版本与更新日志：后台“系统设置 → 更新日志”展示，按日期为分界列出主要内容。
 export const APP_VERSION = "1.1.0";
-export const APP_RELEASE_DATE = "2026-11-30";
+export const APP_RELEASE_DATE = "2026-12-01";
 export const API_VERSION = "v1.0.0";
 export const API_ENDPOINT_COUNT = 165;
 
@@ -9,6 +9,24 @@ export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] 
 export interface ChangelogRelease { date: string; version: string; title: ChangelogText; summary: ChangelogText; groups: ChangelogGroup[] }
 
 export const changelogReleases: ChangelogRelease[] = [
+  {
+    date: "2026-12-01",
+    version: APP_VERSION,
+    title: { zh: "预约教室的时间并成一格，结束时间必须晚于开始", en: "One cell for both times, and the end always comes later" },
+    summary: { zh: "「预约教室」弹窗里，开始时间和结束时间以前是两个各自占一格的字段，一个格子放一件事，填的时候要上下对着看。现在两个时间合并成一个「起止时间」格子，左右各占一半宽度，左格开始、右格结束。同时加上一条硬规矩：结束时间必须晚于开始时间，填反了当场提示并挡住保存，提示就贴在弹窗里，不用关掉窗口才看得到。", en: "In the “Reserve room” dialog the start and end times used to sit in two separate cells, one field per row, so you had to match them up by eye. Both times now share a single “Start & end time” cell, each taking half the width — start on the left, end on the right. The dialog also enforces one rule: the end time must be later than the start time, and a reversed pair is reported right away and blocked from being saved, with the message visible inside the dialog." },
+    groups: [
+      { title: { zh: "起止时间合并", en: "One cell for both times" }, points: [
+        { zh: "开始与结束时间合并到同一个单元格，标题改为「起止时间」", en: "Start and end times share one cell titled “Start & end time”" },
+        { zh: "两个输入框各占一半宽度，左格开始、右格结束", en: "Each input takes half the width — start on the left, end on the right" },
+        { zh: "弹窗因此省下一整行，教室、用途名称、预约日期、起止时间依次排开", en: "The dialog loses a row as the fields now sit side by side" },
+      ] },
+      { title: { zh: "结束时间必须晚于开始时间", en: "The end time must be later" }, points: [
+        { zh: "保存前先在前端校验，填反了当场提示并挡住提交", en: "The form is checked before saving and a reversed pair is blocked" },
+        { zh: "提示留在弹窗内可见，改好时间再保存即可", en: "The message shows inside the dialog, so it can be fixed right away" },
+        { zh: "后端本就有同样校验，前后端各挡一道", en: "The server keeps its own check, so both ends of the flow are covered" },
+      ] },
+    ],
+  },
   {
     date: "2026-11-30",
     version: APP_VERSION,

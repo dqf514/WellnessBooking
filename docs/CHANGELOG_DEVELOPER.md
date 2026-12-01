@@ -1,6 +1,6 @@
 # 音昱 Wellness OS 更新日志（开发者版）
 
-**更新周期：** 2026-11-09 至 2026-11-29
+**更新周期：** 2026-11-09 至 2026-12-01
 **交付范围：** 会员端、员工及管理后台、后端服务、开放 API、短信与数据运维、帮助文档
 **提交规模：** 14 次 Git 提交
 **最终版本：** `2d110f8`
@@ -1956,3 +1956,29 @@
 - 浏览器（Chrome DevTools Protocol）：系统设置出现「类别词典」页签，7 条种子正常显示；新建「体能训练 / strength / 3%」成功并出现在财务与产品的下拉里；手动入账选中它时**税率自动带出 3**，提交后流水 `tax_rate=3.0`、界面显示「手动 · 税率 3%」。
 - 税率快照：把类别税率改成 6% 后，**旧流水仍是 3.0**；改回 3% 后新购卡流水为 3.0。
 - 小票：`_receipt_context` 输出「增值税（3%）」、净额 ¥970.87、税额 ¥29.13，与 1000 ÷ 1.03 手算一致。
+
+---
+
+## 五十三、预约教室起止时间合并与结束时间校验（2026-12-01）
+
+### 1. 背景
+
+「预约教室」弹窗的表单是 `form-grid two-columns` 的两列栅格，开始时间与结束时间原先各占一个格子，一个格子放一件事，填的时候要上下对着看两个框。同时后端 `backend/app/routers/admin_schedule.py` 早已校验「结束时间必须晚于开始时间」，但前端没有对应校验，用户只能提交一次、收到 400 才发现自己填反了；且后台弹窗的报错提示渲染在页面级（遮罩后面），必须关掉弹窗才看得到。
+
+### 2. 前端改动
+
+- `src/components/AdminUI.tsx`：`Field` 增加 `multi` 属性。`multi` 为真时用 `<div>` 而不是 `<label>` 包裹——一个 `<label>` 只能关联一个控件，单元格里放两个输入框时用 `<label>` 属于非法嵌套。
+- `src/pages/admin/RoomsPage.tsx`：把「开始时间」「结束时间」两个 `Field` 换成一个 `Field label="起止时间" multi`，内部用 `<div className="field-pair">` 并排放两个 `type="time"` 输入框，各自带 `aria-label`；`reserve()` 提交前用文件内既有的 `toMinutes()` 比较，`end <= start` 时设置 `formError` 为「结束时间必须晚于开始时间」并中止提交；新增 `formError` 状态，错误提示渲染在弹窗表单内部（`span-two` 的 `Notice`）；`openForm()` 打开弹窗时清空 `formError`。
+- `src/styles.css`：新增 `.field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-width: 0; }`，两个输入框各占一半宽度。移动端断点只把 `.form-grid.two-columns` 收成单列，`.field-pair` 内部仍保持左右两半。
+- `src/lib/adminTranslations.ts`：补「起止时间」「结束时间必须晚于开始时间」的英文。
+
+### 3. 文档
+
+- `public/help.html`：「预约教室」提示补「起止时间」合并与结束时间必须晚于开始时间的说明；检索关键词补「起止时间 / 开始时间 / 结束时间」。
+- `public/changelog-details.html`：新增 BATCH 41 章节、概览块、目录条目、hero 段落与一条修复条目，批次计数 39 → 40、修复数 39 → 40。
+- `docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`、`src/lib/changelog.ts`（`APP_RELEASE_DATE` 改为 2026-12-01）同步。
+
+### 4. 验证
+
+- `npm run build`（`tsc -b`）通过。
+- 浏览器（Chrome DevTools Protocol）：弹窗字段标题为「教室 / 用途名称 / 预约日期 / 起止时间 / 使用类别 / 每周重复 / 备注」；两个时间输入框宽度各占所在格子的 48%（即各一半）；把结束时间改成早于开始时间后提交，弹窗内出现中文提示「结束时间必须晚于开始时间」，弹窗不关闭、不发出请求；填回合法时间可正常保存。
