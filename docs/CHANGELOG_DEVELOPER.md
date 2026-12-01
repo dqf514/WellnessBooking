@@ -2087,3 +2087,54 @@
 
 - `node --check miniprogram/pages/schedule/schedule.js` 通过；WXML 标签配对检查通过。
 - 本机没有微信开发者工具，用 CDP 把改后的 WXML / WXSS 按 1rpx = 0.5px 渲染成 375px 宽预览截图，确认日视图与周视图的圆形箭头按钮、「已结束 / 已满员 / 已预约」置灰按钮与工具条排版正常。
+
+---
+
+## 五十七、教室总览去掉顶部色块条，纵向空间让给日程表（2026-12-01）
+
+### 1. 背景
+
+多教室视图里筛选条下面还有一排：左边的 ← → 方向键、中间一串按当天安排着色的教室色块、右边一句「色块：绿=有排课 橙=仅占用 灰=空闲」。这一排占了约 42 像素高度（32px 按钮 + 10px 间距），能做的事却不多——颜色说明在筛选条右侧的正式图例里已有一份。
+
+### 2. 前端改动
+
+- `src/pages/admin/RoomsPage.tsx`：
+  - 删除 `{!singleMode && !loading && rooms.length > 0 && <div className="room-scroll-strip">…</div>}` 整块（含 ← / → 按钮、教室色块 track 与色块说明）。
+  - 随之删除不再使用的支撑代码：`scrollRef` / `stripRef` 两个 ref、`scroll` 状态与监听滚动的 `useEffect`、`columnWidth`、`firstVisible` / `lastVisible`、`canScrollLeft` / `canScrollRight`、`leftHasCourse` / `rightHasCourse`、`scrollRooms()` 与 `jumpToRoom()`，以及 `.room-timeline-scroll` 上的 `ref={scrollRef}`。
+  - `visibleRooms`（分页切片）与 `roomSwipe`（左右滑动翻页）保留不动。
+- `src/styles.css`：
+  - 删除 `.room-scroll-strip` / `.room-scroll-arrow`（含 `:hover` / `:disabled` / `.has-course`）/ `.room-scroll-track` / `.room-chip`（含 `.course` / `.reserved` / `.free` / `.active`）/ `.room-scroll-hint` 规则，以及 `@media (max-width: 700px)` 块里对应的三行。
+  - 表头高度（78px）与 `.time-axis` 高度（978px）维持不变，时间轴与列头仍然对齐。
+
+### 3. 验证
+
+- CDP 实测：`document.querySelector('.room-scroll-strip')` 返回 `null`，时间轴框顶边由原先的 208px 上移到 166px。
+- `npm run build`（`tsc -b`）通过。
+
+---
+
+## 五十八、小程序按钮统一收窄，课表与首页信息不再被挤断（2026-12-01）
+
+### 1. 背景
+
+小程序里几乎所有按钮都撑得过宽：微信 `button` 是块级元素，宽度默认填满父容器，于是课表页与首页里每节课右侧那颗「预约 / 已预约 / 已满员 / 已结束」按钮把左边的课程名、时间、讲师、教室与余位挤成两三行；引导者的「详情」、购卡的「申请购买」、「我的」页的「复制 / 取消」同样如此。
+
+### 2. 小程序改动
+
+- `miniprogram/app.wxss`：
+  - `.btn` 由 `display: flex` 改为 `display: inline-flex` 并补 `vertical-align: middle`——行内级弹性盒按内容宽度收缩，不再撑满父容器。
+  - `.btn-block` 改为 `display: flex; width: 100%`——需要撑满整行的主操作按钮（登录 / 退出登录 / 保存资料 / 查看完整课表）行为不变。
+- `miniprogram/pages/schedule/schedule.wxss`、`miniprogram/pages/home/home.wxss`：
+  - `.list-item-side` 改为 `display: flex; flex-direction: column; align-items: stretch; flex: 0 0 124rpx`，`.list-item-side .btn` 改为 `display: flex; width: 100%; padding: 0`——右侧按钮列固定为「三个字」左右的宽度，各行对齐。
+  - `.list-item-title` / `.list-item-meta` 补 `display: block`——课程名与时间、讲师、教室、余位各占一行，不再黏在一起。
+- `miniprogram/pages/me/me.wxss`：
+  - `.side-btn` 改为 `display: flex; flex-direction: column; align-items: flex-start`，`.side-btn .btn` 去掉 `margin-left`、相邻按钮改 `margin-top: 10rpx`——「复制 / 取消」保持上下排列且按文字宽度收缩。
+
+### 3. 文档
+
+- `public/help.html`：「教室总览」段落删去色块条与左右按键的说法，改为「筛选条之下直接是排课时间轴」；手机端说明删去「顶部是全部教室的色块条」；小程序签到一条的内文同步删去「也可以在课表页点扫码签到」。
+- `public/changelog-details.html`：新增 BATCH 45 / 46 章节与概览块、hero 段落、修复条目，批次计数 43 → 45、修复数 43 → 45；`docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`、`src/lib/changelog.ts` 同步。
+
+### 4. 验证
+
+- 本机没有微信开发者工具，用 CDP 把改后的 WXML / WXSS 按 1rpx = 0.5px 渲染成 375px 宽预览截图：课表页与首页的按钮均为「三个字」左右宽度，左侧课程信息各占一行；`.btn-block` 的「查看完整课表」仍满行。

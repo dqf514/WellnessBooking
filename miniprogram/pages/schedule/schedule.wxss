@@ -54,3 +54,9 @@
   font-size: 22rpx;
   text-align: center;
 }
+
+/* 右侧按钮只留「三个字」左右的宽度，不要把左侧课程信息挤成好几行 */
+.list-item-main { flex: 1 1 auto; min-width: 0; }
+.list-item-side { display: flex; flex-direction: column; align-items: stretch; flex: 0 0 124rpx; margin-left: 16rpx; }
+.list-item-side .btn { display: flex; width: 100%; padding: 0; }
+.list-item-title, .list-item-meta { display: block; }

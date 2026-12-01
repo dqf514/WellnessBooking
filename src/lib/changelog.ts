@@ -12,6 +12,47 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-12-01",
     version: APP_VERSION,
+    title: { zh: "小程序课表页与首页：按钮不再挤占课程信息", en: "Mini program buttons no longer squeeze the class info" },
+    summary: { zh: "小程序「课表」页与「首页」的今日团课里，每节课右边那颗按钮原来撑得很宽，把左边的课程信息挤成两三行，扫一眼看不全。现在按钮只留「三个字」左右的宽度——「预约 / 已预约 / 已满员 / 已结束」都是这么窄的一颗；左侧的课程名、时间、讲师、教室与余位各占一行，不用再眯着眼分辨哪段是哪段；小程序里的按钮也顺手统一了一遍。", en: "On the mini program’s “Schedule” tab and home page the button beside each class was far too wide, squeezing the class details on the left into two or three lines. The buttons are now only about three characters wide (“Book”, “Booked”, “Full”, “Ended”), and the class name, time, teacher, room and remaining seats each sit on their own line." },
+    groups: [
+      { title: { zh: "按钮只留三个字", en: "Three-character buttons" }, points: [
+        { zh: "「预约 / 已预约 / 已满员 / 已结束」统一收到「三个字」左右的宽度", en: "“Book”, “Booked”, “Full” and “Ended” are all sized to about three characters" },
+        { zh: "左侧课程信息因此宽敞许多，一行放得下，不再折成两三行", en: "The details on the left now fit on one line instead of wrapping" },
+        { zh: "按钮状态照旧：过时的课「已结束」并置灰，可约的「预约」", en: "States are unchanged: finished classes show a disabled “Ended” button" },
+        { zh: "全站按钮统一：按文字排版的按钮一律按文字宽度收缩", en: "Buttons across the app now shrink to their text" },
+        { zh: "只有「登录」「退出登录」这类整行主操作保持满行宽度", en: "Only full-width primary actions such as Sign in and Sign out stay full width" },
+      ] },
+      { title: { zh: "全站按钮统一", en: "One button style app-wide" }, points: [
+        { zh: "小程序里所有按文字排版的按钮都改成按文字宽度收缩，不再撑满整行", en: "Every text-sized button in the mini program now hugs its label instead of filling the row" },
+        { zh: "引导者「详情」、购卡「申请购买」、「我的」页的「复制 / 取消」一并收窄", en: "Teacher “Details”, product “Apply to buy” and the “Copy / Cancel” buttons on “Me” are narrowed too" },
+        { zh: "「登录」「退出登录」「保存资料」这类整行主操作保持满行宽度", en: "Full-width actions such as Sign in, Sign out and Save stay full width" },
+      ] },
+      { title: { zh: "信息各占一行", en: "One detail per line" }, points: [
+        { zh: "课程名单独一行，时间与讲师一行，教室与余位一行", en: "The class name, the time with teacher, and the room with seats each get a line" },
+        { zh: "日视图与周视图同步调整，首页的团课列表一并调整", en: "Day and Week views are adjusted the same way, as is the home page list" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-01",
+    version: APP_VERSION,
+    title: { zh: "教室总览去掉顶部色块条，纵向空间让给日程表", en: "Room overview loses the colour-chip strip" },
+    summary: { zh: "教室总览的多教室视图里，筛选条下面还有一排：左边的 ← → 方向键、中间一串按当天安排着色的教室色块、右边一句「色块：绿=有排课 橙=仅占用 灰=空闲」。这一排整个去掉，色块说明也一并撤掉——筛选条右侧本来就有「课程占用 / 内部使用 / 企业活动 / Outlook 会议」四种颜色的正式图例，说明并不缺。少掉的一整排高度全部让给下面的排课时间轴，日程表整体上提，一屏能多看出一段时间。", en: "In the multi-room overview there was still a strip under the filter bar: ← → arrows on the left, a row of room chips coloured by that day’s bookings in the middle, and the note “Green=classes Amber=reserved Grey=free” on the right. The whole strip is removed, notes included — the filter bar already carries the proper legend for classes, internal use, corporate events and Outlook meetings. The freed height goes entirely to the timetable below, which now starts higher on the page." },
+    groups: [
+      { title: { zh: "顶部那一排整个去掉", en: "The strip is gone" }, points: [
+        { zh: "← → 方向键、教室色块与色块说明一并删除", en: "The arrows, the room chips and the colour note are all removed" },
+        { zh: "筛选条右侧的四种颜色图例原样保留，颜色含义不缺", en: "The four-colour legend stays in the filter bar" },
+        { zh: "教室多的时候仍可横向拖动表格，左侧时间轴保持可见", en: "The table can still be dragged sideways with the time axis pinned" },
+      ] },
+      { title: { zh: "空间让给日程表", en: "Room for the timetable" }, points: [
+        { zh: "省下的一整排高度全部让给下面的排课时间轴", en: "The freed height goes entirely to the timetable below" },
+        { zh: "表头高度与时间刻度维持原样，左右两列仍然严格对齐", en: "Header height and time marks are unchanged, so the columns still line up" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-01",
+    version: APP_VERSION,
     title: { zh: "小程序课表页：去掉月视图与扫码签到，左右滑动翻页", en: "A leaner mini program schedule" },
     summary: { zh: "小程序的「课表」页是会员最常看的一页，可它在手机上并不顺手：整月的日历挤在屏幕里，要一天一天点；工具条右边还挂着一个「扫码签到」，而签到在首页和「我的」页都能做；日期左右的箭头小得难点；已经上过的课点了预约才弹提示。这一批把月视图整个去掉，只留「日」「周」；「扫码签到」撤走，签到统一去「首页 → 到店签到」或「我的」页；箭头按钮加大成圆形，并新增左右滑动翻页——日视图翻一天，周视图翻一周；已经上过的课，预约按钮直接显示「已结束」并且点不动。", en: "The mini program’s “Schedule” tab is the page members open most, yet it did not suit a phone: the month calendar was cramped and needed day-by-day tapping; a “Scan to check in” button sat in the toolbar even though check-in exists on the home and Me pages; the date arrows were tiny; and finished classes only complained after you tapped “Book”. The month view is gone, leaving Day and Week; the scan button has moved to “Home → Check in” or “Me”; the arrows are now round and larger, and swiping the page steps to the previous or next day (a whole week in Week view); classes that have already started show a disabled “Ended” button right away." },
     groups: [

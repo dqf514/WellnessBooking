@@ -56,7 +56,7 @@ view, text, button, input, textarea, image { box-sizing: border-box; }
 }
 
 .btn {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 84rpx;
@@ -66,6 +66,7 @@ view, text, button, input, textarea, image { box-sizing: border-box; }
   font-size: 28rpx;
   font-weight: 500;
   line-height: 1.2;
+  vertical-align: middle;
 }
 
 .btn::after { border: none; }
@@ -75,7 +76,8 @@ view, text, button, input, textarea, image { box-sizing: border-box; }
 .btn-ghost { background: var(--sage-100); color: var(--pine-900); }
 .btn-danger { border-color: var(--red); background: #fff; color: var(--red); }
 .btn-sm { min-height: 60rpx; padding: 0 20rpx; font-size: 24rpx; border-radius: 10rpx; }
-.btn-block { width: 100%; }
+/* 需要撑满一整行的按钮仍然保持块级，其余按钮一律按文字宽度收缩 */
+.btn-block { display: flex; width: 100%; }
 .btn[disabled] { opacity: .5; }
 
 .btn-row { display: flex; flex-wrap: wrap; }

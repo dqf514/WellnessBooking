@@ -89,8 +89,9 @@
 .picker-input { display: flex; align-items: center; color: var(--ink); }
 
 .list-item-main { flex: 1; min-width: 0; }
-.side-btn { margin-top: 12rpx; }
-.side-btn .btn { margin-left: 12rpx; }
+.side-btn { display: flex; flex-direction: column; align-items: flex-start; margin-top: 12rpx; }
+.side-btn .btn { margin-left: 0; }
+.side-btn .btn + .btn { margin-top: 10rpx; }
 
 .card-item { padding: 22rpx 0; border-bottom: 1rpx solid var(--line); }
 .card-item:last-of-type { border-bottom: none; }
