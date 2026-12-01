@@ -12,6 +12,32 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-12-01",
     version: APP_VERSION,
+    title: { zh: "小程序课表页：去掉月视图与扫码签到，左右滑动翻页", en: "A leaner mini program schedule" },
+    summary: { zh: "小程序的「课表」页是会员最常看的一页，可它在手机上并不顺手：整月的日历挤在屏幕里，要一天一天点；工具条右边还挂着一个「扫码签到」，而签到在首页和「我的」页都能做；日期左右的箭头小得难点；已经上过的课点了预约才弹提示。这一批把月视图整个去掉，只留「日」「周」；「扫码签到」撤走，签到统一去「首页 → 到店签到」或「我的」页；箭头按钮加大成圆形，并新增左右滑动翻页——日视图翻一天，周视图翻一周；已经上过的课，预约按钮直接显示「已结束」并且点不动。", en: "The mini program’s “Schedule” tab is the page members open most, yet it did not suit a phone: the month calendar was cramped and needed day-by-day tapping; a “Scan to check in” button sat in the toolbar even though check-in exists on the home and Me pages; the date arrows were tiny; and finished classes only complained after you tapped “Book”. The month view is gone, leaving Day and Week; the scan button has moved to “Home → Check in” or “Me”; the arrows are now round and larger, and swiping the page steps to the previous or next day (a whole week in Week view); classes that have already started show a disabled “Ended” button right away." },
+    groups: [
+      { title: { zh: "只留日 / 周", en: "Day and week only" }, points: [
+        { zh: "月视图整个去掉，顶部切换只剩「日」「周」两个", en: "The month view is removed; only Day and Week remain" },
+        { zh: "看某一天在日视图里翻过去，看整周安排切到周视图", en: "Step to a single day in Day view, or switch to Week for the whole week" },
+      ] },
+      { title: { zh: "扫码签到撤走", en: "Scan check-in moved" }, points: [
+        { zh: "工具条上的「扫码签到」按钮删除，这一页空间腾给课表内容", en: "The “Scan to check in” button is removed, freeing room for the schedule" },
+        { zh: "签到在「首页 → 到店签到」与「我的」页都能做，功能不受影响", en: "Check-in still lives on “Home → Check in” and the “Me” tab" },
+      ] },
+      { title: { zh: "翻页更顺手", en: "Easier paging" }, points: [
+        { zh: "日期左右的箭头按钮加大成圆形，点得准", en: "The arrows beside the date are now round and larger" },
+        { zh: "页面上左右滑动即可切换上一天 / 下一天，周视图一次翻一周", en: "Swipe the page to step a day back or forward; Week view steps a whole week" },
+        { zh: "竖着滑动仍是正常上下滚动，不会误触翻页", en: "Vertical swipes still scroll normally and never trigger paging" },
+      ] },
+      { title: { zh: "过时的课直接置灰", en: "Finished classes show as ended" }, points: [
+        { zh: "开始时间已过的课，预约按钮直接显示「已结束」并且点不动", en: "Classes that already started show a disabled “Ended” button" },
+        { zh: "不用点了才弹出「课程已开始，无法预约」的提示", en: "No more warning dialog after tapping a finished class" },
+        { zh: "与网页端说法一致，两边都是「已结束」", en: "Matches the member website, which also says “Ended”" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-01",
+    version: APP_VERSION,
     title: { zh: "小程序「我的」页改成横排图标入口，新增「设置」页", en: "Icon shortcuts on “Me” and a new Settings tab" },
     summary: { zh: "小程序登录后，「我的」页原来是「上传照片 / 更换手机号 / 到店签到」几行竖着排的按钮，底部还单独放着一个「退出登录」按钮。现在头部改成三个横排图标入口——手机（更换手机号）、扫码框（到店签到）、箭头出门（退出登录），画法与首页那四个入口一致，每个图标下面一行小字，底部那个退出登录按钮随之删除。头像可以直接点，右下角带一个小相机角标，点开就是上传或更换照片。场馆信息整个从「我的」页移除，底部导航加到四个 Tab：首页 / 课表 / 我的 / 设置。「设置」页里有软件版本信息（版本号与运行环境）、场馆信息（地址点开直接唤起地图导航、电话点开直接拨号），最下面是退出登录按钮。为了让地址真的能导航，后台「系统设置 → 场馆资料」加了两栏场馆经纬度：填好坐标点地址就跳导航，没填则把地址复制到剪贴板并提示。", en: "After signing in, the mini program’s “Me” tab used to stack “Upload photo / Change mobile number / Check in” as separate buttons in a column, with a lone sign-out button at the bottom. The header now shows three icons side by side — a phone (change mobile number), a scan frame (check in) and an arrow leaving a door (sign out) — drawn in the same style as the four entries on the home page, each with a short label underneath; the bottom sign-out button is gone. The avatar itself is now tappable, with a small camera badge in the corner, opening the upload or replace flow. Venue details are removed from the “Me” tab entirely, and the bottom bar grows to four tabs: Home, Schedule, Me and Settings. Settings shows the app version (version number and environment), the venue details (tap the address for turn-by-turn navigation, tap the phone number to dial) and ends with the sign-out button. To make navigation actually work, “Settings → Venue & booking” gained two fields for the venue coordinates: with coordinates filled in, tapping the address opens the map; without them the address is copied to the clipboard with a hint." },
     groups: [

@@ -2024,3 +2024,66 @@
 - 后端重启后 `app_settings` 表自动补齐两列；`GET /api/public/branding` 返回 `venue_latitude` / `venue_longitude`。
 - `PUT /api/admin/settings` 传 `{"venue_latitude": 31.2105, "venue_longitude": 121.4523}` 后原样回读；传 `{"venue_latitude": 99}` 返回 `{"detail": "场馆坐标超出允许范围"}`。
 - 本机没有微信开发者工具，改用 CDP 把 `me.wxml` / `settings.wxml` 的真实标记与 `app.wxss`、`me.wxss`、`settings.wxss` 按 1rpx = 0.5px 渲染成 375px 宽预览截图，确认三组图标形状与排版正确；`node --check` 通过、`app.json` 可解析、WXML 标签配对检查通过。
+
+---
+
+## 五十五、教室总览表头去掉重复的 Outlook 导入图标并收紧行距（2026-12-01）
+
+### 1. 背景
+
+教室总览每一列的表头高度固定（78px），内容是「教室中文名 + 英文名 + 楼层容量」三行字加一排图标按钮。原来排了三个按钮（排课 / 预约教室 / 导入 Outlook 日历），文字块合计约 98px，超出表头高度约 20px；因为 `justify-content: center`，超出部分从上下两端对称溢出，**中文名的上半截被裁在表头上边缘之外**，看上去像少了一笔。第三个按钮（导入 Outlook 日历）与页面右上角的「导入 Outlook 日历」按钮功能完全重复。
+
+### 2. 前端改动
+
+- `src/pages/admin/RoomsPage.tsx`：
+  - 多教室视图 `.room-header-actions` 里的第三个 `icon-button`（导入 Outlook 日历）删除，只留「排课」「预约教室」两个。
+  - 教室卡片列表（compact 单教室模式）表头里同一枚导入按钮一并删除。
+  - `openImport()` 去掉 `roomId` 形参（不再需要按教室预填），预填行固定为「归入教室」留空。
+  - 导入弹窗的说明文字改写：删去「也可以只点教室标题栏里的导入按钮」的说法，改为说明每行左侧「归入教室」下拉的用法。
+- `src/styles.css`：
+  - `.room-column > header strong` 加 `line-height: 1.2`，`span` 加 `line-height: 1.25`，`.room-name-en` 加 `line-height: 1.35` 且 `margin-top` 由 2px 改为 0，`span` 的 `margin-top` 由 4px 改为 1px。
+  - `.room-column > header`（列布局）`gap` 由 4px 改为 2px、`padding` 由 `5px 3px` 改为 `2px 3px`。
+  - `.room-header-actions .icon-button` 由 28×28 改为 26×26，为文字让出空间。
+  - 表头高度仍为 78px（与 `.time-axis` 保持一致），纵向占用不变。
+
+### 3. 验证
+
+- CDP 实测（1600px 视口）：表头 `scrollHeight` 77px ≤ `clientHeight` 78px，`strong` 元素顶边 211.83px 落在表头顶边 209.80px 之内，**不再溢出、不再裁切**；放大截图确认「修售室 1 / 练功房 / 静修斋 / 创艺轩 / 私教室 / 晒台 / 快活坊」等中文名与英文名（含带下伸部的 “Inspiration Room”）均完整可见。
+- `npm run build`（`tsc -b`）通过。
+
+---
+
+## 五十六、小程序「课表」页去掉月视图与扫码签到，支持滑动翻页（2026-12-01）
+
+### 1. 背景
+
+小程序「课表」页在手机上不好用：整月日历挤在一屏里要一天一天点；工具条右侧的「扫码签到」与首页、「我的」页重复；日期左右的箭头太小难点；已经上过的课点了预约才弹「课程已开始，无法预约」。
+
+### 2. 小程序改动
+
+- `miniprogram/pages/schedule/schedule.js`：
+  - 移除月视图相关分支：`range()` / `label()` / `shift()` 里的 month 处理、`buildMonth()`、`openDay()`、`monthCells` 与 `weekdayHeads` 数据字段一并删除。
+  - 移除 `scanCheckIn()`（扫前台大屏课程码自助签到）与 `data.view` 的第三个取值。
+  - 新增 `shiftBy(step)`：日视图翻一天、周视图翻一周，供按钮与滑动共用。
+  - 新增 `onTouchStart` / `onTouchEnd`：横向位移 ≥ 60px 且明显大于纵向位移（比值 ≥ 1.4）时翻页，竖滑不触发；阈值常量 `SWIPE_DISTANCE` / `SWIPE_RATIO`。
+  - `load()` 拉到的课程统一打上 `past` 标记（复用 `utils/format.js` 的 `isPast`，与网页端 `PublicHome.isPast` 同一判据：开始时间已过即不可预约）。
+- `miniprogram/pages/schedule/schedule.wxml`：
+  - 「日 / 周」切换去掉「月」；工具条去掉「扫码签到」。
+  - 左右箭头由 `<text>` 改为可点区域更大的 `<view class="range-arrow">`。
+  - 根节点 `<view class="wrap">` 挂 `bindtouchstart` / `bindtouchend`；工具条下方加一行提示「左右滑动可切换上一天 / 下一天」。
+  - 预约按钮状态改为四态：过时的课 `past` → 「已结束」且 `disabled`；`booked` → 「已预约」；`available <= 0` → 「已满员」；其余「预约」。日视图与周视图同步。
+- `miniprogram/pages/schedule/schedule.wxss`：
+  - `.range-arrow` 由文字箭头改为 72rpx × 72rpx 的圆形按钮（浅绿底、描边、42rpx 箭头字）。
+  - `.toolbar` 去掉 `flex-wrap`，`.view-option` 字号与内边距略调，`.toolbar-side` 去掉扫码按钮占位；新增 `.swipe-tip` 提示样式。
+  - 删除已无用的 `.month-*` 样式。
+- `miniprogram/README.md`：目录结构里 `schedule/` 的说明由「日 / 周 / 月视图，扫码签到」改为「日 / 周视图，左右滑动翻页」。
+
+### 3. 文档
+
+- `public/help.html`：「小程序端签到」一条删去「也可以在课表页点扫码签到」的说明；新增小程序「课表」页一条（日 / 周视图、滑动翻页、过时课程显示「已结束」）；「教室总览与内部占用」补表头说明；「在教室总览导入」删去教室标题栏导入按钮的说法。
+- `public/changelog-details.html`：新增 BATCH 44 章节与概览块、hero 段落、修复条目，批次计数 42 → 43、修复数 42 → 43；`docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`、`src/lib/changelog.ts` 同步。
+
+### 4. 验证
+
+- `node --check miniprogram/pages/schedule/schedule.js` 通过；WXML 标签配对检查通过。
+- 本机没有微信开发者工具，用 CDP 把改后的 WXML / WXSS 按 1rpx = 0.5px 渲染成 375px 宽预览截图，确认日视图与周视图的圆形箭头按钮、「已结束 / 已满员 / 已预约」置灰按钮与工具条排版正常。
