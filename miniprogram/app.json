@@ -3,6 +3,7 @@
     "pages/home/home",
     "pages/schedule/schedule",
     "pages/me/me",
+    "pages/settings/settings",
     "pages/login/login",
     "pages/code/code",
     "pages/cards/cards",
@@ -32,6 +33,10 @@
       {
         "pagePath": "pages/me/me",
         "text": "我的"
+      },
+      {
+        "pagePath": "pages/settings/settings",
+        "text": "设置"
       }
     ]
   },

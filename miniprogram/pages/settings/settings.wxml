@@ -1,0 +1,42 @@
+<view class="wrap">
+  <text wx:if="{{error}}" class="notice notice-error">{{error}}</text>
+
+  <!-- 场馆信息：地址点开导航、电话点开拨号 -->
+  <view class="card">
+    <view class="card-head"><text class="card-title">场馆信息</text></view>
+    <view class="setting-row" bindtap="openMap">
+      <text class="setting-label">地址</text>
+      <view class="setting-value">
+        <text class="setting-text">{{venue.address || '未登记'}}</text>
+        <text class="setting-action">导航</text>
+      </view>
+    </view>
+    <view class="setting-row" bindtap="callVenue">
+      <text class="setting-label">电话</text>
+      <view class="setting-value">
+        <text class="setting-text">{{venue.phone || '未登记'}}</text>
+        <text class="setting-action">拨号</text>
+      </view>
+    </view>
+    <view class="setting-row">
+      <text class="setting-label">场馆</text>
+      <text class="setting-text">{{venue.name || '未登记'}}</text>
+    </view>
+  </view>
+
+  <!-- 软件版本信息 -->
+  <view class="card">
+    <view class="card-head"><text class="card-title">软件版本</text></view>
+    <view class="setting-row">
+      <text class="setting-label">版本号</text>
+      <text class="setting-text">{{versionText}}</text>
+    </view>
+    <view class="setting-row">
+      <text class="setting-label">运行环境</text>
+      <text class="setting-text">{{envText}}</text>
+    </view>
+  </view>
+
+  <button wx:if="{{logged}}" class="btn btn-danger btn-block" bindtap="logout">退出登录</button>
+  <button wx:else class="btn btn-primary btn-block" bindtap="goLogin">手机号登录</button>
+</view>

@@ -21,17 +21,31 @@
     <block wx:if="{{tab === 'profile'}}">
       <view class="card">
         <view class="profile-head">
-          <image wx:if="{{photoUrl}}" class="avatar" src="{{photoUrl}}" mode="aspectFill"/>
-          <view wx:else class="avatar avatar-empty">照片</view>
+          <view class="avatar-wrap" bindtap="choosePhoto">
+            <image wx:if="{{photoUrl}}" class="avatar" src="{{photoUrl}}" mode="aspectFill"/>
+            <view wx:else class="avatar avatar-empty">照片</view>
+            <view class="avatar-badge"><view class="mi-camera"></view></view>
+          </view>
           <view class="profile-main">
             <text class="profile-name">{{member.name || '会员'}}</text>
             <text class="profile-phone">{{member.phone}}</text>
+            <text class="avatar-tip">点击头像可上传或更换照片</text>
           </view>
         </view>
-        <view class="btn-row">
-          <button class="btn btn-ghost btn-sm" bindtap="choosePhoto">{{photoUrl ? '更换照片' : '上传照片'}}</button>
-          <button class="btn btn-outline btn-sm" bindtap="openPhonePanel">更换手机号</button>
-          <button class="btn btn-ghost btn-sm" bindtap="openCode">到店签到码</button>
+        <!-- 快捷入口：横向图标，参考首页四个入口的画法 -->
+        <view class="me-actions">
+          <view class="me-action" bindtap="openPhonePanel">
+            <view class="me-action-icon"><view class="mi-mobile"><view class="mi-mobile-bar"></view></view></view>
+            <text class="me-action-label">更换手机号</text>
+          </view>
+          <view class="me-action" bindtap="openCode">
+            <view class="me-action-icon"><view class="mi-scan"><view class="mi-scan-frame"></view><view class="mi-scan-dot mi-scan-a"></view><view class="mi-scan-dot mi-scan-b"></view><view class="mi-scan-dot mi-scan-c"></view></view></view>
+            <text class="me-action-label">到店签到</text>
+          </view>
+          <view class="me-action" bindtap="logout">
+            <view class="me-action-icon"><view class="mi-exit"><view class="mi-exit-frame"></view><view class="mi-exit-arrow"></view><view class="mi-exit-bar"></view></view></view>
+            <text class="me-action-label">退出登录</text>
+          </view>
         </view>
       </view>
 
@@ -62,8 +76,6 @@
           <view class="list-item-side"><text class="tag">{{item.course_type}}</text></view>
         </view>
       </view>
-
-      <button class="btn btn-danger btn-block logout-btn" bindtap="logout">退出登录</button>
     </block>
 
     <!-- 我的预约 -->
@@ -142,23 +154,6 @@
       </view>
     </block>
   </block>
-
-  <!-- 场馆信息：首页为了省空间不显示，放在这里 -->
-  <view class="card venue-card" wx:if="{{venue}}">
-    <view class="card-head"><text class="card-title">场馆信息</text></view>
-    <view class="venue-row">
-      <text class="venue-label">场馆</text>
-      <text class="venue-value">{{venue.name}}</text>
-    </view>
-    <view class="venue-row" wx:if="{{venue.address}}">
-      <text class="venue-label">地址</text>
-      <text class="venue-value">{{venue.address}}</text>
-    </view>
-    <view class="venue-row">
-      <text class="venue-label">电话</text>
-      <text class="venue-value venue-phone" bindtap="callVenue">{{venue.phone || '未登记'}}</text>
-    </view>
-  </view>
 
   <!-- 更换手机号 -->
   <view wx:if="{{phonePanel}}" class="mask" bindtap="closePhonePanel">

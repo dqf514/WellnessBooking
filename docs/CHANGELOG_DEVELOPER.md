@@ -1982,3 +1982,45 @@
 
 - `npm run build`（`tsc -b`）通过。
 - 浏览器（Chrome DevTools Protocol）：弹窗字段标题为「教室 / 用途名称 / 预约日期 / 起止时间 / 使用类别 / 每周重复 / 备注」；两个时间输入框宽度各占所在格子的 48%（即各一半）；把结束时间改成早于开始时间后提交，弹窗内出现中文提示「结束时间必须晚于开始时间」，弹窗不关闭、不发出请求；填回合法时间可正常保存。
+
+---
+
+## 五十四、小程序「我的」页横排图标入口与新增「设置」页（2026-12-01）
+
+### 1. 背景
+
+小程序「我的」页把「上传照片 / 更换手机号 / 到店签到」做成竖排按钮，底部另有一个「退出登录」按钮，入口不成排；场馆信息也塞在同一页下半截。底部导航只有三个 Tab，没有承载场馆信息与版本信息的地方。微信的 `wx.openLocation` 必须有经纬度，而后台原来没有存放场馆坐标的字段。
+
+### 2. 后端改动
+
+- `backend/app/models.py`：`AppSettings` 新增 `venue_latitude` / `venue_longitude`（Float，默认 0）。
+- `backend/app/database.py`：`ensure_schema()` 的 `app_settings` additions 同步补 `venue_latitude REAL DEFAULT 0` / `venue_longitude REAL DEFAULT 0`（新增列必须模型与 `additions` 同时改）。
+- `backend/app/routers/admin_settings.py`：`_settings_dict` 输出两个坐标；`put_app_settings` 的白名单加入这两项，落库前用 `as_float` 归一，纬度不在 -90–90 或经度不在 -180–180 时抛 `HTTPException(400, "场馆坐标超出允许范围")`。
+- `backend/app/routers/public.py`：`/api/public/bootstrap` 的 venue 增加两个坐标；`/api/public/branding` 扩展为返回 `name`、`name_en`、`address`、`address_en`、`phone`、`venue_latitude`、`venue_longitude`、`logo_url`、`favicon_url`——小程序「设置」页用这个轻量接口取场馆资料，不必拉整包 bootstrap。
+
+### 3. 前端（后台）改动
+
+- `src/pages/admin/settings/GeneralSettings.tsx`：`Settings` 接口补 `venue_latitude` / `venue_longitude`，「场馆资料」栅格新增两栏 `NumberInput`（`step=0.000001`），附「小程序「设置」里点地址可跳转导航」与「与纬度成对填写」两条提示。
+- `src/lib/adminTranslations.ts`：补「场馆纬度」「场馆经度」及两条提示的英文。
+
+### 4. 小程序改动
+
+- `miniprogram/pages/me/me.wxml`：个人信息卡改为「头像 + 昵称/手机号/提示」三段式，头像外包 `.avatar-wrap` 并挂 `bindtap="choosePhoto"`，右下角 `.avatar-badge` 画小相机角标；新增 `.me-actions` 横排入口（更换手机号 / 到店签到 / 退出登录），删除底部「退出登录」按钮与整块 `venue-card`。
+- `miniprogram/pages/me/me.js`：移除 `venue` 状态、`loadVenue()` 与 `callVenue()`，`onShow` 只判断登录态并加载会员资料。
+- `miniprogram/pages/me/me.wxss`：新增 `.avatar-wrap` / `.avatar-badge` / `.mi-camera` / `.avatar-tip` / `.me-actions` / `.me-action` / `.me-action-icon`（78rpx，sage-100 底，22rpx 圆角）/ `.me-action-label` 与三组图标（`.mi-mobile` 手机、`.mi-scan` 扫码框、`.mi-exit` 箭头出门）；图标全部用 CSS 现画，不引入图片资源。
+- `miniprogram/pages/settings/settings.{js,wxml,wxss,json}`：新增「设置」页。`openMap()` 在有坐标时调 `wx.openLocation`，无坐标时用 `wx.setClipboardData` 复制地址并提示；`callVenue()` 调 `wx.makePhoneCall`；`loadVersion()` 用 `wx.getAccountInfoSync()` 取版本号与 `envVersion`；底部是退出登录按钮（`clearToken` + 提示）。
+- `miniprogram/app.json`：`pages` 增加 `pages/settings/settings`，`tabBar` 由三个增加到四个（首页 / 课表 / 我的 / 设置）。
+
+### 5. 文档
+
+- `docs/API.md`：`/api/public/bootstrap`、`/api/public/branding`、`GET /api/admin/settings`、`PUT /api/admin/settings` 补场馆坐标字段与范围说明；`python docs/build_api_docs.py` 重新生成 `public/api-docs.html`。
+- `public/help.html`：场馆资料补「场馆纬度 / 场馆经度」说明与检索关键词，手机端底部导航补小程序「设置」页说明。
+- `miniprogram/README.md`：底栏四个 Tab、目录结构补 `pages/settings/`、功能对照补 `GET /api/public/branding`、发布后自检补导航与拨号验证。
+- `public/changelog-details.html`：新增 BATCH 42 章节、概览块、目录条目、hero 段落与一条修复条目，批次计数 40 → 41、修复数 40 → 41；`docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`、`src/lib/changelog.ts` 同步。
+
+### 6. 验证
+
+- `npm run build`（`tsc -b`）通过。
+- 后端重启后 `app_settings` 表自动补齐两列；`GET /api/public/branding` 返回 `venue_latitude` / `venue_longitude`。
+- `PUT /api/admin/settings` 传 `{"venue_latitude": 31.2105, "venue_longitude": 121.4523}` 后原样回读；传 `{"venue_latitude": 99}` 返回 `{"detail": "场馆坐标超出允许范围"}`。
+- 本机没有微信开发者工具，改用 CDP 把 `me.wxml` / `settings.wxml` 的真实标记与 `app.wxss`、`me.wxss`、`settings.wxss` 按 1rpx = 0.5px 渲染成 375px 宽预览截图，确认三组图标形状与排版正确；`node --check` 通过、`app.json` 可解析、WXML 标签配对检查通过。

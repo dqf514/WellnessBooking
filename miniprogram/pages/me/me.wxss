@@ -19,6 +19,7 @@
 .tab.active { background: var(--pine-900); color: #fff; }
 
 .profile-head { display: flex; align-items: center; margin-bottom: 22rpx; }
+.avatar-wrap { position: relative; width: 110rpx; height: 110rpx; }
 .avatar { width: 110rpx; height: 110rpx; border-radius: 50%; background: var(--sage-100); }
 .avatar-empty {
   display: flex;
@@ -27,9 +28,63 @@
   color: var(--muted);
   font-size: 24rpx;
 }
+/* 头像右下角的相机角标：提示这里点一下就能换照片。 */
+.avatar-badge {
+  position: absolute;
+  right: -2rpx;
+  bottom: -2rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38rpx;
+  height: 38rpx;
+  border: 3rpx solid #fff;
+  border-radius: 50%;
+  background: var(--pine-900);
+}
+.mi-camera { position: relative; width: 22rpx; height: 16rpx; border: 2rpx solid #fff; border-radius: 3rpx; }
+.mi-camera::before { position: absolute; top: -6rpx; left: 5rpx; width: 8rpx; height: 5rpx; border: 2rpx solid #fff; border-bottom: none; border-radius: 2rpx 2rpx 0 0; content: ""; }
+.mi-camera::after { position: absolute; top: 50%; left: 50%; width: 6rpx; height: 6rpx; margin: -3rpx 0 0 -3rpx; border: 2rpx solid #fff; border-radius: 50%; content: ""; }
 .profile-main { margin-left: 24rpx; }
 .profile-name { display: block; font-size: 34rpx; font-weight: 600; color: var(--pine-900); }
 .profile-phone { display: block; margin-top: 6rpx; color: var(--muted); font-size: 26rpx; }
+.avatar-tip { display: block; margin-top: 8rpx; color: var(--muted); font-size: 22rpx; }
+
+/* 快捷入口：横向图标，参考首页四个入口的画法 */
+.me-actions {
+  display: flex;
+  padding-top: 24rpx;
+  border-top: 1rpx solid var(--line);
+}
+.me-action { flex: 1; display: flex; flex-direction: column; align-items: center; }
+.me-action-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 78rpx;
+  height: 78rpx;
+  border-radius: 22rpx;
+  background: var(--sage-100);
+}
+.me-action-label { margin-top: 10rpx; color: var(--pine-900); font-size: 23rpx; }
+
+/* 图标一：手机（更换手机号） */
+.mi-mobile { position: relative; width: 32rpx; height: 46rpx; border: 3rpx solid var(--pine-700); border-radius: 6rpx; }
+.mi-mobile-bar { position: absolute; bottom: 5rpx; left: 50%; width: 12rpx; height: 3rpx; margin-left: -6rpx; background: var(--pine-700); }
+
+/* 图标二：扫码框（到店签到） */
+.mi-scan { position: relative; width: 44rpx; height: 44rpx; }
+.mi-scan-frame { position: absolute; top: 0; left: 0; right: 0; bottom: 0; border: 3rpx solid var(--pine-700); border-radius: 8rpx; }
+.mi-scan-dot { position: absolute; width: 10rpx; height: 10rpx; border-radius: 2rpx; background: var(--pine-700); }
+.mi-scan-a { top: 7rpx; left: 7rpx; }
+.mi-scan-b { top: 7rpx; right: 7rpx; }
+.mi-scan-c { bottom: 7rpx; left: 7rpx; }
+
+/* 图标三：箭头出门（退出登录） */
+.mi-exit { position: relative; width: 46rpx; height: 40rpx; }
+.mi-exit-frame { position: absolute; top: 4rpx; left: 0; width: 24rpx; height: 32rpx; border: 3rpx solid var(--pine-700); border-right: none; border-radius: 6rpx 0 0 6rpx; }
+.mi-exit-arrow { position: absolute; top: 11rpx; left: 24rpx; width: 16rpx; height: 16rpx; border-top: 3rpx solid var(--pine-700); border-right: 3rpx solid var(--pine-700); transform: rotate(45deg); }
+.mi-exit-bar { position: absolute; top: 19rpx; left: 22rpx; width: 22rpx; height: 3rpx; background: var(--pine-700); }
 
 .picker-input { display: flex; align-items: center; color: var(--ink); }
 
@@ -42,13 +97,6 @@
 .card-item-head { display: flex; align-items: center; justify-content: space-between; }
 .card-item-name { font-size: 30rpx; font-weight: 600; color: var(--ink); }
 .card-item-meta { margin-top: 6rpx; color: var(--muted); font-size: 24rpx; }
-
-.logout-btn { margin-top: 20rpx; }
-
-.venue-row { display: flex; align-items: flex-start; padding: 14rpx 0; }
-.venue-label { flex: 0 0 90rpx; color: var(--muted); font-size: 25rpx; }
-.venue-value { flex: 1; min-width: 0; color: var(--ink); font-size: 26rpx; }
-.venue-phone { color: var(--pine-700); text-decoration: underline; }
 
 .mask {
   position: fixed;

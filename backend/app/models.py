@@ -379,6 +379,9 @@ class AppSettings(Base):
     address: Mapped[str] = mapped_column(String(300), default="上海市徐汇区建国西路 357 号")
     address_en: Mapped[str] = mapped_column(String(300), default="357 West Jianguo Road, Shanghai")
     phone: Mapped[str] = mapped_column(String(32), default="021-5555-2026")
+    # 场馆坐标：会员端小程序里点地址可跳转导航（微信 openLocation 必须有经纬度）。
+    venue_latitude: Mapped[float] = mapped_column(Float, default=0.0)
+    venue_longitude: Mapped[float] = mapped_column(Float, default=0.0)
     logo_url: Mapped[str] = mapped_column(String(600), default="")
     favicon_url: Mapped[str] = mapped_column(String(600), default="")
     booking_cutoff_minutes: Mapped[int] = mapped_column(Integer, default=120)

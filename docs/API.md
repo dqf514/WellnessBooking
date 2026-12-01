@@ -367,14 +367,15 @@ curl -X POST "$API/api/auth/login" \
 
 - **权限**：公开；**请求**：无。
 - **响应**：`venue`、`courses`、`teachers`、`products`。
-- `venue` 含 `name`、`name_en`、`address`、`address_en`、`phone`、`logo_url`、`favicon_url`、`booking_cutoff_minutes`。
+- `venue` 含 `name`、`name_en`、`address`、`address_en`、`phone`、`logo_url`、`favicon_url`、`booking_cutoff_minutes`、`venue_latitude`、`venue_longitude`。
 - 仅返回启用课程、启用且可见教练、启用产品，产品按价格排序。
 
 #### GET /api/public/branding
 
 - **权限**：公开；**请求**：无。
-- **响应**：`{ venue: { name, name_en, logo_url, favicon_url } }`。
-- 只含品牌与场馆名，不带课程、教练与产品。后台每页都要 Logo 与 favicon，用这个接口比拉整包 bootstrap 省几百 KB。
+- **响应**：`{ venue: { name, name_en, address, address_en, phone, venue_latitude, venue_longitude, logo_url, favicon_url } }`。
+- 只含品牌与场馆资料，不带课程、教练与产品。后台每页都要 Logo 与 favicon，用这个接口比拉整包 bootstrap 省几百 KB。
+- 小程序「设置」页用它取场馆地址、电话与坐标：地址可跳转导航（微信 `openLocation` 需要经纬度），电话可跳转拨号。
 
 ### 4.2 查询会员课表
 
@@ -1330,7 +1331,7 @@ ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提�
 #### GET /api/admin/settings
 
 - **权限**：管理员；**响应**：AppSettings。
-- 字段：`venue_name`、`venue_name_en`、`address`、`address_en`、`phone`、`logo_url`、`favicon_url`、`booking_cutoff_minutes`、`no_show_block_days`、`reminder_hours`、`revenue_mode`、`demo_login_enabled`、`demo_login_locked`、`captcha_enabled`、`mfa_enabled`、`receipt_template`、`receipt_options`、`receipt_templates`。
+- 字段：`venue_name`、`venue_name_en`、`address`、`address_en`、`phone`、`venue_latitude`、`venue_longitude`、`logo_url`、`favicon_url`、`booking_cutoff_minutes`、`no_show_block_days`、`reminder_hours`、`revenue_mode`、`demo_login_enabled`、`demo_login_locked`、`captcha_enabled`、`mfa_enabled`、`receipt_template`、`receipt_options`、`receipt_templates`。
 - `receipt_template` 是账单小票的版式：`classic`（经典明细）/ `modern`（现代分层）/ `minimal`（极简账目）；`receipt_options` 是该版式的排版开关对象；`receipt_templates` 返回可选版式的清单（`id`、`name`、`description`），供后台下拉与预览使用。
 - `revenue_mode` 是购卡营收口径：`auto`（按卡种自动）/ `immediate`（购卡即全额确认营收）/ `amortized`（按有效期每日均摊确认营收）；私教与评估卡始终在实际消课后确认营收。
 - `demo_login_enabled` 控制登录页是否预填演示账号；`captcha_enabled` 控制账号密码登录是否需要图片验证码；`mfa_enabled` 控制口令通过后是否还要短信二次验证。
@@ -1343,6 +1344,7 @@ ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提�
 - **权限**：管理员；**Body**：上述字段，但品牌 URL 不接受此接口修改。
 - 自助截止 0–10080 分钟，爽约限制 0–365 天，提醒提前量 1–168 小时。
 - `revenue_mode` 只能取 `auto` / `immediate` / `amortized`，其他值返回 `400`；修改后立即对新的购卡与升卡生效。
+- `venue_latitude` / `venue_longitude` 是场馆坐标（十进制度），供小程序点地址跳转导航；纬度 -90–90、经度 -180–180，超出范围返回 `400`，留空按 0 处理表示尚未登记坐标。
 - `demo_login_enabled`、`captcha_enabled`、`mfa_enabled` 接受布尔值；`demo_login_locked` 只读，不可通过接口修改。
 - `receipt_template` 只接受 `classic` / `modern` / `minimal`，其他值返回 `400`「不支持的小票模板」。
 - `receipt_options` 必须是对象，否则返回 `400`「小票排版选项格式不正确」；可识别 `header_title`（抬头主标题）、`header_subtitle`（抬头副标题）、`footer_note`（底部留言）三个文本项，以及 `show_logo`、`show_receipt_no`、`show_member`、`show_note`（摘要/备注）、`show_tax`、`show_signature`、`show_footer` 七个开关；缺省的键按默认值补齐后存储。

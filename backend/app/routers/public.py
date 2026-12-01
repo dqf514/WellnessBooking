@@ -56,7 +56,7 @@ def bootstrap(db: Session = Depends(get_db)):
     teachers = db.query(Teacher).filter(Teacher.active.is_(True), Teacher.visible.is_(True)).order_by(Teacher.sort_order, Teacher.id).all()
     products = db.query(CardProduct).filter(CardProduct.active.is_(True)).order_by(CardProduct.price).all()
     return {
-        "venue": {"name": settings.venue_name, "name_en": settings.venue_name_en, "address": settings.address, "address_en": settings.address_en, "phone": settings.phone, "logo_url": settings.logo_url, "favicon_url": settings.favicon_url, "booking_cutoff_minutes": settings.booking_cutoff_minutes},
+        "venue": {"name": settings.venue_name, "name_en": settings.venue_name_en, "address": settings.address, "address_en": settings.address_en, "phone": settings.phone, "venue_latitude": float(settings.venue_latitude or 0), "venue_longitude": float(settings.venue_longitude or 0), "logo_url": settings.logo_url, "favicon_url": settings.favicon_url, "booking_cutoff_minutes": settings.booking_cutoff_minutes},
         "courses": [course_dict(row) for row in courses],
         "teachers": [teacher_dict(row) for row in teachers],
         "products": [product_dict(row) for row in products],
@@ -65,13 +65,14 @@ def bootstrap(db: Session = Depends(get_db)):
 
 @router.get("/branding")
 def branding(db: Session = Depends(get_db)):
-    """品牌信息：Logo、favicon 与场馆名。
+    """品牌与场馆信息：Logo、favicon、场馆名、地址、电话与坐标。
 
-    后台每个页面都要用这两个地址，但 bootstrap 还带着课程、教练与产品（几百 KB），
+    后台每个页面都要用 Logo 与 favicon，但 bootstrap 还带着课程、教练与产品（几百 KB），
     所以单独拆一个极小的接口，避免每次打开后台都拖一整包回来。
+    小程序「设置」页也用它取场馆地址与电话（地址点开可导航、电话点开可拨号）。
     """
     settings = db.get(AppSettings, 1)
-    return {"venue": {"name": settings.venue_name, "name_en": settings.venue_name_en, "logo_url": settings.logo_url, "favicon_url": settings.favicon_url}}
+    return {"venue": {"name": settings.venue_name, "name_en": settings.venue_name_en, "address": settings.address, "address_en": settings.address_en, "phone": settings.phone, "venue_latitude": float(settings.venue_latitude or 0), "venue_longitude": float(settings.venue_longitude or 0), "logo_url": settings.logo_url, "favicon_url": settings.favicon_url}}
 
 
 @router.get("/app-config")

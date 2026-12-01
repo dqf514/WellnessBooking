@@ -12,6 +12,35 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-12-01",
     version: APP_VERSION,
+    title: { zh: "小程序「我的」页改成横排图标入口，新增「设置」页", en: "Icon shortcuts on “Me” and a new Settings tab" },
+    summary: { zh: "小程序登录后，「我的」页原来是「上传照片 / 更换手机号 / 到店签到」几行竖着排的按钮，底部还单独放着一个「退出登录」按钮。现在头部改成三个横排图标入口——手机（更换手机号）、扫码框（到店签到）、箭头出门（退出登录），画法与首页那四个入口一致，每个图标下面一行小字，底部那个退出登录按钮随之删除。头像可以直接点，右下角带一个小相机角标，点开就是上传或更换照片。场馆信息整个从「我的」页移除，底部导航加到四个 Tab：首页 / 课表 / 我的 / 设置。「设置」页里有软件版本信息（版本号与运行环境）、场馆信息（地址点开直接唤起地图导航、电话点开直接拨号），最下面是退出登录按钮。为了让地址真的能导航，后台「系统设置 → 场馆资料」加了两栏场馆经纬度：填好坐标点地址就跳导航，没填则把地址复制到剪贴板并提示。", en: "After signing in, the mini program’s “Me” tab used to stack “Upload photo / Change mobile number / Check in” as separate buttons in a column, with a lone sign-out button at the bottom. The header now shows three icons side by side — a phone (change mobile number), a scan frame (check in) and an arrow leaving a door (sign out) — drawn in the same style as the four entries on the home page, each with a short label underneath; the bottom sign-out button is gone. The avatar itself is now tappable, with a small camera badge in the corner, opening the upload or replace flow. Venue details are removed from the “Me” tab entirely, and the bottom bar grows to four tabs: Home, Schedule, Me and Settings. Settings shows the app version (version number and environment), the venue details (tap the address for turn-by-turn navigation, tap the phone number to dial) and ends with the sign-out button. To make navigation actually work, “Settings → Venue & booking” gained two fields for the venue coordinates: with coordinates filled in, tapping the address opens the map; without them the address is copied to the clipboard with a hint." },
+    groups: [
+      { title: { zh: "「我的」页头部", en: "The “Me” header" }, points: [
+        { zh: "更换手机号、到店签到、退出登录改成三个横排图标入口，画法与首页一致", en: "Change mobile number, check in and sign out are now three icons in a row, drawn like the home page entries" },
+        { zh: "每个图标下面一行小字，一眼认得出功能", en: "Each icon carries a short label underneath" },
+        { zh: "页面底部原来的「退出登录」按钮删除", en: "The old sign-out button at the bottom of the page is removed" },
+      ] },
+      { title: { zh: "头像直接换", en: "Tap the avatar to change the photo" }, points: [
+        { zh: "点头像直接上传或更换照片，头像右下角带小相机角标", en: "Tapping the avatar uploads or replaces the photo, with a small camera badge in the corner" },
+        { zh: "页面上有一行小字提示「点击头像可上传或更换照片」", en: "A short hint tells members the avatar is tappable" },
+      ] },
+      { title: { zh: "新增「设置」页", en: "A new Settings tab" }, points: [
+        { zh: "底部导航加到四个 Tab：首页 / 课表 / 我的 / 设置", en: "The bottom bar grows to four tabs: Home, Schedule, Me and Settings" },
+        { zh: "场馆信息整个从「我的」页移除，挪进「设置」页", en: "Venue details move out of the “Me” tab into Settings" },
+        { zh: "「设置」页含软件版本信息：版本号与运行环境（开发版 / 体验版 / 正式版）", en: "Settings shows the app version and the environment (dev / trial / release)" },
+        { zh: "地址点开直接唤起地图导航，电话点开直接拨号", en: "The address opens turn-by-turn navigation and the phone number opens the dialer" },
+        { zh: "「设置」页最后是退出登录按钮", en: "The sign-out button sits at the bottom of Settings" },
+      ] },
+      { title: { zh: "后台补上场馆坐标", en: "Venue coordinates in the admin" }, points: [
+        { zh: "「系统设置 → 场馆资料」新增场馆纬度与场馆经度两栏", en: "Settings → Venue details gains venue latitude and longitude fields" },
+        { zh: "纬度 -90–90、经度 -180–180，超出范围直接提示，不让保存", en: "Latitude must be -90–90 and longitude -180–180; out-of-range values are rejected" },
+        { zh: "没填坐标时点地址会把地址复制到剪贴板并提示，不会报错", en: "Without coordinates, tapping the address copies it to the clipboard with a hint" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-01",
+    version: APP_VERSION,
     title: { zh: "预约教室的时间并成一格，结束时间必须晚于开始", en: "One cell for both times, and the end always comes later" },
     summary: { zh: "「预约教室」弹窗里，开始时间和结束时间以前是两个各自占一格的字段，一个格子放一件事，填的时候要上下对着看。现在两个时间合并成一个「起止时间」格子，左右各占一半宽度，左格开始、右格结束。同时加上一条硬规矩：结束时间必须晚于开始时间，填反了当场提示并挡住保存，提示就贴在弹窗里，不用关掉窗口才看得到。", en: "In the “Reserve room” dialog the start and end times used to sit in two separate cells, one field per row, so you had to match them up by eye. Both times now share a single “Start & end time” cell, each taking half the width — start on the left, end on the right. The dialog also enforces one rule: the end time must be later than the start time, and a reversed pair is reported right away and blocked from being saved, with the message visible inside the dialog." },
     groups: [

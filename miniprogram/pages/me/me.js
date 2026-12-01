@@ -15,7 +15,6 @@ Page({
     error: "",
     message: "",
     member: null,
-    venue: null,
     photoUrl: "",
     cards: [],
     vouchers: [],
@@ -40,26 +39,6 @@ Page({
     const logged = !!getToken();
     this.setData({ logged });
     if (logged) this.load();
-    this.loadVenue();
-  },
-
-  /** 场馆信息放在页面底部，登录与否都能看到（首页为了省空间已经不放了）。 */
-  async loadVenue() {
-    try {
-      const boot = await request({ url: "/api/public/bootstrap" });
-      this.setData({ venue: boot.venue || null });
-    } catch (err) {
-      this.setData({ venue: null });
-    }
-  },
-
-  callVenue() {
-    const phone = this.data.venue && this.data.venue.phone;
-    if (!phone) {
-      wx.showToast({ title: "场馆未登记电话", icon: "none" });
-      return;
-    }
-    wx.makePhoneCall({ phoneNumber: phone });
   },
 
   async load() {

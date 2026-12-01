@@ -1,0 +1,21 @@
+.setting-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid var(--line);
+}
+.setting-row:last-child { border-bottom: none; }
+.setting-label { flex: 0 0 110rpx; color: var(--muted); font-size: 25rpx; }
+.setting-value { display: flex; align-items: center; flex: 1; min-width: 0; justify-content: flex-end; }
+.setting-text { flex: 1; min-width: 0; color: var(--ink); font-size: 26rpx; text-align: right; }
+/* 可点的行（导航 / 拨号）用主色标出，末尾加一个小箭头。 */
+.setting-action {
+  flex: 0 0 auto;
+  margin-left: 16rpx;
+  padding: 4rpx 16rpx;
+  border-radius: 999rpx;
+  background: var(--sage-100);
+  color: var(--pine-700);
+  font-size: 22rpx;
+}
