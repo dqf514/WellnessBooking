@@ -2138,3 +2138,30 @@
 ### 4. 验证
 
 - 本机没有微信开发者工具，用 CDP 把改后的 WXML / WXSS 按 1rpx = 0.5px 渲染成 375px 宽预览截图：课表页与首页的按钮均为「三个字」左右宽度，左侧课程信息各占一行；`.btn-block` 的「查看完整课表」仍满行。
+
+---
+
+## 五十九、全屏排课表只显示当天有排课的教室，列宽平均占满全宽（2026-12-01）
+
+### 1. 背景
+
+`RoomScheduleBoard`（投到公共区域的全屏排课表）把当天所有教室都渲染成一列，空教室就是一条空柱子：有课的教室被挤窄，课程块里的文字相应变小；而教室数量不足以铺满屏幕时，右侧又会空出一大片。
+
+### 2. 前端改动
+
+- `src/components/RoomScheduleBoard.tsx`：
+  - 新增 `visibleRooms`：`rooms.filter((room) => room.sessions.length > 0 || room.reservations.length > 0)`——只保留当天有团课排期或内部占用的教室。
+  - 布局计算（`roomWidth`）、移动端画布宽度（`AXIS_WIDTH + visibleRooms.length * roomWidth`）、网格渲染与 `--board-room-count` 全部改用 `visibleRooms`。
+  - 桌面端的网格改为内联 `gridAutoColumns: "minmax(0, 1fr)"`：几间教室把整屏宽度平均分掉，正好占满（原先是 `grid-auto-columns: var(--board-room-width)` 的固定宽度 + `Math.floor` 取整，宽度会有零头剩余）。移动端保持固定列宽 + 缩放拖动，不受影响。
+  - `visibleRooms` 为空时渲染 `.room-board-empty`「当天没有排课」，替代空网格。
+- `src/styles.css`：新增 `.room-board-empty` 样式（居中、muted 色、18px）。
+
+### 3. 文档
+
+- `public/help.html`：「全屏排课表」说明改为「只显示当天有排课（课程或内部占用）的教室，列宽按这几间教室平均分配、占满整屏」，英文同步。
+- `public/changelog-details.html`：新增 BATCH 47 章节与概览块、hero 段落、修复条目，批次计数 45 → 46、修复数 45 → 46；`docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`、`src/lib/changelog.ts` 同步。
+
+### 4. 验证
+
+- CDP 实测（1600×900，2026-12-01）：大屏只渲染 **4 间**当天有安排的教室（修售室 1 / 练功房 / 静修斋 / 私教室），每列宽度均为 **383.3px**，四列合计 1533.2px = 网格宽度 1533px，正好占满全宽。
+- `npm run build`（`tsc -b`）通过。

@@ -60,6 +60,8 @@ export function RoomScheduleBoard({ rooms, date, hours, local, onPrev, onNext, o
   const gesture = useRef<{ mode: "pan" | "pinch"; origin: { x: number; y: number }; startDist: number; startZoom: number; startPan: { x: number; y: number } } | null>(null);
   const now = useClock();
   const { theme, toggle } = useBoardTheme();
+  // 大屏只留当天有安排的教室：空教室没有内容，占着宽度反而看不清排课。
+  const visibleRooms = useMemo(() => rooms.filter((room) => room.sessions.length > 0 || room.reservations.length > 0), [rooms]);
 
   useEffect(() => { closeRef.current = onClose; }, [onClose]);
 
@@ -78,13 +80,13 @@ export function RoomScheduleBoard({ rooms, date, hours, local, onPrev, onNext, o
       const height = body.clientHeight - COLUMN_HEADER;
       const width = body.clientWidth - AXIS_WIDTH;
       const hourHeight = Math.max(24, Math.floor(height / Math.max(1, hours.length)));
-      const roomWidth = rooms.length ? Math.max(20, Math.floor(width / rooms.length)) : Math.max(20, width);
+      const roomWidth = visibleRooms.length ? Math.max(20, Math.floor(width / visibleRooms.length)) : Math.max(20, width);
       setLayout({ hourHeight, roomWidth });
     };
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
-  }, [rooms.length, hours.length, compact]);
+  }, [visibleRooms.length, hours.length, compact]);
 
   // 切换到手机端布局时重置缩放与位置，避免沿用桌面端的偏移。
   useEffect(() => { zoomRef.current = 1; panRef.current = { x: 0, y: 0 }; setZoom(1); setPan({ x: 0, y: 0 }); }, [compact]);
@@ -199,10 +201,10 @@ export function RoomScheduleBoard({ rooms, date, hours, local, onPrev, onNext, o
         </div>
       </header>
       <div className="room-board-body" ref={bodyRef} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerUp}>
-        <div className="room-board-canvas" style={compact ? { width: `${AXIS_WIDTH + rooms.length * layout.roomWidth}px`, height: `${COLUMN_HEADER + span}px`, transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` } : undefined}>
+        <div className="room-board-canvas" style={compact ? { width: `${AXIS_WIDTH + visibleRooms.length * layout.roomWidth}px`, height: `${COLUMN_HEADER + span}px`, transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` } : undefined}>
           <div className="room-board-axis"><header>{local("时间", "Time")}</header><div className="room-board-axis-track" style={{ height: `${span}px` }}>{hours.map((hour) => <span key={hour} style={{ top: `${(hour - hours[0]) * layout.hourHeight}px` }}>{String(hour).padStart(2, "0")}:00</span>)}</div></div>
-          <div className="room-board-grid" style={{ "--board-room-count": rooms.length, "--board-room-width": `${layout.roomWidth}px` } as React.CSSProperties}>
-            {rooms.map((room) => <div className="room-board-column" key={room.id}>
+          {visibleRooms.length ? <div className="room-board-grid" style={(compact ? { "--board-room-count": visibleRooms.length, "--board-room-width": `${layout.roomWidth}px` } : { gridAutoColumns: "minmax(0, 1fr)" }) as React.CSSProperties}>
+            {visibleRooms.map((room) => <div className="room-board-column" key={room.id}>
               <header title={`${local(room.name, room.name_en)} · ${room.floor}`}><strong>{local(room.name, room.name_en)}</strong><span>{room.floor}</span></header>
               <div className="room-board-slots" style={{ height: `${span}px` }}>
                 {hours.map((hour) => <i key={hour} style={{ top: `${(hour - hours[0]) * layout.hourHeight}px` }}/>)}
@@ -210,7 +212,7 @@ export function RoomScheduleBoard({ rooms, date, hours, local, onPrev, onNext, o
                 {room.reservations.map((reservation) => <div className={`room-board-block internal-block ${reservation.usage_type}`} key={`r-${reservation.id}`} style={{ top: `${topOf(reservation.start_time)}px`, height: `${sizeOf(reservation.start_time, reservation.end_time)}px` }} title={`${reservation.start_time}-${reservation.end_time} ${reservation.title}${reservation.notes ? ` · ${reservation.notes}` : ""}`}><span>{reservation.start_time}–{reservation.end_time}</span><strong>{reservation.title}</strong></div>)}
               </div>
             </div>)}
-          </div>
+          </div> : <p className="room-board-empty">{local("当天没有排课", "Nothing scheduled on this day")}</p>}
         </div>
       </div>
     </div>,

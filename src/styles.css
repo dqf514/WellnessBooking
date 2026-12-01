@@ -1026,6 +1026,7 @@ input[type="number"] { -moz-appearance: textfield; }
 .room-board-axis-track { position: relative; }
 .room-board-axis-track > span { position: absolute; right: 8px; color: var(--muted); font-family: var(--font-display); font-size: 11px; transform: translateY(-6px); }
 .room-board-grid { display: grid; grid-auto-flow: column; grid-auto-columns: var(--board-room-width, 110px); overflow: hidden; }
+.room-board-empty { display: grid; place-items: center; margin: 0; color: var(--muted); font-size: 18px; }
 .room-board-column { min-width: 0; border-right: 1px solid var(--line); }
 .room-board-column > header { overflow: hidden; }
 .room-board-column > header strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }

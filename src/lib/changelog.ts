@@ -12,6 +12,24 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-12-01",
     version: APP_VERSION,
+    title: { zh: "全屏排课表只显示当天有排课的教室，列宽平均占满全宽", en: "The big board shows only the rooms booked that day" },
+    summary: { zh: "「全屏排课表」是投到公共区域大屏上给会员看的。以前它把场馆里所有教室都摆出来，没排课的教室就是一条空柱子，白占着宽度，把真正有课的教室挤得又窄又挤，课程块里的字也看不清。现在大屏只显示当天有安排的教室——有团课排期，或有内部使用、公司活动、Outlook 会议等占用——空教室不再占那一列。剩下的这几间教室把整屏宽度平均分掉：实测 4 间教室时每列 383 像素，四列相加正好等于表格宽度，一点不浪费，课程块里的时间与课程名宽出一大截，站在远处也看得清。当天一间教室都没有安排时，大屏中央直接显示「当天没有排课」，而不是一整屏空格子。手机端的缩放与拖动查看不受影响。", en: "The “Full screen schedule” is what members see on a public display. It used to lay out every room in the venue, so rooms with nothing booked were blank columns taking up width while the rooms that did have classes were squeezed. The board now shows only the rooms with something on that day — a class, or an internal, company or Outlook booking — and those rooms share the full width equally: with four rooms each column measures 383 pixels and the four add up to exactly the table width, so every column is much wider and the text inside the blocks is readable from across the room. On a day with nothing scheduled the board says so in the middle instead of showing an empty grid. Zooming and panning on phones are unaffected." },
+    groups: [
+      { title: { zh: "只显示当天有排课的教室", en: "Only the rooms booked that day" }, points: [
+        { zh: "大屏只保留当天有内容的教室：团课排期或内部占用", en: "Only rooms with a class or a booking that day are kept" },
+        { zh: "当天完全空闲的教室不再占那一列", en: "Rooms with nothing on no longer take a column" },
+        { zh: "当天没有安排时，中央显示「当天没有排课」", en: "On a day with nothing scheduled the board says so in the middle" },
+      ] },
+      { title: { zh: "列宽平均占满全宽", en: "Columns share the full width" }, points: [
+        { zh: "剩下的教室平均分掉整屏宽度，不再空出一大片", en: "The remaining rooms split the full width evenly" },
+        { zh: "实测 4 间教室时每列 383 像素，四列正好等于表格宽度", en: "With four rooms each column measures 383 pixels and the four add up to the table width" },
+        { zh: "课程块里的时间与课程名宽出一大截，远处也看得清", en: "Times and class names inside the blocks are much easier to read" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-01",
+    version: APP_VERSION,
     title: { zh: "小程序课表页与首页：按钮不再挤占课程信息", en: "Mini program buttons no longer squeeze the class info" },
     summary: { zh: "小程序「课表」页与「首页」的今日团课里，每节课右边那颗按钮原来撑得很宽，把左边的课程信息挤成两三行，扫一眼看不全。现在按钮只留「三个字」左右的宽度——「预约 / 已预约 / 已满员 / 已结束」都是这么窄的一颗；左侧的课程名、时间、讲师、教室与余位各占一行，不用再眯着眼分辨哪段是哪段；小程序里的按钮也顺手统一了一遍。", en: "On the mini program’s “Schedule” tab and home page the button beside each class was far too wide, squeezing the class details on the left into two or three lines. The buttons are now only about three characters wide (“Book”, “Booked”, “Full”, “Ended”), and the class name, time, teacher, room and remaining seats each sit on their own line." },
     groups: [
