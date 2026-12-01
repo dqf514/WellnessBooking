@@ -1,7 +1,7 @@
 <view class="wrap">
   <view wx:if="{{!logged}}" class="card">
-    <view class="empty">还没有登录</view>
-    <button class="btn btn-primary btn-block" bindtap="goLogin">手机号登录</button>
+    <view class="empty">{{t.meNotLogged}}</view>
+    <button class="btn btn-primary btn-block" bindtap="goLogin">{{t.signInPhone}}</button>
   </view>
 
   <block wx:else>
@@ -23,57 +23,57 @@
         <view class="profile-head">
           <view class="avatar-wrap" bindtap="choosePhoto">
             <image wx:if="{{photoUrl}}" class="avatar" src="{{photoUrl}}" mode="aspectFill"/>
-            <view wx:else class="avatar avatar-empty">照片</view>
+            <view wx:else class="avatar avatar-empty">{{t.photo}}</view>
             <view class="avatar-badge"><view class="mi-camera"></view></view>
           </view>
           <view class="profile-main">
-            <text class="profile-name">{{member.name || '会员'}}</text>
+            <text class="profile-name">{{member.name || t.member}}</text>
             <text class="profile-phone">{{member.phone}}</text>
-            <text class="avatar-tip">点击头像可上传或更换照片</text>
+            <text class="avatar-tip">{{t.meAvatarTip}}</text>
           </view>
         </view>
         <!-- 快捷入口：横向图标，参考首页四个入口的画法 -->
         <view class="me-actions">
           <view class="me-action" bindtap="openPhonePanel">
             <view class="me-action-icon"><view class="mi-mobile"><view class="mi-mobile-bar"></view></view></view>
-            <text class="me-action-label">更换手机号</text>
+            <text class="me-action-label">{{t.meChangePhone}}</text>
           </view>
           <view class="me-action" bindtap="openCode">
             <view class="me-action-icon"><view class="mi-scan"><view class="mi-scan-frame"></view><view class="mi-scan-dot mi-scan-a"></view><view class="mi-scan-dot mi-scan-b"></view><view class="mi-scan-dot mi-scan-c"></view></view></view>
-            <text class="me-action-label">到店签到</text>
+            <text class="me-action-label">{{t.meCheckIn}}</text>
           </view>
           <view class="me-action" bindtap="logout">
             <view class="me-action-icon"><view class="mi-exit"><view class="mi-exit-frame"></view><view class="mi-exit-arrow"></view><view class="mi-exit-bar"></view></view></view>
-            <text class="me-action-label">退出登录</text>
+            <text class="me-action-label">{{t.meSignOut}}</text>
           </view>
         </view>
       </view>
 
       <view class="card">
-        <view class="card-head"><text class="card-title">基本资料</text></view>
+        <view class="card-head"><text class="card-title">{{t.meBasic}}</text></view>
         <view class="field">
-          <text class="field-label">姓名</text>
-          <input class="input" value="{{name}}" placeholder="请输入姓名" bindinput="onNameInput"/>
+          <text class="field-label">{{t.meName}}</text>
+          <input class="input" value="{{name}}" placeholder="{{t.meNamePlaceholder}}" bindinput="onNameInput"/>
         </view>
         <view class="field">
-          <text class="field-label">出生日期</text>
+          <text class="field-label">{{t.meBirth}}</text>
           <picker mode="date" value="{{birthDate}}" start="1900-01-01" end="2099-12-31" bindchange="onBirthChange">
-            <view class="input picker-input">{{birthDate || '请选择出生日期'}}</view>
+            <view class="input picker-input">{{birthDate || t.meBirthPlaceholder}}</view>
           </picker>
         </view>
-        <button class="btn btn-primary btn-block" bindtap="saveProfile" disabled="{{busy}}">保存资料</button>
+        <button class="btn btn-primary btn-block" bindtap="saveProfile" disabled="{{busy}}">{{t.meSave}}</button>
       </view>
 
       <view class="card">
-        <view class="card-head"><text class="card-title">体验券</text></view>
-        <view wx:if="{{!vouchers.length}}" class="empty">暂时没有可用的体验券</view>
+        <view class="card-head"><text class="card-title">{{t.meVoucher}}</text></view>
+        <view wx:if="{{!vouchers.length}}" class="empty">{{t.meNoVoucher}}</view>
         <view class="list-item" wx:for="{{vouchers}}" wx:key="id">
           <view class="list-item-main">
-            <text class="list-item-title">体验券</text>
-            <text class="list-item-meta">剩余 {{item.remaining_sessions}} / {{item.total_sessions}} 次</text>
-            <text class="list-item-meta">有效期至 {{item.expires_on}}</text>
+            <text class="list-item-title">{{t.meVoucher}}</text>
+            <text class="list-item-meta">{{t.remaining}} {{item.remaining_sessions}} / {{item.total_sessions}} {{t.unitSession}}</text>
+            <text class="list-item-meta">{{t.validUntil}} {{item.expires_on}}</text>
           </view>
-          <view class="list-item-side"><text class="tag">{{item.course_type}}</text></view>
+          <view class="list-item-side"><text class="tag">{{item.typeLabel}}</text></view>
         </view>
       </view>
     </block>
@@ -81,33 +81,33 @@
     <!-- 我的预约 -->
     <block wx:if="{{tab === 'bookings'}}">
       <view class="card">
-        <view class="card-head"><text class="card-title">待上课程</text><text class="card-sub">{{upcoming.length}} 节</text></view>
-        <view wx:if="{{!upcoming.length}}" class="empty">暂无待上的课</view>
+        <view class="card-head"><text class="card-title">{{t.meUpcoming}}</text><text class="card-sub">{{upcoming.length}} {{t.meCountUnit}}</text></view>
+        <view wx:if="{{!upcoming.length}}" class="empty">{{t.meNoUpcoming}}</view>
         <view class="list-item" wx:for="{{upcoming}}" wx:key="id">
           <view class="list-item-main">
-            <text class="list-item-title">{{item.course_name}}</text>
+            <text class="list-item-title">{{item.courseName}}</text>
             <text class="list-item-meta">{{item.session_date}} {{item.start_time}}–{{item.end_time}}</text>
-            <text class="list-item-meta">{{item.teacher_name}} · {{item.room_name}}</text>
-            <text class="list-item-meta">{{item.card_name}}</text>
+            <text class="list-item-meta">{{item.teacherName}} · {{item.roomName}}</text>
+            <text class="list-item-meta">{{item.cardLabel}}</text>
           </view>
           <view class="list-item-side">
             <text class="tag tag-blue">{{item.statusLabel}}</text>
             <view class="side-btn">
-              <button class="btn btn-outline btn-sm" data-id="{{item.id}}" bindtap="copyBooking">复制</button>
-              <button class="btn btn-danger btn-sm" data-id="{{item.id}}" bindtap="cancelBooking">取消</button>
+              <button class="btn btn-outline btn-sm" data-id="{{item.id}}" bindtap="copyBooking">{{t.copy}}</button>
+              <button class="btn btn-danger btn-sm" data-id="{{item.id}}" bindtap="cancelBooking">{{t.cancel}}</button>
             </view>
           </view>
         </view>
       </view>
 
       <view class="card">
-        <view class="card-head"><text class="card-title">历史记录</text><text class="card-sub">{{history.length}} 条</text></view>
-        <view wx:if="{{!history.length}}" class="empty">还没有历史记录</view>
+        <view class="card-head"><text class="card-title">{{t.meHistory}}</text><text class="card-sub">{{history.length}} {{t.meRecordUnit}}</text></view>
+        <view wx:if="{{!history.length}}" class="empty">{{t.meNoHistory}}</view>
         <view class="list-item" wx:for="{{history}}" wx:key="id">
           <view class="list-item-main">
-            <text class="list-item-title">{{item.course_name}}</text>
+            <text class="list-item-title">{{item.courseName}}</text>
             <text class="list-item-meta">{{item.session_date}} {{item.start_time}}–{{item.end_time}}</text>
-            <text class="list-item-meta">{{item.teacher_name}}</text>
+            <text class="list-item-meta">{{item.teacherName}}</text>
           </view>
           <view class="list-item-side"><text class="tag tag-gray">{{item.statusLabel}}</text></view>
         </view>
@@ -117,40 +117,40 @@
     <!-- 我的卡 -->
     <block wx:if="{{tab === 'cards'}}">
       <view class="card">
-        <view class="card-head"><text class="card-title">我的卡</text><text class="card-sub">{{cards.length}} 张</text></view>
-        <view wx:if="{{!cards.length}}" class="empty">还没有会员卡</view>
+        <view class="card-head"><text class="card-title">{{t.meMyCards}}</text><text class="card-sub">{{cards.length}} {{t.meCardUnit}}</text></view>
+        <view wx:if="{{!cards.length}}" class="empty">{{t.meNoCards}}</view>
         <view class="card-item" wx:for="{{cards}}" wx:key="id">
           <view class="card-item-head">
-            <text class="card-item-name">{{item.product_name}}</text>
-            <text class="tag {{item.status === 'active' ? '' : 'tag-gray'}}">{{item.display_status}}</text>
+            <text class="card-item-name">{{item.productName}}</text>
+            <text class="tag {{item.status === 'active' ? '' : 'tag-gray'}}">{{item.statusLabel}}</text>
           </view>
-          <view class="card-item-meta">剩余 {{item.remaining_sessions}} / {{item.total_sessions}} 次</view>
-          <view class="card-item-meta">有效期 {{item.starts_on}} 至 {{item.expires_on}}</view>
-          <view class="card-item-meta" wx:if="{{item.sharedNames}}">共享给：{{item.sharedNames}}</view>
+          <view class="card-item-meta">{{t.remaining}} {{item.remaining_sessions}} / {{item.total_sessions}} {{t.unitSession}}</view>
+          <view class="card-item-meta">{{t.validPeriod}} {{item.starts_on}} {{t.validTo}} {{item.expires_on}}</view>
+          <view class="card-item-meta" wx:if="{{item.sharedNames}}">{{t.sharedWith}}{{item.sharedNames}}</view>
         </view>
-        <button class="btn btn-outline btn-block" bindtap="openCards">看看还有哪些卡可以买</button>
+        <button class="btn btn-outline btn-block" bindtap="openCards">{{t.meMoreCards}}</button>
       </view>
     </block>
 
     <!-- 购卡申请 -->
     <block wx:if="{{tab === 'orders'}}">
       <view class="card">
-        <view class="card-head"><text class="card-title">购卡申请</text><text class="card-sub">{{orders.length}} 条</text></view>
-        <view wx:if="{{!orders.length}}" class="empty">还没有购卡申请</view>
+        <view class="card-head"><text class="card-title">{{t.meOrders}}</text><text class="card-sub">{{orders.length}} {{t.meOrderUnit}}</text></view>
+        <view wx:if="{{!orders.length}}" class="empty">{{t.meNoOrders}}</view>
         <view class="list-item" wx:for="{{orders}}" wx:key="id">
           <view class="list-item-main">
-            <text class="list-item-title">{{item.product_name}}</text>
-            <text class="list-item-meta">{{item.amountLabel}} · 申请于 {{item.occurred_at}}</text>
-            <text class="list-item-meta">电子码 {{item.redemption_code}}</text>
+            <text class="list-item-title">{{item.productName}}</text>
+            <text class="list-item-meta">{{item.amountLabel}} · {{item.occurred_at}}</text>
+            <text class="list-item-meta">{{t.meCode}} {{item.redemption_code}}</text>
           </view>
           <view class="list-item-side">
             <text class="tag {{item.status === 'pending' ? 'tag-amber' : 'tag-gray'}}">{{item.statusLabel}}</text>
             <view class="side-btn" wx:if="{{item.status === 'pending'}}">
-              <button class="btn btn-danger btn-sm" data-id="{{item.id}}" bindtap="cancelOrder">取消申请</button>
+              <button class="btn btn-danger btn-sm" data-id="{{item.id}}" bindtap="cancelOrder">{{t.meCancelOrder}}</button>
             </view>
           </view>
         </view>
-        <button class="btn btn-outline btn-block" bindtap="openCards">去选购</button>
+        <button class="btn btn-outline btn-block" bindtap="openCards">{{t.meGoShopping}}</button>
       </view>
     </block>
   </block>
@@ -159,30 +159,30 @@
   <view wx:if="{{phonePanel}}" class="mask" bindtap="closePhonePanel">
   <view class="panel" catchtap="noop">
     <view class="panel-head">
-      <text class="panel-title">更换手机号</text>
-      <text class="panel-close" bindtap="closePhonePanel">关闭</text>
+      <text class="panel-title">{{t.phoneTitle}}</text>
+      <text class="panel-close" bindtap="closePhonePanel">{{t.phoneClose}}</text>
     </view>
     <view class="panel-body">
       <text wx:if="{{error}}" class="notice notice-error">{{error}}</text>
       <view class="field">
-        <text class="field-label">第一步：验证原手机号 {{phone}}</text>
+        <text class="field-label">{{t.phoneStep1}} {{phone}}</text>
         <view class="code-row">
-          <input class="input code-input" value="{{currentCode}}" placeholder="6 位验证码" bindinput="onCurrentCodeInput"/>
-          <button class="btn btn-outline btn-sm code-btn" bindtap="sendCurrentCode">获取验证码</button>
+          <input class="input code-input" value="{{currentCode}}" placeholder="{{t.codePlaceholder}}" bindinput="onCurrentCodeInput"/>
+          <button class="btn btn-outline btn-sm code-btn" bindtap="sendCurrentCode">{{t.codeGet}}</button>
         </view>
       </view>
       <view class="field">
-        <text class="field-label">第二步：设置新手机号</text>
-        <input class="input" value="{{newPhone}}" placeholder="请输入新的手机号" bindinput="onNewPhoneInput"/>
+        <text class="field-label">{{t.phoneStep2}}</text>
+        <input class="input" value="{{newPhone}}" placeholder="{{t.phoneNewPlaceholder}}" bindinput="onNewPhoneInput"/>
       </view>
       <view class="field">
-        <text class="field-label">新手机号验证码</text>
+        <text class="field-label">{{t.phoneNewCode}}</text>
         <view class="code-row">
-          <input class="input code-input" value="{{newCode}}" placeholder="6 位验证码" bindinput="onNewCodeInput"/>
-          <button class="btn btn-outline btn-sm code-btn" bindtap="sendNewCode">获取验证码</button>
+          <input class="input code-input" value="{{newCode}}" placeholder="{{t.codePlaceholder}}" bindinput="onNewCodeInput"/>
+          <button class="btn btn-outline btn-sm code-btn" bindtap="sendNewCode">{{t.codeGet}}</button>
         </view>
       </view>
-      <button class="btn btn-primary btn-block" bindtap="submitPhone" disabled="{{busy}}">确认更换</button>
+      <button class="btn btn-primary btn-block" bindtap="submitPhone" disabled="{{busy}}">{{t.phoneSubmit}}</button>
     </view>
   </view>
   </view>

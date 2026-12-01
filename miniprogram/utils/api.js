@@ -1,5 +1,7 @@
-// 后端接口封装：统一带上会员令牌、统一把后端的中文提示抛出来。
+// 后端接口封装：统一带上会员令牌、统一把后端的提示抛出来。
+// 本地兜底文案按小程序语言给出；后端返回的 detail 保持后端口径。
 const { API_BASE } = require("../config");
+const i18n = require("./i18n");
 
 const TOKEN_KEY = "wellness_member_token";
 const PHONE_KEY = "wellness_member_phone";
@@ -33,7 +35,7 @@ function setPhone(phone) {
   wx.setStorageSync(PHONE_KEY, phone);
 }
 
-/** 后端 HTTPException 的 detail 有时是字符串，有时是校验错误数组，统一成一句中文。 */
+/** 后端 HTTPException 的 detail 有时是字符串，有时是校验错误数组，统一成一句话。 */
 function describeError(data, fallback) {
   const detail = data && data.detail;
   if (typeof detail === "string" && detail) return detail;
@@ -41,7 +43,7 @@ function describeError(data, fallback) {
     const first = detail[0];
     if (first && typeof first.msg === "string") return first.msg.replace(/^Value error,\s*/, "");
   }
-  return fallback || "请求失败，请稍后重试";
+  return fallback || i18n.t("errRequest");
 }
 
 /**
@@ -53,7 +55,7 @@ function request(options) {
   const header = Object.assign({ "Content-Type": "application/json" }, options.header || {});
   if (options.auth) {
     const token = getToken();
-    if (!token) return Promise.reject(new Error("请先登录"));
+    if (!token) return Promise.reject(new Error(i18n.t("errSignInFirst")));
     header.Authorization = `Bearer ${token}`;
   }
   return new Promise((resolve, reject) => {
@@ -69,10 +71,10 @@ function request(options) {
           resolve(res.data);
           return;
         }
-        reject(new Error(describeError(res.data, `请求失败（${res.statusCode}）`)));
+        reject(new Error(describeError(res.data, `${i18n.t("errRequest")}（${res.statusCode}）`)));
       },
       fail(err) {
-        reject(new Error(err.errMsg || "网络异常，请检查网络后重试"));
+        reject(new Error(err.errMsg || i18n.t("errNetwork")));
       },
     });
   });
@@ -83,7 +85,7 @@ function uploadImage(filePath, url) {
   return new Promise((resolve, reject) => {
     const token = getToken();
     if (!token) {
-      reject(new Error("请先登录"));
+      reject(new Error(i18n.t("errSignInFirst")));
       return;
     }
     wx.uploadFile({
@@ -103,10 +105,10 @@ function uploadImage(filePath, url) {
           resolve(body);
           return;
         }
-        reject(new Error(describeError(body, "上传失败，请稍后重试")));
+        reject(new Error(describeError(body, i18n.t("errUpload"))));
       },
       fail(err) {
-        reject(new Error(err.errMsg || "上传失败，请检查网络后重试"));
+        reject(new Error(err.errMsg || i18n.t("errUploadNetwork")));
       },
     });
   });
@@ -117,7 +119,7 @@ function downloadBinary(url, fileName, extraHeader) {
   return new Promise((resolve, reject) => {
     const token = getToken();
     if (!token) {
-      reject(new Error("请先登录"));
+      reject(new Error(i18n.t("errSignInFirst")));
       return;
     }
     wx.request({
@@ -129,7 +131,7 @@ function downloadBinary(url, fileName, extraHeader) {
       success(res) {
         if (res.statusCode === 401) clearToken();
         if (res.statusCode < 200 || res.statusCode >= 300) {
-          reject(new Error("二维码获取失败，请重试"));
+          reject(new Error(i18n.t("errQrFetch")));
           return;
         }
         const filePath = `${wx.env.USER_DATA_PATH}/${fileName}`;
@@ -140,12 +142,12 @@ function downloadBinary(url, fileName, extraHeader) {
             resolve(filePath);
           },
           fail() {
-            reject(new Error("二维码保存失败，请重试"));
+            reject(new Error(i18n.t("errQrSave")));
           },
         });
       },
       fail(err) {
-        reject(new Error(err.errMsg || "二维码获取失败，请检查网络"));
+        reject(new Error(err.errMsg || i18n.t("errQrNetwork")));
       },
     });
   });

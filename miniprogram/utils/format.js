@@ -1,5 +1,48 @@
-// 日期、金额与状态文案。
-const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+// 日期、金额与状态文案（中文 / 英文随小程序语言切换）。
+const i18n = require("./i18n");
+
+const WEEKDAYS = {
+  zh: ["周日", "周一", "周二", "周三", "周四", "周五", "周六"],
+  en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+};
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const COURSE_TYPE_KEYS = {
+  group: "typeGroup",
+  private: "typePrivate",
+  assessment: "typeAssessment",
+  workshop: "typeWorkshop",
+  training: "typeTraining",
+  enterprise: "typeEnterprise",
+  annual: "typeAnnual",
+  package: "typeAnnual",
+};
+
+const BOOKING_STATUS_KEYS = {
+  booked: "bookingBooked",
+  checked_in: "bookingCheckedIn",
+  completed: "bookingCompleted",
+  cancelled: "bookingCancelled",
+  no_show: "bookingNoShow",
+};
+
+const ORDER_STATUS_KEYS = {
+  pending: "orderPending",
+  paid: "orderPaid",
+  refunded: "orderRefunded",
+  cancelled: "orderCancelled",
+};
+
+const CARD_STATUS_KEYS = {
+  active: "cardActive",
+  pending: "cardPending",
+  expired: "cardExpired",
+  used_up: "cardUsedUp",
+  void: "cardVoid",
+  upgraded: "cardUpgraded",
+  frozen: "cardFrozen",
+};
 
 function pad(value) {
   return value < 10 ? `0${value}` : `${value}`;
@@ -50,17 +93,22 @@ function shortDate(value) {
 }
 
 function weekday(value) {
-  return WEEKDAYS[new Date(`${value}T12:00:00`).getDay()];
+  const list = WEEKDAYS[i18n.getLang()] || WEEKDAYS.zh;
+  return list[new Date(`${value}T12:00:00`).getDay()];
 }
 
-/** 2026-11-30 → 11月30日 周一 */
+/** 2026-11-30 → 11月30日 周一（英文：Nov 30 Mon） */
 function dateLabel(value) {
-  return `${Number(value.slice(5, 7))}月${Number(value.slice(8, 10))}日 ${weekday(value)}`;
+  const month = Number(value.slice(5, 7));
+  const day = Number(value.slice(8, 10));
+  if (i18n.isEnglish()) return `${MONTHS[month - 1]} ${day} ${weekday(value)}`;
+  return `${month}月${day}日 ${weekday(value)}`;
 }
 
 function money(value) {
   const amount = Number(value || 0);
-  return `¥${amount.toLocaleString("zh-CN", { maximumFractionDigits: 0 })}`;
+  const locale = i18n.isEnglish() ? "en-US" : "zh-CN";
+  return `¥${amount.toLocaleString(locale, { maximumFractionDigits: 0 })}`;
 }
 
 function dateTime(value) {
@@ -68,26 +116,34 @@ function dateTime(value) {
 }
 
 function sessionStatus(session) {
-  if (session.booked) return "已预约";
-  if (session.available <= 0) return "已满员";
-  if (session.available <= Math.max(1, Math.ceil(session.capacity * 0.25))) return "仅剩少量";
-  return "可预约";
+  if (session.booked) return i18n.t("statusBooked");
+  if (session.available <= 0) return i18n.t("statusFull");
+  if (session.available <= Math.max(1, Math.ceil(session.capacity * 0.25))) return i18n.t("statusFewLeft");
+  return i18n.t("statusOpen");
 }
 
 function bookingStatusLabel(status) {
-  const labels = { booked: "已预约", checked_in: "已签到", completed: "已完成", cancelled: "已取消", no_show: "已爽约" };
-  return labels[status] || status;
+  const key = BOOKING_STATUS_KEYS[status];
+  return key ? i18n.t(key) : status;
 }
 
 function orderStatusLabel(status) {
-  const labels = { pending: "待到店核销", paid: "已开卡", refunded: "已退款", cancelled: "已取消" };
-  return labels[status] || status;
+  const key = ORDER_STATUS_KEYS[status];
+  return key ? i18n.t(key) : status;
 }
 
+/** 会员卡显示状态：后端给的是状态键（active / expired …），这里按语言翻成文案。 */
 function cardStatusLabel(card) {
-  if (card.display_status) return card.display_status;
-  if (card.status === "expired") return "已过期";
-  return card.status === "active" ? "有效" : card.status;
+  const key = CARD_STATUS_KEYS[card.display_status];
+  if (key) return i18n.t(key);
+  if (card.status === "expired") return i18n.t("cardExpired");
+  return card.status === "active" ? i18n.t("cardValid") : card.status;
+}
+
+/** 课程类型：group / private / assessment … 翻成中文或英文。 */
+function courseTypeLabel(type) {
+  const key = COURSE_TYPE_KEYS[type];
+  return key ? i18n.t(key) : type || i18n.t("typeOther");
 }
 
 function isPast(session) {
@@ -113,5 +169,6 @@ module.exports = {
   bookingStatusLabel,
   orderStatusLabel,
   cardStatusLabel,
+  courseTypeLabel,
   isPast,
 };

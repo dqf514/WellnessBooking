@@ -1,5 +1,6 @@
 const { request, getToken, requireLogin } = require("../../utils/api");
 const format = require("../../utils/format");
+const i18n = require("../../utils/i18n");
 
 /** 横向滑动切换上/下一天（周）的最小位移与纵向占比。 */
 const SWIPE_DISTANCE = 60;
@@ -7,6 +8,7 @@ const SWIPE_RATIO = 1.4;
 
 Page({
   data: {
+    t: {},
     view: "day",
     date: "",
     rangeLabel: "",
@@ -18,6 +20,8 @@ Page({
   },
 
   onShow() {
+    this.setData({ t: i18n.dict() });
+    i18n.applyChrome("nav_schedule");
     this.setData({ logged: !!getToken() });
     if (!this.data.date) this.setData({ date: format.today() });
     this.load();
@@ -40,7 +44,14 @@ Page({
         url: `/api/public/sessions?date_from=${range.start}&date_to=${range.end}&course_type=group`,
         auth: !!getToken(),
       });
-      const items = (result.items || []).map((item) => ({ ...item, past: format.isPast(item) }));
+      const items = (result.items || []).map((item) => ({
+        ...item,
+        past: format.isPast(item),
+        courseName: i18n.pick(item.course && item.course.name, item.course && item.course.name_en),
+        teacherName: i18n.pick(item.teacher && item.teacher.name, item.teacher && item.teacher.name_en),
+        roomName: i18n.pick(item.room && item.room.name, item.room && item.room.name_en),
+        statusLabel: format.sessionStatus(item),
+      }));
       const grouped = new Map();
       items.forEach((item) => {
         const list = grouped.get(item.session_date) || [];
@@ -116,25 +127,25 @@ Page({
     if (!requireLogin("pages/schedule/schedule")) return;
     try {
       await request({ url: "/api/public/bookings", method: "POST", data: { session_id: sessionId }, auth: true });
-      wx.showToast({ title: "预约成功", icon: "success" });
+      wx.showToast({ title: this.data.t.toastBooked, icon: "success" });
       await this.load();
     } catch (err) {
-      wx.showModal({ title: "预约失败", content: err.message, showCancel: false });
+      wx.showModal({ title: this.data.t.modalBookFailed, content: err.message, showCancel: false });
     }
   },
 
   async cancelBooking(event) {
     const bookingId = Number(event.currentTarget.dataset.id);
     const confirmed = await new Promise((resolve) => {
-      wx.showModal({ title: "取消预约", content: "确定要取消这节课吗？", success: (res) => resolve(res.confirm) });
+      wx.showModal({ title: this.data.t.modalCancelBooking, content: this.data.t.modalCancelBookingBodyShort, success: (res) => resolve(res.confirm) });
     });
     if (!confirmed) return;
     try {
       await request({ url: `/api/public/bookings/${bookingId}`, method: "DELETE", auth: true });
-      wx.showToast({ title: "已取消", icon: "success" });
+      wx.showToast({ title: this.data.t.toastCancelled, icon: "success" });
       await this.load();
     } catch (err) {
-      wx.showModal({ title: "取消失败", content: err.message, showCancel: false });
+      wx.showModal({ title: this.data.t.modalCancelFailed, content: err.message, showCancel: false });
     }
   },
 });

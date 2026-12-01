@@ -12,6 +12,31 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-12-01",
     version: APP_VERSION,
+    title: { zh: "小程序中英双语：设置页可切换语言", en: "The mini program is now bilingual" },
+    summary: { zh: "会员端小程序从上线起，所有文案——首页的四个入口、课表的日 / 周切换、「我的」页的四个标签、签到说明、购卡说明、登录页与设置页——都写死成中文，一个字都没法改。这一批把小程序做成真正可切换的中英双语：「设置」页新增「语言」一栏，中文与 English 随时切换，点一下当前页立刻生效，底部四个标签栏（首页 / 课表 / 我的 / 设置）与顶部导航标题一起改写；选择保存在手机本地，下次打开仍是上次选的语言，首次启动还会按微信的系统语言自动判断，英文系统直接进英文界面。同时建立了一套统一的双语词条表（中文 / 英文各 218 条），八个页面的界面文案、日期写法、席位与预约 / 购卡申请 / 会员卡状态、课程类型以及网络与接口的兜底提示全部补齐双语；课程名、教练名、教室名、场馆名与地址在后台本来就维护了英文名，英文语言下自动改用英文名，缺英文时回退中文。顺带修掉一个小问题：「我的」页的会员卡状态以前直接显示后端的英文状态键（active、expired…），现在按语言显示「正常」「已过期」或 Active / Expired。", en: "Every string in the member mini program has been hard-coded in Chinese since launch: the four entries on the home screen, the day / week switch on the schedule, the four tabs under “Me”, the check-in and card-buying instructions, the sign-in page and the settings page. The mini program is now genuinely bilingual. The settings page gained a “Language” section with Chinese and English; picking one updates the current page instantly and rewrites both the four tab-bar labels (Home / Schedule / Me / Settings) and the navigation bar title. The choice is stored on the phone, so it survives a restart, and on the very first launch the app follows the WeChat system language — an English system opens straight into the English interface. A single shared dictionary now backs all eight pages (218 entries per language): interface copy, date and weekday formats, seat states, booking / card-request / membership-card states, course types and every network or API fallback message. Course, coach, room, venue names and the address already have English versions maintained in the admin console, so the English interface picks those up automatically and falls back to Chinese when an English name is missing. A small defect was fixed along the way: the membership-card status used to show the raw backend key (active, expired…) and now reads “正常”, “已过期” or Active / Expired depending on the language." },
+    groups: [
+      { title: { zh: "「设置」页新增语言选择", en: "A language switch in Settings" }, points: [
+        { zh: "新增「语言」一栏，中文与 English 随时切换，当前选中的用主色标出", en: "A new “Language” section with Chinese and English; the current choice is highlighted" },
+        { zh: "点一下当前页立刻换成对应语言", en: "The current page switches language immediately" },
+        { zh: "底部四个标签栏与顶部导航标题一起改写", en: "The four tab-bar labels and the navigation title are rewritten as well" },
+        { zh: "选择保存在手机本地，首次启动按微信系统语言自动判断", en: "The choice is stored on the phone; the first launch follows the WeChat system language" },
+      ] },
+      { title: { zh: "八个页面全部补齐中英双语", en: "All eight pages are now bilingual" }, points: [
+        { zh: "统一的双语词条表，中文与英文各 218 条", en: "One shared dictionary with 218 entries per language" },
+        { zh: "日期与星期双语：12 月 1 日 周二 / Dec 1 Tue", en: "Dates and weekdays: 12 月 1 日 周二 / Dec 1 Tue" },
+        { zh: "席位、预约、购卡申请、会员卡与课程类型的状态全部随语言切换", en: "Seat, booking, card-request, card and course-type labels all follow the language" },
+        { zh: "网络与接口的兜底提示一并双语", en: "Network and API fallback messages are bilingual too" },
+      ] },
+      { title: { zh: "英文语言下自动改用后台的英文名", en: "English names come from the admin console" }, points: [
+        { zh: "课程、教练、教室、场馆与地址自动取后台维护的英文名，缺英文时回退中文", en: "Courses, coaches, rooms, venue and address use the English names from the admin console, falling back to Chinese" },
+        { zh: "会员的预约记录、会员卡与购卡申请同步改用英文名与英文状态", en: "Members’ bookings, cards and requests use English names and statuses too" },
+        { zh: "会员卡状态以前显示后端英文状态键，现按语言显示「正常」或 Active", en: "Card status used to show the raw backend key; it now reads “正常” or Active" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-01",
+    version: APP_VERSION,
     title: { zh: "会员名单导出真的带上照片，登录提示更清楚", en: "The member export really carries photos now" },
     summary: { zh: "后台「会员管理 → 导出 → 导出会员名单（Excel，含照片）」，菜单名字里明明写着「含照片」，可打开导出的文件一看，「照片」那一列是空的——历史数据里的会员照片绝大多数存成外链地址，而导出程序只会读取本地上传的那一类照片，于是五千多张脸一张都没进表格。现在导出前会把外链照片取回来、缓存到服务器本地，并统一转成 96 像素的 JPEG 缩略图（Excel 只认 JPG / PNG），再真的嵌进单元格里；同一个地址只下载一次，第二次导出直接复用缓存。取不到或格式异常的照片自动跳过，并在「卡种统计」页写明「照片：已嵌入 N 张，M 张未能取得」。实测 5241 名会员的完整导出嵌入 5234 张照片，文件 9.3 MB，用时 11.6 秒；客户档案的单页导出同样带上 240 像素的照片。导出窗口新增「附带会员照片」勾选项，默认勾上，不需要时取消即可——不联网、导出更快、文件也小得多。同一批里，会员端手机号登录弹窗上那行「演示会员可使用 13900001001」也撤掉了，改成「首次登录会自动建立会员档案，验证码已自动发送」；《会员手机端操作指南》的登录示意图同步更新。", en: "Under “Members → Export → Export member list (Excel)”, the menu promised photos, but the “photo” column of the exported file was empty: most legacy member photos are external links and the exporter only read locally uploaded images, so not one of five thousand faces made it into the workbook. Exported photos are now fetched, cached on the server and converted to 96-pixel JPEG thumbnails (Excel only accepts JPG and PNG) before being embedded in the cells; each address is downloaded once and reused afterwards. Photos that cannot be fetched are skipped, and the “card-type summary” sheet states how many were embedded. A full export of 5241 members embedded 5234 photos — 9.3 MB in 11.6 seconds — and the single-member profile export carries a 240-pixel photo too. The export dialog gained an “Include member photos” checkbox, on by default; untick it and the export stays offline, faster and far smaller. The same batch removed the demo phone number from the member sign-in dialog, which now reads “Your membership profile is created automatically on first sign-in”, and the member guide was updated to match." },
     groups: [

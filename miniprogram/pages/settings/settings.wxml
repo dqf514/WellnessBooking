@@ -3,40 +3,49 @@
 
   <!-- 场馆信息：地址点开导航、电话点开拨号 -->
   <view class="card">
-    <view class="card-head"><text class="card-title">场馆信息</text></view>
+    <view class="card-head"><text class="card-title">{{t.setVenueInfo}}</text></view>
     <view class="setting-row" bindtap="openMap">
-      <text class="setting-label">地址</text>
+      <text class="setting-label">{{t.address}}</text>
       <view class="setting-value">
-        <text class="setting-text">{{venue.address || '未登记'}}</text>
-        <text class="setting-action">导航</text>
+        <text class="setting-text">{{venueAddress || t.notSet}}</text>
+        <text class="setting-action">{{t.navigate}}</text>
       </view>
     </view>
     <view class="setting-row" bindtap="callVenue">
-      <text class="setting-label">电话</text>
+      <text class="setting-label">{{t.setPhoneLabel}}</text>
       <view class="setting-value">
-        <text class="setting-text">{{venue.phone || '未登记'}}</text>
-        <text class="setting-action">拨号</text>
+        <text class="setting-text">{{venue.phone || t.notSet}}</text>
+        <text class="setting-action">{{t.call}}</text>
       </view>
     </view>
     <view class="setting-row">
-      <text class="setting-label">场馆</text>
-      <text class="setting-text">{{venue.name || '未登记'}}</text>
+      <text class="setting-label">{{t.venue}}</text>
+      <text class="setting-text">{{venueName || t.notSet}}</text>
+    </view>
+  </view>
+
+  <!-- 语言：中文 / English 切换，切换后标签栏与导航标题一起改写 -->
+  <view class="card">
+    <view class="card-head"><text class="card-title">{{t.language}}</text></view>
+    <view class="lang-row">
+      <view class="lang-option {{lang === 'zh' ? 'active' : ''}}" data-lang="zh" bindtap="changeLang">{{t.languageZh}}</view>
+      <view class="lang-option {{lang === 'en' ? 'active' : ''}}" data-lang="en" bindtap="changeLang">{{t.languageEn}}</view>
     </view>
   </view>
 
   <!-- 软件版本信息 -->
   <view class="card">
-    <view class="card-head"><text class="card-title">软件版本</text></view>
+    <view class="card-head"><text class="card-title">{{t.setVersionTitle}}</text></view>
     <view class="setting-row">
-      <text class="setting-label">版本号</text>
+      <text class="setting-label">{{t.version}}</text>
       <text class="setting-text">{{versionText}}</text>
     </view>
     <view class="setting-row">
-      <text class="setting-label">运行环境</text>
+      <text class="setting-label">{{t.runtimeEnv}}</text>
       <text class="setting-text">{{envText}}</text>
     </view>
   </view>
 
-  <button wx:if="{{logged}}" class="btn btn-danger btn-block" bindtap="logout">退出登录</button>
-  <button wx:else class="btn btn-primary btn-block" bindtap="goLogin">手机号登录</button>
+  <button wx:if="{{logged}}" class="btn btn-danger btn-block" bindtap="logout">{{t.meSignOut}}</button>
+  <button wx:else class="btn btn-primary btn-block" bindtap="goLogin">{{t.signInPhone}}</button>
 </view>

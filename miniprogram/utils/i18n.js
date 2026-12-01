@@ -1,0 +1,607 @@
+// 会员端小程序的中英双语：词条表、当前语言的读取与切换、标签栏与导航标题的实时改写。
+// 语言保存在本地（wellness_lang），首次启动按微信系统语言自动判断，之后由「设置」页手动切换。
+const LANG_KEY = "wellness_lang";
+
+const ZH = {
+  // 标签栏与导航栏标题
+  tab_home: "首页",
+  tab_schedule: "课表",
+  tab_me: "我的",
+  tab_settings: "设置",
+  nav_home: "音昱 Wellness",
+  nav_schedule: "课表",
+  nav_me: "我的",
+  nav_settings: "设置",
+  nav_login: "登录",
+  nav_cards: "选购会员卡",
+  nav_code: "到店签到",
+  nav_guides: "引导者",
+
+  // 通用词条
+  loading: "正在加载…",
+  notSet: "未登记",
+  all: "全部",
+  copy: "复制",
+  copied: "已复制",
+  cancel: "取消",
+  unitSession: "次",
+  unitDay: "天",
+  unitMinute: "分钟",
+  remaining: "剩余",
+  validPeriod: "有效期",
+  validTo: "至",
+  validUntil: "有效期至",
+  seatsLeft: "余位",
+  sharedWith: "共享给：",
+  member: "会员",
+  photo: "照片",
+  address: "地址",
+  venue: "场馆",
+  navigate: "导航",
+  call: "拨号",
+  version: "版本号",
+  runtimeEnv: "运行环境",
+  envDevelop: "开发版",
+  envTrial: "体验版",
+  envRelease: "正式版",
+  language: "语言",
+  languageZh: "中文",
+  languageEn: "English",
+
+  // 团课席位状态
+  statusBooked: "已预约",
+  statusFull: "已满员",
+  statusFewLeft: "仅剩少量",
+  statusOpen: "可预约",
+  statusEnded: "已结束",
+
+  // 预约状态
+  bookingBooked: "已预约",
+  bookingCheckedIn: "已签到",
+  bookingCompleted: "已完成",
+  bookingCancelled: "已取消",
+  bookingNoShow: "已爽约",
+
+  // 购卡申请状态
+  orderPending: "待到店核销",
+  orderPaid: "已开卡",
+  orderRefunded: "已退款",
+  orderCancelled: "已取消",
+
+  // 会员卡状态
+  cardActive: "正常",
+  cardPending: "未激活",
+  cardExpired: "已过期",
+  cardUsedUp: "已用完",
+  cardVoid: "已销卡",
+  cardUpgraded: "已升卡",
+  cardFrozen: "请假/停卡中",
+  cardValid: "有效",
+
+  // 课程类型
+  typeGroup: "团课",
+  typePrivate: "私教",
+  typeAssessment: "体测评估",
+  typeWorkshop: "工作坊",
+  typeTraining: "培训课",
+  typeEnterprise: "企业课",
+  typeAnnual: "年卡",
+  typeOther: "其他",
+
+  // 首页
+  homeCheckIn: "到店签到",
+  homeBuyCard: "购卡",
+  homeGuides: "引导者",
+  homeMe: "我的",
+  homeLogin: "登录",
+  homeToday: "今日安排",
+  homeNoSession: "今天没有团课安排",
+  homeBookingAction: "预约",
+  homeViewSchedule: "查看完整课表",
+  homeMyBookings: "我的预约",
+
+  // 预约与取消
+  toastBooked: "预约成功",
+  modalBookFailed: "预约失败",
+  modalCancelBooking: "取消预约",
+  modalCancelBookingBody: "确定要取消这节课吗？取消后席位会释放给其他会员。",
+  modalCancelBookingBodyShort: "确定要取消这节课吗？",
+  toastCancelled: "已取消",
+  modalCancelFailed: "取消失败",
+
+  // 课表页
+  schDay: "日",
+  schWeek: "周",
+  schToday: "今天",
+  schSwipeTip: "左右滑动可切换上一天 / 下一天",
+  schNoSession: "这一天没有团课安排",
+  schCountUnit: "项",
+  schNoArrangement: "当天没有安排",
+
+  // 我的
+  meNotLogged: "还没有登录",
+  signInPhone: "手机号登录",
+  tabProfile: "个人信息",
+  tabBookings: "我的预约",
+  tabCards: "我的卡",
+  tabOrders: "购卡申请",
+  meAvatarTip: "点击头像可上传或更换照片",
+  meChangePhone: "更换手机号",
+  meCheckIn: "到店签到",
+  meSignOut: "退出登录",
+  meBasic: "基本资料",
+  meName: "姓名",
+  meNamePlaceholder: "请输入姓名",
+  meBirth: "出生日期",
+  meBirthPlaceholder: "请选择出生日期",
+  meSave: "保存资料",
+  meVoucher: "体验券",
+  meNoVoucher: "暂时没有可用的体验券",
+  meUpcoming: "待上课程",
+  meCountUnit: "节",
+  meNoUpcoming: "暂无待上的课",
+  meHistory: "历史记录",
+  meRecordUnit: "条",
+  meNoHistory: "还没有历史记录",
+  meMyCards: "我的卡",
+  meCardUnit: "张",
+  meNoCards: "还没有会员卡",
+  meMoreCards: "看看还有哪些卡可以买",
+  meOrders: "购卡申请",
+  meOrderUnit: "条",
+  meNoOrders: "还没有购卡申请",
+  meCode: "电子码",
+  meCancelOrder: "取消申请",
+  meGoShopping: "去选购",
+
+  // 更换手机号
+  phoneTitle: "更换手机号",
+  phoneClose: "关闭",
+  phoneStep1: "第一步：验证原手机号",
+  phoneStep2: "第二步：设置新手机号",
+  phoneNewPlaceholder: "请输入新的手机号",
+  phoneNewCode: "新手机号验证码",
+  codePlaceholder: "6 位验证码",
+  codeGet: "获取验证码",
+  phoneSubmit: "确认更换",
+  toastSaved: "已保存",
+  toastPhotoUpdated: "照片已更新",
+  toastCodeSent: "验证码已发送",
+  toastPhoneChanged: "手机号已更换",
+  errorPrivacy: "请先同意隐私保护指引，再上传照片",
+  errorPhone: "请输入正确的新手机号",
+  modalSignOut: "退出登录",
+  modalSignOutBody: "退出后需要重新用手机号登录。",
+  modalCancelOrder: "取消申请",
+  modalCancelOrderBody: "确定要取消这张卡的购买申请吗？",
+
+  // 选购会员卡
+  cardsTitle: "会员卡",
+  cardsSub: "线上申请，到店核销开卡",
+  cardsEmpty: "暂时没有可购买的卡",
+  cardsOnline: "可线上申请",
+  cardsOffline: "请到店办理",
+  cardsApply: "申请购买",
+  cardsGuide: "购卡说明",
+  cardsTip1: "1. 线上提交申请后不扣款，状态为「待到店核销」。",
+  cardsTip2: "2. 到店出示电子码，由前台核验付款并开卡。",
+  cardsTip3: "3. 在「我的 · 购卡申请」里可以查看或取消未核销的申请。",
+  cardsTip4: "4. 私教卡、超大额卡等产品请直接联系前台购买。",
+  cardsCallFront: "请联前台购买",
+  cardsCallFrontBody: "该产品需要到店办理，可致电前台咨询。",
+  cardsSubmit: "提交购卡申请",
+  cardsSubmitBody: "提交后到店核验付款并开卡。",
+  cardsSubmitted: "申请已提交",
+  cardsSubmittedBody: "请到店核验付款后开卡，也可在「我的 · 购卡申请」里查看。",
+  cardsSubmitFailed: "提交失败",
+
+  // 到店签到
+  codeTitle: "会员动态签到码",
+  codeTip: "请把二维码对准前台扫码枪",
+  codeGenerating: "正在生成…",
+  codeNone: "暂无二维码",
+  codeRefreshing: "正在刷新",
+  codeAutoRefresh: "秒后自动更新",
+  codeManual: "手动刷新",
+  codeGuide: "签到说明",
+  codeTip1: "1. 到店后打开本页面，把二维码对准前台扫码枪。",
+  codeTip2: "2. 前台扫码后自动完成签到并扣减会员卡或体验券次数。",
+  codeTip3: "3. 二维码每分钟失效一次，到期会自动刷新，也可以手动刷新。",
+  codeTip4: "4. 同一节课重复扫码不会重复扣课。",
+
+  // 引导者
+  guidesTitle: "引导者",
+  guidesCountUnit: "位",
+  guidesEmpty: "暂时没有可展示的引导者",
+  guidesDetail: "详情",
+  guidesSpecialty: "擅长：",
+  guidesCall: "拨打电话",
+  guidesCourses: "课程",
+  guidesNoCourses: "暂无课程",
+
+  // 登录
+  loginSub: "会员登录后可预约课程、查看会员卡与到店签到",
+  loginPhone: "手机号",
+  loginPhonePlaceholder: "请输入手机号",
+  loginCodeLabel: "短信验证码",
+  loginCodePlaceholder: "验证码",
+  loginGetCode: "获取验证码",
+  loginSeconds: "秒",
+  loginDevCode: "（演示验证码：",
+  loginDevCodeEnd: "）",
+  loginSubmit: "登录",
+  loginTip: "登录即表示同意场馆的服务条款。验证码 5 分钟内有效。",
+  loginErrorPhone: "请输入正确的手机号",
+  loginErrorCode: "请输入短信验证码",
+  loginCodeSent: "验证码已发送",
+  loginSuccess: "登录成功",
+
+  // 设置
+  setVenueInfo: "场馆信息",
+  setPhoneLabel: "电话",
+  setVersionTitle: "软件版本",
+  toastNoAddress: "场馆未登记地址",
+  toastAddressCopied: "地址已复制，可粘贴到地图软件",
+  toastMapFailed: "无法打开地图，请稍后重试",
+  toastNoPhone: "场馆未登记电话",
+  toastCallCancelled: "拨号已取消",
+  toastSignedOut: "已退出登录",
+
+  // 接口与网络错误
+  errSignInFirst: "请先登录",
+  errRequest: "请求失败，请稍后重试",
+  errNetwork: "网络异常，请检查网络后重试",
+  errUpload: "上传失败，请稍后重试",
+  errUploadNetwork: "上传失败，请检查网络后重试",
+  errQrFetch: "二维码获取失败，请重试",
+  errQrNetwork: "二维码获取失败，请检查网络",
+  errQrSave: "二维码保存失败，请重试",
+};
+
+const EN = {
+  tab_home: "Home",
+  tab_schedule: "Schedule",
+  tab_me: "Me",
+  tab_settings: "Settings",
+  nav_home: "Yinyu Wellness",
+  nav_schedule: "Schedule",
+  nav_me: "Me",
+  nav_settings: "Settings",
+  nav_login: "Sign in",
+  nav_cards: "Membership cards",
+  nav_code: "Check in",
+  nav_guides: "Coaches",
+
+  loading: "Loading…",
+  notSet: "Not set",
+  all: "All",
+  copy: "Copy",
+  copied: "Copied",
+  cancel: "Cancel",
+  unitSession: "sessions",
+  unitDay: "days",
+  unitMinute: "min",
+  remaining: "Remaining",
+  validPeriod: "Valid",
+  validTo: "to",
+  validUntil: "Valid until",
+  seatsLeft: "Seats",
+  sharedWith: "Shared with: ",
+  member: "Member",
+  photo: "Photo",
+  address: "Address",
+  venue: "Venue",
+  navigate: "Directions",
+  call: "Call",
+  version: "Version",
+  runtimeEnv: "Environment",
+  envDevelop: "Development",
+  envTrial: "Trial",
+  envRelease: "Production",
+  language: "Language",
+  languageZh: "Chinese",
+  languageEn: "English",
+
+  statusBooked: "Booked",
+  statusFull: "Full",
+  statusFewLeft: "Almost full",
+  statusOpen: "Open",
+  statusEnded: "Finished",
+
+  bookingBooked: "Booked",
+  bookingCheckedIn: "Checked in",
+  bookingCompleted: "Completed",
+  bookingCancelled: "Cancelled",
+  bookingNoShow: "No-show",
+
+  orderPending: "Pending at venue",
+  orderPaid: "Activated",
+  orderRefunded: "Refunded",
+  orderCancelled: "Cancelled",
+
+  cardActive: "Active",
+  cardPending: "Not activated",
+  cardExpired: "Expired",
+  cardUsedUp: "Used up",
+  cardVoid: "Cancelled",
+  cardUpgraded: "Upgraded",
+  cardFrozen: "On leave",
+  cardValid: "Valid",
+
+  typeGroup: "Group",
+  typePrivate: "Private",
+  typeAssessment: "Assessment",
+  typeWorkshop: "Workshop",
+  typeTraining: "Training",
+  typeEnterprise: "Corporate",
+  typeAnnual: "Annual",
+  typeOther: "Other",
+
+  homeCheckIn: "Check in",
+  homeBuyCard: "Buy a card",
+  homeGuides: "Coaches",
+  homeMe: "Me",
+  homeLogin: "Sign in",
+  homeToday: "Today",
+  homeNoSession: "No group classes today",
+  homeBookingAction: "Book",
+  homeViewSchedule: "View the full schedule",
+  homeMyBookings: "My bookings",
+
+  toastBooked: "Booked",
+  modalBookFailed: "Booking failed",
+  modalCancelBooking: "Cancel booking",
+  modalCancelBookingBody: "Cancel this class? The seat will be released to other members.",
+  modalCancelBookingBodyShort: "Cancel this class?",
+  toastCancelled: "Cancelled",
+  modalCancelFailed: "Cancellation failed",
+
+  schDay: "Day",
+  schWeek: "Week",
+  schToday: "Today",
+  schSwipeTip: "Swipe left or right to switch days",
+  schNoSession: "No group classes on this day",
+  schCountUnit: "items",
+  schNoArrangement: "Nothing scheduled",
+
+  meNotLogged: "Not signed in",
+  signInPhone: "Sign in with mobile",
+  tabProfile: "Profile",
+  tabBookings: "Bookings",
+  tabCards: "Cards",
+  tabOrders: "Requests",
+  meAvatarTip: "Tap the photo to upload or change it",
+  meChangePhone: "Change number",
+  meCheckIn: "Check in",
+  meSignOut: "Sign out",
+  meBasic: "Basic info",
+  meName: "Name",
+  meNamePlaceholder: "Enter your name",
+  meBirth: "Date of birth",
+  meBirthPlaceholder: "Pick a date",
+  meSave: "Save",
+  meVoucher: "Trial voucher",
+  meNoVoucher: "No trial vouchers available",
+  meUpcoming: "Upcoming classes",
+  meCountUnit: "classes",
+  meNoUpcoming: "No upcoming classes",
+  meHistory: "History",
+  meRecordUnit: "records",
+  meNoHistory: "No history yet",
+  meMyCards: "My cards",
+  meCardUnit: "cards",
+  meNoCards: "No membership cards yet",
+  meMoreCards: "See the cards on offer",
+  meOrders: "Card requests",
+  meOrderUnit: "requests",
+  meNoOrders: "No card requests yet",
+  meCode: "Code",
+  meCancelOrder: "Cancel request",
+  meGoShopping: "Browse cards",
+
+  phoneTitle: "Change mobile number",
+  phoneClose: "Close",
+  phoneStep1: "Step 1: verify your current number",
+  phoneStep2: "Step 2: set the new number",
+  phoneNewPlaceholder: "Enter the new mobile number",
+  phoneNewCode: "Code for the new number",
+  codePlaceholder: "6-digit code",
+  codeGet: "Send code",
+  phoneSubmit: "Confirm",
+  toastSaved: "Saved",
+  toastPhotoUpdated: "Photo updated",
+  toastCodeSent: "Code sent",
+  toastPhoneChanged: "Mobile number updated",
+  errorPrivacy: "Please agree to the privacy guide before uploading a photo",
+  errorPhone: "Please enter a valid mobile number",
+  modalSignOut: "Sign out",
+  modalSignOutBody: "You will need to sign in again with your mobile number.",
+  modalCancelOrder: "Cancel request",
+  modalCancelOrderBody: "Cancel this card purchase request?",
+
+  cardsTitle: "Membership cards",
+  cardsSub: "Apply online, activate at the venue",
+  cardsEmpty: "No cards available right now",
+  cardsOnline: "Apply online",
+  cardsOffline: "Visit the venue",
+  cardsApply: "Apply to buy",
+  cardsGuide: "How it works",
+  cardsTip1: "1. Applying online does not charge you; the request stays “Pending at venue”.",
+  cardsTip2: "2. Show the code at the venue and the front desk will take the payment and activate the card.",
+  cardsTip3: "3. You can check or cancel an unverified request under “Me · Requests”.",
+  cardsTip4: "4. For private training or high-value cards, please buy them directly at the front desk.",
+  cardsCallFront: "Contact the front desk",
+  cardsCallFrontBody: "This product has to be arranged at the venue; please call the front desk.",
+  cardsSubmit: "Submit the request",
+  cardsSubmitBody: "Pay at the venue and the card will be activated.",
+  cardsSubmitted: "Request submitted",
+  cardsSubmittedBody: "Pay at the venue to activate the card; you can also check it under “Me · Requests”.",
+  cardsSubmitFailed: "Submission failed",
+
+  codeTitle: "Your check-in code",
+  codeTip: "Show this code to the front desk scanner",
+  codeGenerating: "Generating…",
+  codeNone: "No code yet",
+  codeRefreshing: "Refreshing",
+  codeAutoRefresh: "s until auto refresh",
+  codeManual: "Refresh now",
+  codeGuide: "How check-in works",
+  codeTip1: "1. When you arrive, open this page and point the QR code at the front desk scanner.",
+  codeTip2: "2. Scanning signs you in and deducts a session from your card or trial voucher.",
+  codeTip3: "3. The code expires every minute; it refreshes by itself and you can also refresh it manually.",
+  codeTip4: "4. Scanning the same class twice never deducts a session twice.",
+
+  guidesTitle: "Coaches",
+  guidesCountUnit: "people",
+  guidesEmpty: "No coaches to show right now",
+  guidesDetail: "Details",
+  guidesSpecialty: "Specialties: ",
+  guidesCall: "Call",
+  guidesCourses: "Courses",
+  guidesNoCourses: "No courses",
+
+  loginSub: "Sign in to book classes, check your cards and check in at the venue",
+  loginPhone: "Mobile number",
+  loginPhonePlaceholder: "Enter your mobile number",
+  loginCodeLabel: "Verification code",
+  loginCodePlaceholder: "Code",
+  loginGetCode: "Send code",
+  loginSeconds: "s",
+  loginDevCode: "(demo code: ",
+  loginDevCodeEnd: ")",
+  loginSubmit: "Sign in",
+  loginTip: "By signing in you agree to the venue's terms. The code is valid for 5 minutes.",
+  loginErrorPhone: "Please enter a valid mobile number",
+  loginErrorCode: "Please enter the verification code",
+  loginCodeSent: "Code sent",
+  loginSuccess: "Signed in",
+
+  setVenueInfo: "Venue",
+  setPhoneLabel: "Phone",
+  setVersionTitle: "App version",
+  toastNoAddress: "The venue has no address on file",
+  toastAddressCopied: "Address copied — paste it into a maps app",
+  toastMapFailed: "Could not open the map, please try again",
+  toastNoPhone: "The venue has no phone number on file",
+  toastCallCancelled: "Call cancelled",
+  toastSignedOut: "Signed out",
+
+  errSignInFirst: "Please sign in first",
+  errRequest: "Request failed, please try again later",
+  errNetwork: "Network error, please check your connection and try again",
+  errUpload: "Upload failed, please try again later",
+  errUploadNetwork: "Upload failed, please check your connection and try again",
+  errQrFetch: "Could not load the QR code, please try again",
+  errQrNetwork: "Could not load the QR code, please check your network",
+  errQrSave: "Could not save the QR code, please try again",
+};
+
+const DICT = { zh: ZH, en: EN };
+
+// 标签栏四项：顺序与 app.json 里的 tabBar.list 一致。
+const TAB_BAR = [
+  { index: 0, key: "tab_home", pagePath: "pages/home/home" },
+  { index: 1, key: "tab_schedule", pagePath: "pages/schedule/schedule" },
+  { index: 2, key: "tab_me", pagePath: "pages/me/me" },
+  { index: 3, key: "tab_settings", pagePath: "pages/settings/settings" },
+];
+
+/** 首次启动按微信系统语言判断：en 开头算英文，其余一律中文。 */
+function detectLang() {
+  try {
+    const info = wx.getSystemInfoSync ? wx.getSystemInfoSync() : null;
+    const raw = String((info && info.language) || "").toLowerCase();
+    if (raw.indexOf("en") === 0) return "en";
+  } catch (err) {
+    // 取不到系统语言就按中文处理。
+  }
+  return "zh";
+}
+
+function setLang(lang) {
+  const value = lang === "en" ? "en" : "zh";
+  try {
+    wx.setStorageSync(LANG_KEY, value);
+  } catch (err) {
+    // 存不进去也不影响本次会话内的切换。
+  }
+  return value;
+}
+
+function getLang() {
+  try {
+    const saved = wx.getStorageSync(LANG_KEY);
+    if (saved === "zh" || saved === "en") return saved;
+  } catch (err) {
+    // 读不到本地存储就按系统语言来。
+  }
+  const lang = detectLang();
+  setLang(lang);
+  return lang;
+}
+
+function isEnglish() {
+  return getLang() === "en";
+}
+
+/** 取一条词条；当前语言缺词条时回退中文。 */
+function t(key, lang) {
+  const table = DICT[lang || getLang()] || ZH;
+  if (table[key] != null) return table[key];
+  return ZH[key] != null ? ZH[key] : key;
+}
+
+/** 页面 data 用的整表词条：WXML 里按 {{t.xxx}} 访问，缺词条自动回退中文。 */
+function dict(lang) {
+  return Object.assign({}, ZH, DICT[lang || getLang()] || {});
+}
+
+/** 后端返回的中英双份字段：英文语言下优先取 _en，缺英文时回退中文。 */
+function pick(zh, en, lang) {
+  const useEn = (lang || getLang()) === "en";
+  return useEn && en ? en : zh || "";
+}
+
+function currentRoute() {
+  const pages = getCurrentPages();
+  const page = pages[pages.length - 1];
+  return page && page.route ? page.route : "";
+}
+
+/**
+ * 按当前语言改写标签栏文字与导航栏标题。
+ * @param {string} [navKey] 导航标题对应的词条键，不传就不改导航标题。
+ */
+function applyChrome(navKey) {
+  const lang = getLang();
+  if (TAB_BAR.some((item) => item.pagePath === currentRoute())) {
+    TAB_BAR.forEach((item) => {
+      try {
+        wx.setTabBarItem({ index: item.index, text: t(item.key, lang) });
+      } catch (err) {
+        // 少数基础库要求页面在栈顶，改写失败不影响功能。
+      }
+    });
+  }
+  if (navKey) {
+    try {
+      wx.setNavigationBarTitle({ title: t(navKey, lang) });
+    } catch (err) {
+      // 同上。
+    }
+  }
+}
+
+module.exports = {
+  LANG_KEY,
+  ZH,
+  EN,
+  getLang,
+  setLang,
+  isEnglish,
+  detectLang,
+  t,
+  dict,
+  pick,
+  applyChrome,
+};

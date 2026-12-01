@@ -1,15 +1,12 @@
 const { request, uploadImage, absolute, getToken, clearToken } = require("../../utils/api");
 const format = require("../../utils/format");
+const i18n = require("../../utils/i18n");
 
 Page({
   data: {
+    t: {},
     tab: "profile",
-    tabs: [
-      { key: "profile", label: "个人信息" },
-      { key: "bookings", label: "我的预约" },
-      { key: "cards", label: "我的卡" },
-      { key: "orders", label: "购卡申请" },
-    ],
+    tabs: [],
     logged: false,
     loading: false,
     error: "",
@@ -36,9 +33,19 @@ Page({
   },
 
   onShow() {
-    const logged = !!getToken();
-    this.setData({ logged });
-    if (logged) this.load();
+    const t = i18n.dict();
+    this.setData({
+      t,
+      logged: !!getToken(),
+      tabs: [
+        { key: "profile", label: t.tabProfile },
+        { key: "bookings", label: t.tabBookings },
+        { key: "cards", label: t.tabCards },
+        { key: "orders", label: t.tabOrders },
+      ],
+    });
+    i18n.applyChrome("nav_me");
+    if (this.data.logged) this.load();
   },
 
   async load() {
@@ -47,21 +54,37 @@ Page({
       const me = await request({ url: "/api/public/me", auth: true });
       const bookings = (me.bookings || []).map((row) => ({
         ...row,
+        courseName: i18n.pick(row.course_name, row.course_name_en),
+        teacherName: i18n.pick(row.teacher_name, row.teacher_name_en),
+        roomName: i18n.pick(row.room_name, row.room_name_en),
+        // 后端把「免费体验券」直接写进了卡名，英文语言下换成对应词条。
+        cardLabel: row.card_name === "免费体验券" ? this.data.t.meVoucher : row.card_name,
         statusLabel: format.bookingStatusLabel(row.status),
         canCancel: (row.status === "booked" || row.status === "checked_in") && !format.isPast({ session_date: row.session_date, start_time: row.start_time }),
       }));
       const orders = (me.transactions || [])
         .filter((row) => row.kind === "purchase" && row.redemption_code)
-        .map((row) => ({ ...row, statusLabel: format.orderStatusLabel(row.status), amountLabel: format.money(row.amount) }));
+        .map((row) => ({
+          ...row,
+          productName: i18n.pick(row.product_name, row.product_name_en),
+          statusLabel: format.orderStatusLabel(row.status),
+          amountLabel: format.money(row.amount),
+        }));
       const cards = (me.cards || []).map((row) => ({
         ...row,
-        sharedNames: (row.shared_with || []).map((item) => item.name).join("、"),
+        productName: i18n.pick(row.product_name, row.product_name_en),
+        statusLabel: format.cardStatusLabel(row),
+        sharedNames: (row.shared_with || []).map((item) => item.name).join(i18n.isEnglish() ? ", " : "、"),
+      }));
+      const vouchers = (me.vouchers || []).map((row) => ({
+        ...row,
+        typeLabel: format.courseTypeLabel(row.course_type),
       }));
       this.setData({
         member: me.member,
         photoUrl: absolute(me.member.photo_url),
         cards,
-        vouchers: me.vouchers || [],
+        vouchers,
         bookings,
         upcoming: bookings.filter((row) => row.canCancel),
         history: bookings.filter((row) => !row.canCancel),
@@ -111,7 +134,7 @@ Page({
         data: { name: this.data.name, birth_date: this.data.birthDate },
         auth: true,
       });
-      wx.showToast({ title: "已保存", icon: "success" });
+      wx.showToast({ title: this.data.t.toastSaved, icon: "success" });
       await this.load();
     } catch (err) {
       this.setData({ error: err.message });
@@ -133,7 +156,7 @@ Page({
         this.setData({ busy: true, error: "" });
         try {
           await uploadImage(filePath, "/api/public/me/photo");
-          wx.showToast({ title: "照片已更新", icon: "success" });
+          wx.showToast({ title: this.data.t.toastPhotoUpdated, icon: "success" });
           await this.load();
         } catch (err) {
           this.setData({ error: err.message });
@@ -146,7 +169,7 @@ Page({
     if (typeof wx.requirePrivacyAuthorize !== "function") { pick(); return; }
     wx.requirePrivacyAuthorize({
       success: pick,
-      fail: () => this.setData({ error: "请先同意隐私保护指引，再上传照片" }),
+      fail: () => this.setData({ error: this.data.t.errorPrivacy }),
     });
   },
 
@@ -174,7 +197,7 @@ Page({
   async sendCurrentCode() {
     try {
       await request({ url: "/api/public/me/phone/code", method: "POST", data: { purpose: "current", phone: this.data.phone }, auth: true });
-      wx.showToast({ title: "验证码已发送", icon: "none" });
+      wx.showToast({ title: this.data.t.toastCodeSent, icon: "none" });
       this.setData({ codeSent: true });
     } catch (err) {
       this.setData({ error: err.message });
@@ -183,12 +206,12 @@ Page({
 
   async sendNewCode() {
     if (!/^1[0-9]{10}$/.test(this.data.newPhone)) {
-      this.setData({ error: "请输入正确的新手机号" });
+      this.setData({ error: this.data.t.errorPhone });
       return;
     }
     try {
       await request({ url: "/api/public/me/phone/code", method: "POST", data: { purpose: "new", phone: this.data.newPhone }, auth: true });
-      wx.showToast({ title: "验证码已发送", icon: "none" });
+      wx.showToast({ title: this.data.t.toastCodeSent, icon: "none" });
     } catch (err) {
       this.setData({ error: err.message });
     }
@@ -208,7 +231,7 @@ Page({
         },
         auth: true,
       });
-      wx.showToast({ title: "手机号已更换", icon: "success" });
+      wx.showToast({ title: this.data.t.toastPhoneChanged, icon: "success" });
       this.setData({ phonePanel: false });
       await this.load();
     } catch (err) {
@@ -221,15 +244,15 @@ Page({
   async cancelBooking(event) {
     const bookingId = Number(event.currentTarget.dataset.id);
     const confirmed = await new Promise((resolve) => {
-      wx.showModal({ title: "取消预约", content: "确定要取消这节课吗？", success: (res) => resolve(res.confirm) });
+      wx.showModal({ title: this.data.t.modalCancelBooking, content: this.data.t.modalCancelBookingBodyShort, success: (res) => resolve(res.confirm) });
     });
     if (!confirmed) return;
     try {
       await request({ url: `/api/public/bookings/${bookingId}`, method: "DELETE", auth: true });
-      wx.showToast({ title: "已取消", icon: "success" });
+      wx.showToast({ title: this.data.t.toastCancelled, icon: "success" });
       await this.load();
     } catch (err) {
-      wx.showModal({ title: "取消失败", content: err.message, showCancel: false });
+      wx.showModal({ title: this.data.t.modalCancelFailed, content: err.message, showCancel: false });
     }
   },
 
@@ -237,22 +260,22 @@ Page({
     const id = Number(event.currentTarget.dataset.id);
     const booking = this.data.bookings.find((row) => row.id === id);
     if (!booking) return;
-    const text = `${booking.course_name}\n${booking.session_date} ${booking.start_time}-${booking.end_time}\n${booking.teacher_name} · ${booking.room_name}`;
-    wx.setClipboardData({ data: text, success: () => wx.showToast({ title: "已复制", icon: "success" }) });
+    const text = `${booking.courseName}\n${booking.session_date} ${booking.start_time}-${booking.end_time}\n${booking.teacherName} · ${booking.roomName}`;
+    wx.setClipboardData({ data: text, success: () => wx.showToast({ title: this.data.t.copied, icon: "success" }) });
   },
 
   async cancelOrder(event) {
     const orderId = Number(event.currentTarget.dataset.id);
     const confirmed = await new Promise((resolve) => {
-      wx.showModal({ title: "取消申请", content: "确定要取消这张卡的购买申请吗？", success: (res) => resolve(res.confirm) });
+      wx.showModal({ title: this.data.t.modalCancelOrder, content: this.data.t.modalCancelOrderBody, success: (res) => resolve(res.confirm) });
     });
     if (!confirmed) return;
     try {
       await request({ url: `/api/public/orders/${orderId}`, method: "DELETE", auth: true });
-      wx.showToast({ title: "已取消", icon: "success" });
+      wx.showToast({ title: this.data.t.toastCancelled, icon: "success" });
       await this.load();
     } catch (err) {
-      wx.showModal({ title: "取消失败", content: err.message, showCancel: false });
+      wx.showModal({ title: this.data.t.modalCancelFailed, content: err.message, showCancel: false });
     }
   },
 
@@ -266,8 +289,8 @@ Page({
 
   logout() {
     wx.showModal({
-      title: "退出登录",
-      content: "退出后需要重新用手机号登录。",
+      title: this.data.t.modalSignOut,
+      content: this.data.t.modalSignOutBody,
       success: (res) => {
         if (!res.confirm) return;
         clearToken();

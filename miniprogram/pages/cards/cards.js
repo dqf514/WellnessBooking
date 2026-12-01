@@ -1,8 +1,10 @@
 const { request, getToken } = require("../../utils/api");
 const format = require("../../utils/format");
+const i18n = require("../../utils/i18n");
 
 Page({
   data: {
+    t: {},
     products: [],
     loading: true,
     error: "",
@@ -10,6 +12,8 @@ Page({
   },
 
   onShow() {
+    this.setData({ t: i18n.dict() });
+    i18n.applyChrome("nav_cards");
     this.load();
   },
 
@@ -19,10 +23,12 @@ Page({
       const boot = await request({ url: "/api/public/bootstrap" });
       const products = (boot.products || []).map((row) => ({
         ...row,
+        productName: i18n.pick(row.name, row.name_en),
+        descriptionLabel: i18n.pick(row.description, row.description_en),
         priceLabel: format.money(row.price),
         originalLabel: row.original_price ? format.money(row.original_price) : "",
-        sessionLabel: row.total_sessions ? `${row.total_sessions} 次` : "",
-        daysLabel: row.validity_days ? `${row.validity_days} 天` : "",
+        sessionLabel: row.total_sessions ? `${row.total_sessions} ${i18n.t("unitSession")}` : "",
+        daysLabel: row.validity_days ? `${row.validity_days} ${i18n.t("unitDay")}` : "",
         benefitList: (row.benefits || []).map((item) => (typeof item === "string" ? item : item.label || item.name || "")),
       }));
       this.setData({ products });
@@ -43,13 +49,13 @@ Page({
     const product = this.data.products.find((row) => row.id === id);
     if (!product) return;
     if (!product.online_sale || product.price > 5000) {
-      wx.showModal({ title: "请联前台购买", content: "该产品需要到店办理，可致电前台咨询。", showCancel: false });
+      wx.showModal({ title: this.data.t.cardsCallFront, content: this.data.t.cardsCallFrontBody, showCancel: false });
       return;
     }
     const confirmed = await new Promise((resolve) => {
       wx.showModal({
-        title: "提交购卡申请",
-        content: `${product.name}\n${product.priceLabel}\n提交后到店核验付款并开卡。`,
+        title: this.data.t.cardsSubmit,
+        content: `${product.productName}\n${product.priceLabel}\n${this.data.t.cardsSubmitBody}`,
         success: (res) => resolve(res.confirm),
       });
     });
@@ -59,12 +65,12 @@ Page({
     try {
       const order = await request({ url: "/api/public/orders", method: "POST", data: { product_id: id }, auth: true });
       wx.showModal({
-        title: "申请已提交",
-        content: `电子码 ${order.redemption_code}\n请到店核验付款后开卡，也可在「我的 · 购卡申请」里查看。`,
+        title: this.data.t.cardsSubmitted,
+        content: `${this.data.t.meCode} ${order.redemption_code}\n${this.data.t.cardsSubmittedBody}`,
         showCancel: false,
       });
     } catch (err) {
-      wx.showModal({ title: "提交失败", content: err.message, showCancel: false });
+      wx.showModal({ title: this.data.t.cardsSubmitFailed, content: err.message, showCancel: false });
     } finally {
       this.setData({ busy: false });
     }

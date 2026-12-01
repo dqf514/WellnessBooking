@@ -1,17 +1,24 @@
 const { request, getToken, clearToken } = require("../../utils/api");
+const i18n = require("../../utils/i18n");
 
-// 「设置」页：场馆信息（地址可导航、电话可拨号）、软件版本信息与退出登录。
+// 「设置」页：场馆信息（地址可导航、电话可拨号）、语言切换、软件版本信息与退出登录。
 Page({
   data: {
+    t: {},
     logged: false,
     venue: null,
-    versionText: "开发版",
-    envText: "开发版",
+    venueName: "",
+    venueAddress: "",
+    versionText: "",
+    envText: "",
+    lang: "zh",
     error: "",
   },
 
   onShow() {
-    this.setData({ logged: !!getToken() });
+    const t = i18n.dict();
+    this.setData({ t, lang: i18n.getLang(), logged: !!getToken() });
+    i18n.applyChrome("nav_settings");
     this.loadVenue();
     this.loadVersion();
   },
@@ -19,20 +26,45 @@ Page({
   /** 场馆资料用轻量的 branding 接口，不拉 bootstrap 里的课程与产品。 */
   loadVenue() {
     request({ url: "/api/public/branding" })
-      .then((res) => this.setData({ venue: (res && res.venue) || null }))
-      .catch(() => this.setData({ venue: null }));
+      .then((res) => {
+        const venue = (res && res.venue) || null;
+        this.setData({ venue, venueName: this.venueName(venue), venueAddress: this.venueAddress(venue) });
+      })
+      .catch(() => this.setData({ venue: null, venueName: "", venueAddress: "" }));
+  },
+
+  /** 场馆名与地址都有中英两份，英文语言下优先取英文。 */
+  venueName(venue) {
+    return venue ? i18n.pick(venue.name, venue.name_en) : "";
+  },
+
+  venueAddress(venue) {
+    return venue ? i18n.pick(venue.address, venue.address_en) : "";
   },
 
   /** 版本信息取自微信：正式版显示版本号，开发与体验版显示环境名。 */
   loadVersion() {
+    const t = this.data.t;
     try {
       const info = wx.getAccountInfoSync ? wx.getAccountInfoSync() : null;
       const mini = (info && info.miniProgram) || {};
-      const envMap = { develop: "开发版", trial: "体验版", release: "正式版" };
-      this.setData({ versionText: mini.version || "开发版", envText: envMap[mini.envVersion] || "开发版" });
+      const envMap = { develop: t.envDevelop, trial: t.envTrial, release: t.envRelease };
+      this.setData({ versionText: mini.version || t.envDevelop, envText: envMap[mini.envVersion] || t.envDevelop });
     } catch (err) {
-      this.setData({ versionText: "开发版", envText: "开发版" });
+      this.setData({ versionText: t.envDevelop, envText: t.envDevelop });
     }
+  },
+
+  /** 切换语言：立刻落盘、刷新本页文案，并同步改写标签栏与导航标题。 */
+  changeLang(event) {
+    const lang = event.currentTarget.dataset.lang === "en" ? "en" : "zh";
+    if (lang === this.data.lang) return;
+    i18n.setLang(lang);
+    const t = i18n.dict();
+    this.setData({ t, lang, venueName: this.venueName(this.data.venue), venueAddress: this.venueAddress(this.data.venue) });
+    i18n.applyChrome("nav_settings");
+    this.loadVersion();
+    wx.showToast({ title: lang === "en" ? "English" : "中文", icon: "none" });
   },
 
   /** 点地址打开地图导航；后台没登记坐标时改为复制地址。 */
@@ -40,22 +72,22 @@ Page({
     const venue = this.data.venue || {};
     const latitude = Number(venue.venue_latitude || 0);
     const longitude = Number(venue.venue_longitude || 0);
+    const address = i18n.pick(venue.address, venue.address_en);
     if (!latitude || !longitude) {
-      const address = venue.address || "";
       if (!address) {
-        wx.showToast({ title: "场馆未登记地址", icon: "none" });
+        wx.showToast({ title: this.data.t.toastNoAddress, icon: "none" });
         return;
       }
-      wx.setClipboardData({ data: address, success: () => wx.showToast({ title: "地址已复制，可粘贴到地图软件", icon: "none" }) });
+      wx.setClipboardData({ data: address, success: () => wx.showToast({ title: this.data.t.toastAddressCopied, icon: "none" }) });
       return;
     }
     wx.openLocation({
       latitude,
       longitude,
-      name: venue.name || "场馆",
-      address: venue.address || "",
+      name: this.data.venueName || this.data.t.venue,
+      address,
       scale: 16,
-      fail: () => wx.showToast({ title: "无法打开地图，请稍后重试", icon: "none" }),
+      fail: () => wx.showToast({ title: this.data.t.toastMapFailed, icon: "none" }),
     });
   },
 
@@ -64,10 +96,10 @@ Page({
     const venue = this.data.venue || {};
     const phone = venue.phone || "";
     if (!phone) {
-      wx.showToast({ title: "场馆未登记电话", icon: "none" });
+      wx.showToast({ title: this.data.t.toastNoPhone, icon: "none" });
       return;
     }
-    wx.makePhoneCall({ phoneNumber: phone, fail: () => wx.showToast({ title: "拨号已取消", icon: "none" }) });
+    wx.makePhoneCall({ phoneNumber: phone, fail: () => wx.showToast({ title: this.data.t.toastCallCancelled, icon: "none" }) });
   },
 
   goLogin() {
@@ -76,13 +108,13 @@ Page({
 
   logout() {
     wx.showModal({
-      title: "退出登录",
-      content: "退出后需要重新用手机号登录。",
+      title: this.data.t.modalSignOut,
+      content: this.data.t.modalSignOutBody,
       success: (res) => {
         if (!res.confirm) return;
         clearToken();
         this.setData({ logged: false });
-        wx.showToast({ title: "已退出登录", icon: "none" });
+        wx.showToast({ title: this.data.t.toastSignedOut, icon: "none" });
       },
     });
   },

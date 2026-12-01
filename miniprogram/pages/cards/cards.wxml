@@ -3,16 +3,16 @@
 
   <view class="card">
     <view class="card-head">
-      <text class="card-title">会员卡</text>
-      <text class="card-sub">线上申请，到店核销开卡</text>
+      <text class="card-title">{{t.cardsTitle}}</text>
+      <text class="card-sub">{{t.cardsSub}}</text>
     </view>
-    <view wx:if="{{loading}}" class="loading">正在加载…</view>
-    <view wx:elif="{{!products.length}}" class="empty">暂时没有可购买的卡</view>
+    <view wx:if="{{loading}}" class="loading">{{t.loading}}</view>
+    <view wx:elif="{{!products.length}}" class="empty">{{t.cardsEmpty}}</view>
 
     <view class="product" wx:for="{{products}}" wx:key="id">
       <view class="product-head">
-        <text class="product-name">{{item.name}}</text>
-        <text class="tag {{item.online_sale && item.price <= 5000 ? '' : 'tag-gray'}}">{{item.online_sale && item.price <= 5000 ? '可线上申请' : '请到店办理'}}</text>
+        <text class="product-name">{{item.productName}}</text>
+        <text class="tag {{item.online_sale && item.price <= 5000 ? '' : 'tag-gray'}}">{{item.online_sale && item.price <= 5000 ? t.cardsOnline : t.cardsOffline}}</text>
       </view>
       <view class="product-price">
         <text class="price-now">{{item.priceLabel}}</text>
@@ -20,19 +20,19 @@
       </view>
       <view class="product-meta" wx:if="{{item.sessionLabel || item.daysLabel}}">
         <text wx:if="{{item.sessionLabel}}">{{item.sessionLabel}}</text>
-        <text wx:if="{{item.daysLabel}}">有效期 {{item.daysLabel}}</text>
+        <text wx:if="{{item.daysLabel}}">{{t.validPeriod}} {{item.daysLabel}}</text>
       </view>
-      <view class="product-desc" wx:if="{{item.description}}">{{item.description}}</view>
+      <view class="product-desc" wx:if="{{item.descriptionLabel}}">{{item.descriptionLabel}}</view>
       <view class="benefit" wx:for="{{item.benefitList}}" wx:for-item="benefit" wx:key="*this">· {{benefit}}</view>
-      <button class="btn btn-primary btn-sm" data-id="{{item.id}}" bindtap="buy">申请购买</button>
+      <button class="btn btn-primary btn-sm" data-id="{{item.id}}" bindtap="buy">{{t.cardsApply}}</button>
     </view>
   </view>
 
   <view class="card">
-    <view class="card-head"><text class="card-title">购卡说明</text></view>
-    <text class="tip-line">1. 线上提交申请后不扣款，状态为「待到店核销」。</text>
-    <text class="tip-line">2. 到店出示电子码，由前台核验付款并开卡。</text>
-    <text class="tip-line">3. 在「我的 · 购卡申请」里可以查看或取消未核销的申请。</text>
-    <text class="tip-line">4. 私教卡、超大额卡等产品请直接联系前台购买。</text>
+    <view class="card-head"><text class="card-title">{{t.cardsGuide}}</text></view>
+    <text class="tip-line">{{t.cardsTip1}}</text>
+    <text class="tip-line">{{t.cardsTip2}}</text>
+    <text class="tip-line">{{t.cardsTip3}}</text>
+    <text class="tip-line">{{t.cardsTip4}}</text>
   </view>
 </view>

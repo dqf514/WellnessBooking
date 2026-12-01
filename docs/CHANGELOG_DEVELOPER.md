@@ -2233,4 +2233,48 @@
 - 真实数据导出：5241 名会员 → 9.28 MB 工作簿，内嵌 5234 张 JPEG，5234 个 `oneCellAnchor` 落在 B 列 5234 个不同行，「卡种统计」页显示「照片：已嵌入 5234 张」，全程 11.6 秒（缓存预热后重复导出同样 11 秒左右）。
 - 客户档案导出：`xl/media/image1.jpeg` 存在，照片正常嵌入。
 - CDP 实测：导出弹窗显示两个勾选项（仅导出已购卡客户 / 附带会员照片）；会员端登录弹窗文案为「首次登录会自动建立会员档案，验证码已自动发送。」。
-- `npm run build`（`tsc -b`）通过。
+- `npm run build`（`tsc -b`）通过。
+
+## 六十二、小程序中英双语与设置页语言切换（2026-12-01）
+
+### 1. 背景
+
+会员端微信小程序从上线起，所有界面文案都写死成中文：首页四个入口、课表的「日 / 周」切换、「我的」页的四个标签、签到说明、购卡说明、登录页与设置页，一个字都没法改。后台的数据本身是双语的（课程 / 教练 / 教室 / 场馆都维护了 `_en` 字段），但客户端没有一处用到，界面层完全没做国际化。
+
+### 2. 新增 `miniprogram/utils/i18n.js`
+
+- 统一的词条表：`ZH` 与 `EN` **各 218 条**，键名一致。
+- `LANG_KEY = "wellness_lang"`：`wx.setStorageSync` 持久化用户选择。
+- `getLang()`：优先读本地存储；没有则 `detectLang()` —— `wx.getSystemInfoSync().language` 以 `en` 开头判为英文，否则中文，并把判断结果写回存储。
+- `t(key, lang)`：按当前语言查表，缺词回退中文表，再缺返回键名本身。
+- `dict(lang)`：返回 `Object.assign({}, ZH, DICT[lang])` 的扁平字典，页面通过 `this.setData({ t: i18n.dict() })` 绑定到 WXML。
+- `pick(zh, en, lang)`：取后台双字段名，英文缺失时回退中文。
+- `applyChrome(navKey)`：运行期改写**底部四个标签栏**（`wx.setTabBarItem`）与**顶部导航标题**（`wx.setNavigationBarTitle`）；标签栏改写只在 tabBar 页面上执行，避免在非 tabBar 页报错。
+- `TAB_BAR` 常量把 index / 文案键 / pagePath 绑在一起，保证标签栏改写顺序稳定。
+
+### 3. 各页改动
+
+- `miniprogram/app.js`：`onLaunch` 读一次当前语言写进 `globalData.lang`。
+- `miniprogram/utils/format.js`：整体重写为双语 —— 星期与月份表按语言取；`dateLabel()` 中文「11月30日 周一」/ 英文「Nov 30 Mon」；`money()` 按 `en-US` / `zh-CN` 格式化；新增 `sessionStatus()` / `bookingStatusLabel()` / `orderStatusLabel()` / `cardStatusLabel()` / `courseTypeLabel()`，把后端返回的**原始状态键**映射为双语文案。
+- `miniprogram/utils/api.js`：本地兜底提示（请先登录 / 请求失败 / 网络异常 / 上传失败 / 二维码获取失败等）改用 `i18n.t()`。
+- 八个页面（home / schedule / me / cards / code / guides / login / settings）的 `.js` 与 `.wxml`：所有写死的中文改为 `{{t.xxx}}`；`onShow` 里刷新 `t` 并调用 `applyChrome()`，因此切换语言后任何页面再次显示都会跟着变。
+- 课程 / 教练 / 教室 / 场馆 / 地址在英文语言下取 `name_en` / `teacher_name_en` / `room_name_en` / `venue.name_en` / `venue.address_en`，缺失回退中文。
+- `miniprogram/pages/settings/settings.js` + `settings.wxml`：新增「语言」一栏与 `changeLang()` —— 切换即刷新本页字典、改写标签栏与导航标题、弹出「中文」/「English」提示；`settings.wxss` 增加 `.lang-row` / `.lang-option` / `.lang-option.active` 样式，并给 `.setting-text` 加 `word-break: break-word`（英文地址较长时不撑破卡片）。
+
+### 4. 顺带修掉的缺陷
+
+- 「我的」页的会员卡状态以前直接渲染后端的 `display_status` **原始键**（`active` / `expired` / `frozen`），现在按语言显示「正常」「已过期」「请假停卡中」或 Active / Expired / On hold。后端 `card_state.card_display_status()` 返回的是键，翻译责任在客户端，与 Web 端 `src/lib/cardCopy.ts` 的做法一致。
+- 登录页的演示验证码提示改为拼接 `t.loginDevCode` + 验证码 + `t.loginDevCodeEnd`，不再写死中文括号。
+
+### 5. 文档
+
+- `public/changelog-details.html`：新增 BATCH 50 章节、概览块、hero 段落与一条修复条目，批次计数 48 → 49、修复数 48 → 49。
+- `docs/CHANGELOG_CLIENT.md`：新增置顶条目「小程序中英双语，设置页可切换语言」，界面截图张数 156 → 159。
+- `public/help.html`：《会员手机端操作指南》补「设置 → 语言」的切换说明。
+
+### 6. 验证
+
+- 词条覆盖脚本：ZH 218 条 / EN 218 条，WXML 与 JS 引用的词条全部存在，两张表键名完全一致。
+- Node 冒烟测试（桩 `wx`）：首次启动按系统语言判定、切换后持久化、缺词回退、`pick()` 英文优先、双语日期 / 状态 / 金额格式，全部符合预期。
+- 全部小程序 JS 文件 `node --check` 通过。
+- 本机无微信开发者工具，界面以 CDP 渲染真实 WXSS 的 HTML 预览截图核对（中英文设置页、英文首页）。

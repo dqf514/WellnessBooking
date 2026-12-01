@@ -1,8 +1,10 @@
 const { request, getToken, requireLogin } = require("../../utils/api");
 const format = require("../../utils/format");
+const i18n = require("../../utils/i18n");
 
 Page({
   data: {
+    t: {},
     todayLabel: "",
     sessions: [],
     bookings: [],
@@ -13,6 +15,8 @@ Page({
   },
 
   onShow() {
+    this.setData({ t: i18n.dict() });
+    i18n.applyChrome("nav_home");
     this.load();
   },
 
@@ -27,12 +31,26 @@ Page({
     try {
       const sessions = await request({ url: `/api/public/sessions?date_from=${today}&date_to=${today}&course_type=group` });
       this.setData({
-        sessions: sessions.items || [],
+        sessions: (sessions.items || []).map((item) => ({
+          ...item,
+          courseName: i18n.pick(item.course && item.course.name, item.course && item.course.name_en),
+          teacherName: i18n.pick(item.teacher && item.teacher.name, item.teacher && item.teacher.name_en),
+          roomName: i18n.pick(item.room && item.room.name, item.room && item.room.name_en),
+          statusLabel: format.sessionStatus(item),
+        })),
         todayLabel: format.dateLabel(today),
       });
       if (logged) {
         const me = await request({ url: "/api/public/me", auth: true });
-        const bookings = (me.bookings || []).filter((item) => item.status === "booked").slice(0, 3);
+        const bookings = (me.bookings || [])
+          .filter((item) => item.status === "booked")
+          .slice(0, 3)
+          .map((item) => ({
+            ...item,
+            courseName: i18n.pick(item.course_name, item.course_name_en),
+            teacherName: i18n.pick(item.teacher_name, item.teacher_name_en),
+            roomName: i18n.pick(item.room_name, item.room_name_en),
+          }));
         this.setData({ bookings });
       } else {
         this.setData({ bookings: [] });
@@ -49,25 +67,25 @@ Page({
     if (!requireLogin("pages/home/home")) return;
     try {
       await request({ url: "/api/public/bookings", method: "POST", data: { session_id: sessionId }, auth: true });
-      wx.showToast({ title: "预约成功", icon: "success" });
+      wx.showToast({ title: this.data.t.toastBooked, icon: "success" });
       await this.load();
     } catch (err) {
-      wx.showModal({ title: "预约失败", content: err.message, showCancel: false });
+      wx.showModal({ title: this.data.t.modalBookFailed, content: err.message, showCancel: false });
     }
   },
 
   async cancelBooking(event) {
     const bookingId = Number(event.currentTarget.dataset.id);
     const confirmed = await new Promise((resolve) => {
-      wx.showModal({ title: "取消预约", content: "确定要取消这节课吗？取消后席位会释放给其他会员。", success: (res) => resolve(res.confirm) });
+      wx.showModal({ title: this.data.t.modalCancelBooking, content: this.data.t.modalCancelBookingBody, success: (res) => resolve(res.confirm) });
     });
     if (!confirmed) return;
     try {
       await request({ url: `/api/public/bookings/${bookingId}`, method: "DELETE", auth: true });
-      wx.showToast({ title: "已取消", icon: "success" });
+      wx.showToast({ title: this.data.t.toastCancelled, icon: "success" });
       await this.load();
     } catch (err) {
-      wx.showModal({ title: "取消失败", content: err.message, showCancel: false });
+      wx.showModal({ title: this.data.t.modalCancelFailed, content: err.message, showCancel: false });
     }
   },
 

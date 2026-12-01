@@ -12,60 +12,60 @@
             <view class="qi-qr-dot qi-qr-c"></view>
           </view>
         </view>
-        <text class="quick-label">到店签到</text>
+        <text class="quick-label">{{t.homeCheckIn}}</text>
       </view>
       <view class="quick-item" bindtap="openCards">
         <view class="quick-icon"><view class="qi-card"></view></view>
-        <text class="quick-label">购卡</text>
+        <text class="quick-label">{{t.homeBuyCard}}</text>
       </view>
       <view class="quick-item" bindtap="openGuides">
         <view class="quick-icon"><view class="qi-compass"><view class="qi-needle"></view></view></view>
-        <text class="quick-label">引导者</text>
+        <text class="quick-label">{{t.homeGuides}}</text>
       </view>
       <view class="quick-item" bindtap="openMe">
         <view class="quick-icon"><view class="qi-avatar"><view class="qi-avatar-head"></view><view class="qi-avatar-body"></view></view></view>
-        <text class="quick-label">{{logged ? '我的' : '登录'}}</text>
+        <text class="quick-label">{{logged ? t.homeMe : t.homeLogin}}</text>
       </view>
     </view>
   </view>
 
   <view class="card">
     <view class="card-head">
-      <text class="card-title">今日安排</text>
+      <text class="card-title">{{t.homeToday}}</text>
       <text class="card-sub">{{todayLabel}}</text>
     </view>
-    <view wx:if="{{loading}}" class="loading">正在加载…</view>
-    <view wx:elif="{{!sessions.length}}" class="empty">今天没有团课安排</view>
+    <view wx:if="{{loading}}" class="loading">{{t.loading}}</view>
+    <view wx:elif="{{!sessions.length}}" class="empty">{{t.homeNoSession}}</view>
     <view wx:else>
       <view class="list-item" wx:for="{{sessions}}" wx:key="id">
         <view class="list-item-main">
-          <text class="list-item-title">{{item.course.name}}</text>
-          <text class="list-item-meta">{{item.start_time}}–{{item.end_time}} · {{item.teacher.name}} · {{item.room.name}}</text>
-          <text class="list-item-meta">余位 {{item.available}} / {{item.capacity}}</text>
+          <text class="list-item-title">{{item.courseName}}</text>
+          <text class="list-item-meta">{{item.start_time}}–{{item.end_time}} · {{item.teacherName}} · {{item.roomName}}</text>
+          <text class="list-item-meta">{{t.seatsLeft}} {{item.available}} / {{item.capacity}}</text>
         </view>
         <view class="list-item-side">
-          <button wx:if="{{item.booked}}" class="btn btn-outline btn-sm" disabled>已预约</button>
-          <button wx:elif="{{item.available <= 0}}" class="btn btn-outline btn-sm" disabled>已满员</button>
-          <button wx:else class="btn btn-primary btn-sm" data-id="{{item.id}}" bindtap="book">预约</button>
+          <button wx:if="{{item.booked}}" class="btn btn-outline btn-sm" disabled>{{t.statusBooked}}</button>
+          <button wx:elif="{{item.available <= 0}}" class="btn btn-outline btn-sm" disabled>{{t.statusFull}}</button>
+          <button wx:else class="btn btn-primary btn-sm" data-id="{{item.id}}" bindtap="book">{{t.homeBookingAction}}</button>
         </view>
       </view>
-      <button class="btn btn-outline btn-block more-btn" bindtap="openSchedule">查看完整课表</button>
+      <button class="btn btn-outline btn-block more-btn" bindtap="openSchedule">{{t.homeViewSchedule}}</button>
     </view>
   </view>
 
   <view class="card" wx:if="{{logged && bookings.length}}">
     <view class="card-head">
-      <text class="card-title">我的预约</text>
-      <text class="card-sub" bindtap="openMe">全部</text>
+      <text class="card-title">{{t.homeMyBookings}}</text>
+      <text class="card-sub" bindtap="openMe">{{t.all}}</text>
     </view>
     <view class="list-item" wx:for="{{bookings}}" wx:key="id">
       <view class="list-item-main">
-        <text class="list-item-title">{{item.course_name}}</text>
+        <text class="list-item-title">{{item.courseName}}</text>
         <text class="list-item-meta">{{item.session_date}} {{item.start_time}}–{{item.end_time}}</text>
-        <text class="list-item-meta">{{item.teacher_name}} · {{item.room_name}}</text>
+        <text class="list-item-meta">{{item.teacherName}} · {{item.roomName}}</text>
       </view>
       <view class="list-item-side">
-        <button class="btn btn-danger btn-sm" data-id="{{item.id}}" bindtap="cancelBooking">取消</button>
+        <button class="btn btn-danger btn-sm" data-id="{{item.id}}" bindtap="cancelBooking">{{t.cancel}}</button>
       </view>
     </view>
   </view>

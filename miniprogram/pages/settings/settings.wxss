@@ -8,7 +8,7 @@
 .setting-row:last-child { border-bottom: none; }
 .setting-label { flex: 0 0 110rpx; color: var(--muted); font-size: 25rpx; }
 .setting-value { display: flex; align-items: center; flex: 1; min-width: 0; justify-content: flex-end; }
-.setting-text { flex: 1; min-width: 0; color: var(--ink); font-size: 26rpx; text-align: right; }
+.setting-text { flex: 1; min-width: 0; color: var(--ink); font-size: 26rpx; text-align: right; word-break: break-word; }
 /* 可点的行（导航 / 拨号）用主色标出，末尾加一个小箭头。 */
 .setting-action {
   flex: 0 0 auto;
@@ -18,4 +18,28 @@
   background: var(--sage-100);
   color: var(--pine-700);
   font-size: 22rpx;
+}
+
+/* 语言切换：两个可点的胶囊，选中的那个用主色实底。 */
+.lang-row {
+  display: flex;
+  flex-wrap: wrap;
+}
+.lang-option {
+  flex: 1 1 0;
+  min-width: 200rpx;
+  margin-right: 16rpx;
+  padding: 20rpx 24rpx;
+  border: 1rpx solid var(--line);
+  border-radius: 12rpx;
+  background: #fff;
+  color: var(--ink);
+  font-size: 28rpx;
+  text-align: center;
+}
+.lang-option:last-child { margin-right: 0; }
+.lang-option.active {
+  border-color: var(--pine-900);
+  background: var(--pine-900);
+  color: #fff;
 }

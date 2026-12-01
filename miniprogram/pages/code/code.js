@@ -1,15 +1,20 @@
 const { request, downloadBinary, getToken } = require("../../utils/api");
+const i18n = require("../../utils/i18n");
 
 Page({
   data: {
+    t: {},
     imagePath: "",
     countdown: 0,
     loading: false,
     error: "",
-    tip: "请把二维码对准前台扫码枪",
+    tip: "",
   },
 
   onShow() {
+    const t = i18n.dict();
+    this.setData({ t, tip: t.codeTip });
+    i18n.applyChrome("nav_code");
     this.visible = true;
     if (!getToken()) {
       wx.navigateTo({ url: "/pages/login/login?redirect=pages/code/code" });

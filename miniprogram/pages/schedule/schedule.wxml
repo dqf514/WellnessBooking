@@ -1,8 +1,8 @@
 <view class="wrap" bindtouchstart="onTouchStart" bindtouchend="onTouchEnd">
   <view class="toolbar">
     <view class="view-switch">
-      <text class="view-option {{view === 'day' ? 'active' : ''}}" data-view="day" bindtap="switchView">日</text>
-      <text class="view-option {{view === 'week' ? 'active' : ''}}" data-view="week" bindtap="switchView">周</text>
+      <text class="view-option {{view === 'day' ? 'active' : ''}}" data-view="day" bindtap="switchView">{{t.schDay}}</text>
+      <text class="view-option {{view === 'week' ? 'active' : ''}}" data-view="week" bindtap="switchView">{{t.schWeek}}</text>
     </view>
     <view class="range-nav">
       <view class="range-arrow" data-step="-1" bindtap="shift">‹</view>
@@ -10,28 +10,28 @@
       <view class="range-arrow" data-step="1" bindtap="shift">›</view>
     </view>
     <view class="toolbar-side">
-      <text class="today-link" bindtap="today">今天</text>
+      <text class="today-link" bindtap="today">{{t.schToday}}</text>
     </view>
   </view>
-  <text class="swipe-tip">左右滑动可切换上一天 / 下一天</text>
+  <text class="swipe-tip">{{t.schSwipeTip}}</text>
 
   <text wx:if="{{error}}" class="notice notice-error">{{error}}</text>
-  <view wx:if="{{loading}}" class="loading">正在加载…</view>
+  <view wx:if="{{loading}}" class="loading">{{t.loading}}</view>
 
   <block wx:elif="{{view === 'day'}}">
-    <view wx:if="{{!sessions.length}}" class="empty">这一天没有团课安排</view>
+    <view wx:if="{{!sessions.length}}" class="empty">{{t.schNoSession}}</view>
     <view class="card" wx:for="{{sessions}}" wx:key="id">
       <view class="list-item">
         <view class="list-item-main">
-          <text class="list-item-title">{{item.course.name}}</text>
-          <text class="list-item-meta">{{item.start_time}}–{{item.end_time}} · {{item.teacher.name}}</text>
-          <text class="list-item-meta">{{item.room.name}} · 余位 {{item.available}} / {{item.capacity}}</text>
+          <text class="list-item-title">{{item.courseName}}</text>
+          <text class="list-item-meta">{{item.start_time}}–{{item.end_time}} · {{item.teacherName}}</text>
+          <text class="list-item-meta">{{item.roomName}} · {{t.seatsLeft}} {{item.available}} / {{item.capacity}}</text>
         </view>
         <view class="list-item-side">
-          <button wx:if="{{item.past}}" class="btn btn-outline btn-sm" disabled>已结束</button>
-          <button wx:elif="{{item.booked}}" class="btn btn-outline btn-sm" disabled>已预约</button>
-          <button wx:elif="{{item.available <= 0}}" class="btn btn-outline btn-sm" disabled>已满员</button>
-          <button wx:else class="btn btn-primary btn-sm" data-id="{{item.id}}" bindtap="book">预约</button>
+          <button wx:if="{{item.past}}" class="btn btn-outline btn-sm" disabled>{{t.statusEnded}}</button>
+          <button wx:elif="{{item.booked}}" class="btn btn-outline btn-sm" disabled>{{t.statusBooked}}</button>
+          <button wx:elif="{{item.available <= 0}}" class="btn btn-outline btn-sm" disabled>{{t.statusFull}}</button>
+          <button wx:else class="btn btn-primary btn-sm" data-id="{{item.id}}" bindtap="book">{{t.homeBookingAction}}</button>
         </view>
       </view>
     </view>
@@ -41,20 +41,20 @@
     <view class="card" wx:for="{{days}}" wx:key="date">
       <view class="card-head">
         <text class="card-title">{{item.label}}</text>
-        <text class="card-sub">{{item.sessions.length}} 项</text>
+        <text class="card-sub">{{item.sessions.length}} {{t.schCountUnit}}</text>
       </view>
-      <view wx:if="{{!item.sessions.length}}" class="empty">当天没有安排</view>
+      <view wx:if="{{!item.sessions.length}}" class="empty">{{t.schNoArrangement}}</view>
       <view class="list-item" wx:for="{{item.sessions}}" wx:for-item="session" wx:key="id">
         <view class="list-item-main">
-          <text class="list-item-title">{{session.course.name}}</text>
-          <text class="list-item-meta">{{session.start_time}}–{{session.end_time}} · {{session.teacher.name}} · {{session.room.name}}</text>
-          <text class="list-item-meta">余位 {{session.available}} / {{session.capacity}}</text>
+          <text class="list-item-title">{{session.courseName}}</text>
+          <text class="list-item-meta">{{session.start_time}}–{{session.end_time}} · {{session.teacherName}} · {{session.roomName}}</text>
+          <text class="list-item-meta">{{t.seatsLeft}} {{session.available}} / {{session.capacity}}</text>
         </view>
         <view class="list-item-side">
-          <button wx:if="{{session.past}}" class="btn btn-outline btn-sm" disabled>已结束</button>
-          <button wx:elif="{{session.booked}}" class="btn btn-outline btn-sm" disabled>已预约</button>
-          <button wx:elif="{{session.available <= 0}}" class="btn btn-outline btn-sm" disabled>已满员</button>
-          <button wx:else class="btn btn-primary btn-sm" data-id="{{session.id}}" bindtap="book">预约</button>
+          <button wx:if="{{session.past}}" class="btn btn-outline btn-sm" disabled>{{t.statusEnded}}</button>
+          <button wx:elif="{{session.booked}}" class="btn btn-outline btn-sm" disabled>{{t.statusBooked}}</button>
+          <button wx:elif="{{session.available <= 0}}" class="btn btn-outline btn-sm" disabled>{{t.statusFull}}</button>
+          <button wx:else class="btn btn-primary btn-sm" data-id="{{session.id}}" bindtap="book">{{t.homeBookingAction}}</button>
         </view>
       </view>
     </view>
