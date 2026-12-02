@@ -2482,3 +2482,45 @@
 - `npm run build`（`tsc -b`）通过。
 - CDP 实测打印：打印窗口内容尺寸 1523×993（A3 横向可打印区域 1527×1062），`Page.printToPDF` 页数 = **1**；`@media print` 兜底路径在视口高 1000 px 与 1400 px 两种情况下页数均为 **1**。
 - CDP 实测主题：`sunrise` / `sakura` 下 `data-theme` 正确，侧边栏底色 `rgb(255,248,240)` / `rgb(255,249,251)`，导航文字 `rgb(138,63,16)` / `rgb(142,47,82)`，品牌字 `rgb(107,52,16)` / `rgb(124,37,71)`，主题浮层 7 个选项；`npm run build` 后重新截图确认明亮主题观感。
+
+## 六十五、明亮主题侧边栏可读性与主题按钮图标（2026-12-02）
+
+### 1. 明亮主题下侧边栏的文字看不清
+
+**现象**：切到 `sunrise` / `sakura` 两套明亮配色后，左侧导航的分组标题（「排课中心」「资源与商品」等）几乎看不见，鼠标移上去展开的子菜单浮层里文字发白，普通导航文字与品牌副标题也偏淡。
+
+**根因**：这几处颜色是按深色侧边栏写死的，不随主题切换：
+
+- `.admin-nav-heading { color: #d3dfd7 }` —— 分组标题固定浅灰白。
+- `.admin-nav-group:hover > .admin-nav-heading { color: #fff }` —— 悬停固定白字。
+- `.admin-nav-children { background: var(--pine-950) }` —— 浮层背景固定深绿；浮层里的链接沿用 `.admin-nav a` 的 `--sidebar-text`（浅色），落到浅底主题上文字与背景一个调子。
+
+**做法**：新增两组侧边栏变量并逐主题赋值。
+
+- 分组标题：`--sidebar-heading` / `--sidebar-heading-hover-bg` / `--sidebar-heading-hover-fg`；浮层：`--sidebar-pop-bg` / `--sidebar-pop-border` / `--sidebar-pop-fg` / `--sidebar-pop-hover-bg` / `--sidebar-pop-hover-fg`。
+- `sunrise` / `sakura` 两套明亮主题下，浮层改成近白浅底 + 深色文字 + 同色系边框，分组标题换成与主色同系的深棕 / 玫红；同时把 `--sidebar-text`（普通导航文字）、`--sidebar-text-dim`、`--sidebar-brand-sub` 一并加深，保证对比度 ≥ 4.5:1。
+- 浮层内的链接另起选择器 `.admin-nav .admin-nav-children a`（含 `:hover`），不再被外层 `.admin-nav a` 的浅色文字覆盖。
+
+### 2. 主题切换按钮：色块 → 调色盘图标
+
+**现象**：导航底部第 4 个标记是一个实心圆点，填的是当前主题色（`--theme-swatch`）。松墨绿主题下就是一颗深绿圆点压在深绿侧边栏上，基本看不见。
+
+**做法**：
+
+- `src/components/UI.tsx` 的图标表新增 `palette`（feather 风格调色盘 + 三个色点），`IconName` 联合类型同步补 `palette`。
+- `src/layouts/AdminLayout.tsx` 的主题按钮由 `<span/>` 改为 `<Icon name="palette" size={17}/>`，去掉 `style={{ "--theme-swatch": ... }}` 行内样式与 `type CSSProperties` 导入（`noUnusedLocals` 闸门会因未使用的导入报错）。
+- `src/styles.css`：`.sidebar-quick-theme` 改为 `color: var(--sidebar-fg)`（跟随侧边栏文字色，不随主题色走），删掉只服务于圆点的 `.sidebar-quick-theme > span` 与 `--sidebar-swatch-ring` 变量。
+- 主题选择浮层不变：仍是 7 套配色，浮层里用色块表示各套主题色，当前的一套标「当前」。
+
+### 3. 文档
+
+- `public/help.html`：FAQ「左侧导航底部的四个标记和主题色怎么用」中「主题色块」改为「调色盘图标」。
+- `public/changelog-details.html`：新增 BATCH 53 章节、概览块与 hero 段落，批次计数 52 → 53、修复数 52 → 53，新增 3 张截图（168–170）。
+- `docs/CHANGELOG_CLIENT.md`：新增置顶条目，界面截图张数 167 → 170。
+- `src/lib/changelog.ts`：新增 BATCH 53 条目。
+
+### 4. 验证
+
+- `npm run build`（`tsc -b`）通过。
+- CDP 实测：三套主题下按钮均渲染为 `<svg>` 调色盘图标，pine 描边 `rgb(255,255,255)` / 侧边栏 `rgb(16,46,39)`，sunrise 描边 `rgb(74,44,25)` / 侧边栏 `rgb(255,248,240)`，sakura 描边 `rgb(74,37,48)` / 侧边栏 `rgb(255,249,251)`，按钮尺寸 40×40。
+- CDP 实测可读性：sakura 分组标题 `rgb(147,52,90)`、sunrise 分组标题 `rgb(138,74,22)`；浮层底色 `rgb(255,253,253)` / `rgb(255,253,251)`，浮层文字 `rgb(74,37,48)` / `rgb(74,44,25)`；导航选中底色 `rgb(247,221,231)` / `rgb(247,227,205)`。

@@ -12,6 +12,26 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-12-02",
     version: APP_VERSION,
+    title: { zh: "明亮主题下侧边栏看得清，主题按钮换成调色盘图标", en: "Readable light-theme sidebar, palette icon for themes" },
+    summary: { zh: "上一批把侧边栏整套装成随主题切换之后，还剩两处尾巴没收，这一批一起修掉。一是浅底上的字太淡：分组标题（「排课中心」「资源与商品」这些）、鼠标移上去展开的子菜单浮层、部分导航文字与品牌副标题仍然是按深色侧边栏写死的浅色值，落到米白或淡粉的底上几乎消失。现在这些颜色全部拆成随主题切换的变量——明亮主题下分组标题换成与主色同系的深棕 / 玫红，子菜单浮层改成近白浅底 + 深色文字 + 同色系边框，导航正文与副标题一并加深，对比度都在 4.5:1 以上；顺带修掉一个老问题，变量表里的 --sidebar-text 曾经写成自己引用自己，等于没有取值。二是导航底部的主题按钮：原来是一颗填着当前主题色的实心圆点，松墨绿主题下就是深绿圆点压在深绿侧边栏上，基本看不见，用户不知道那里能点；现在换成调色盘图标，只用一种颜色、跟随侧边栏文字色，7 套配色下都一眼可辨，点开仍是 7 套配色可选，主题依旧跟着当前登录账号保存。", en: "Two loose ends from the previous release are settled here. First, some text was too pale on the light backgrounds: the sidebar group headings (排课中心, 资源与商品 and the rest), the sub-menu flyout that opens on hover, parts of the navigation text and the brand subtitle were all still hard-coded for the dark sidebar, so on a cream or blush background they more or less disappeared. These colours are now theme variables too — on bright themes the group headings turn a deep brown or rose to match the main colour, the flyout becomes a near-white panel with dark text and a matching border, and the navigation text and subtitle are darkened, all above a 4.5:1 contrast ratio. An old defect is fixed along the way: --sidebar-text was defined as a reference to itself, which meant it had no value. Second, the theme button in the sidebar footer used to be a solid dot filled with the current theme colour, so on the pine theme it was a dark green dot on a dark green sidebar — practically invisible, and nobody knew it could be clicked. It is now a palette icon drawn in a single colour that follows the sidebar text colour, clearly visible under all seven palettes; clicking it still offers the same seven palettes, and the theme is still saved against the signed-in account." },
+    groups: [
+      { title: { zh: "明亮主题下侧边栏的文字全部看得清", en: "Everything in the light-theme sidebar is readable" }, points: [
+        { zh: "分组标题（排课中心、资源与商品等）改成随主题切换", en: "Group headings now follow the theme" },
+        { zh: "展开的子菜单浮层改成近白浅底 + 深色文字 + 同色系边框", en: "The sub-menu flyout becomes a near-white panel with dark text" },
+        { zh: "导航正文与品牌副标题在明亮主题下加深，对比度均在 4.5:1 以上", en: "Navigation text and brand subtitle darkened, contrast above 4.5:1" },
+        { zh: "修掉 --sidebar-text 自己引用自己的老问题", en: "The self-referencing --sidebar-text variable is fixed" },
+      ] },
+      { title: { zh: "主题切换按钮改成调色盘图标", en: "The theme button is now a palette icon" }, points: [
+        { zh: "原来那颗与主题同色的圆点基本看不见，已换成调色盘图标", en: "The invisible theme-coloured dot becomes a palette icon" },
+        { zh: "图标只用一种颜色，7 套配色下都一眼可辨", en: "One colour only — visible under all seven palettes" },
+        { zh: "点开仍是 7 套配色，当前的一套标着「当前」", en: "Clicking it still offers seven palettes, with the current one marked" },
+        { zh: "主题依旧跟随当前登录账号保存", en: "The theme is still saved to the signed-in account" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-02",
+    version: APP_VERSION,
     title: { zh: "打印只有一张纸，主题色加两套明亮配色", en: "One sheet of paper, two brighter themes" },
     summary: { zh: "上一批把大屏改成深色、把 Ctrl+P 改成打印当前画面之后，紧接着冒出两个尾巴，这一批一并收掉。一是打印多出一张空白纸：按 Ctrl+P 时打印预览写着「共 2 张」，第二张整张全白——后台页面的最小高度正好等于一整页，纸面宽度也没有按 A3 锁住，内容稍微高一点点就溢到了第二页，溢出来的那点在白纸上什么也看不见。现在纸面宽度锁死在 A3 横向的可打印区域，页面高度改成「内容多高纸就多高」，再把当天全部教室整体缩放压进一页，打印预览从 2 张回到 1 张；用浏览器菜单直接打印也一样只有一页。二是配色都是深色：新增的雾霭蓝、暖陶棕、暮山紫、墨岩灰四套侧边栏都是深色，这一批补上晨曦橙与樱花粉两套明亮浅色配色，连同原来的松墨绿共 7 套；为了让明亮配色站得住，侧边栏的底色、文字、悬停、选中、品牌字与头像一整套颜色都改成随主题切换的变量，品牌字在浅底上也换成深色——原来固定白字，浅底上几乎看不见。主题仍然跟随当前登录账号保存。", en: "Two loose ends from the previous release are settled here. First, printing produced a blank second sheet: Chrome’s preview said “2 pages” and the second one was completely empty — the admin page’s minimum height is exactly one page tall, and the width was never locked to A3, so anything a little taller spilled onto page two, where it was invisible on white paper. The width is now pinned to A3 landscape’s printable area, the page height follows the content, and the whole board is scaled down to fit one sheet: the preview is back to a single page, and printing through the browser menu gives the same result. Second, the palettes were all dark: mist blue, clay, dusk violet and slate all had dark sidebars. Two bright ones join them now — sunrise orange and sakura pink — making seven in all. The sidebar’s background, text, hover, active state, brand lettering and avatar now all follow the theme, and the brand lettering turns dark on light sidebars; it used to be fixed white and was nearly invisible on a pale background. The theme is still saved against the signed-in account." },
     groups: [
