@@ -3,6 +3,21 @@ const i18n = require("../../utils/i18n");
 
 const TAB_ROUTES = ["pages/home/home", "pages/schedule/schedule", "pages/me/me"];
 
+/** wx.login 换 code：微信登录的第一步。 */
+function wxLoginCode() {
+  return new Promise((resolve, reject) => {
+    wx.login({
+      success(res) {
+        if (res && res.code) resolve(res.code);
+        else reject(new Error(i18n.t("errWxLogin")));
+      },
+      fail() {
+        reject(new Error(i18n.t("errWxLogin")));
+      },
+    });
+  });
+}
+
 Page({
   data: {
     t: {},
@@ -16,6 +31,9 @@ Page({
     devCode: "",
     devCodeText: "",
     redirect: "",
+    wechatAvailable: false,
+    wechatTicket: "",
+    wechatStep: "",
   },
 
   onLoad(options) {
@@ -23,6 +41,7 @@ Page({
     this.setData({ phone: getPhone(), redirect, t: i18n.dict() });
     i18n.applyChrome("nav_login");
     if (getToken()) this.leave();
+    this.loadAppConfig();
   },
 
   onShow() {
@@ -32,6 +51,16 @@ Page({
 
   onUnload() {
     if (this.timer) clearInterval(this.timer);
+  },
+
+  /** 后台是否开放了微信登录（没配小程序 AppID 就不显示微信入口）。 */
+  async loadAppConfig() {
+    try {
+      const config = await request({ url: "/api/public/app-config" });
+      this.setData({ wechatAvailable: !!(config && config.wechat_login) });
+    } catch (err) {
+      // 拿不到开关就只留手机号验证码登录，不打扰会员。
+    }
   },
 
   onPhoneInput(event) {
@@ -78,6 +107,61 @@ Page({
         this.timer = null;
       }
     }, 1000);
+  },
+
+  /** 微信一键登录：已绑过手机号的直接登录，没绑的引导授权手机号。 */
+  async wechatLogin() {
+    if (this.data.submitting) return;
+    this.setData({ submitting: true, error: "", message: "", devCode: "", devCodeText: "" });
+    try {
+      const code = await wxLoginCode();
+      const result = await request({ url: "/api/public/auth/wechat/login", method: "POST", data: { code } });
+      if (result && result.access_token) {
+        this.finish(result.access_token, result.member && result.member.phone);
+        return;
+      }
+      this.setData({ wechatTicket: (result && result.ticket) || "", wechatStep: "bind" });
+    } catch (err) {
+      this.setData({ error: err.message });
+    } finally {
+      this.setData({ submitting: false });
+    }
+  },
+
+  /** 用户点了「授权手机号」按钮：拿授权码换手机号并绑定到会员档案。 */
+  async onGetPhoneNumber(event) {
+    if (this.data.submitting) return;
+    const detail = (event && event.detail) || {};
+    if (detail.errMsg && detail.errMsg.indexOf("ok") < 0) {
+      this.setData({ error: this.data.t.loginWechatDenied, wechatStep: "" });
+      return;
+    }
+    const code = detail.code || "";
+    if (!code) {
+      this.setData({ error: this.data.t.loginWechatNoCode });
+      return;
+    }
+    this.setData({ submitting: true, error: "", message: "" });
+    try {
+      const result = await request({
+        url: "/api/public/auth/wechat/bind-phone",
+        method: "POST",
+        data: { ticket: this.data.wechatTicket, code },
+      });
+      this.finish(result.access_token, result.member && result.member.phone);
+    } catch (err) {
+      this.setData({ error: err.message });
+    } finally {
+      this.setData({ submitting: false });
+    }
+  },
+
+  finish(token, phone) {
+    setToken(token);
+    if (phone) setPhone(phone);
+    this.setData({ wechatStep: "" });
+    wx.showToast({ title: this.data.t.loginSuccess, icon: "success" });
+    setTimeout(() => this.leave(), 600);
   },
 
   async login() {

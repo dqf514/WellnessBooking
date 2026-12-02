@@ -5,6 +5,16 @@
   </view>
 
   <view class="card">
+    <block wx:if="{{wechatAvailable}}">
+      <button class="btn btn-wechat btn-block" loading="{{submitting}}" disabled="{{submitting}}" bindtap="wechatLogin">{{t.loginWechat}}</button>
+      <text class="login-tip wechat-tip">{{t.loginWechatTip}}</text>
+      <view wx:if="{{wechatStep === 'bind'}}" class="wechat-bind">
+        <text class="wechat-bind-tip">{{t.loginWechatBindTip}}</text>
+        <button class="btn btn-primary btn-block" open-type="getPhoneNumber" bindgetphonenumber="onGetPhoneNumber" loading="{{submitting}}" disabled="{{submitting}}">{{t.loginWechatBindButton}}</button>
+      </view>
+      <view class="login-divider"><text>{{t.loginOtherWay}}</text></view>
+    </block>
+
     <view class="field">
       <text class="field-label">{{t.loginPhone}}</text>
       <input class="input" type="number" maxlength="11" placeholder="{{t.loginPhonePlaceholder}}" value="{{phone}}" bindinput="onPhoneInput"/>

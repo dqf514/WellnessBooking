@@ -29,6 +29,7 @@
           <view class="profile-main">
             <text class="profile-name">{{member.name || t.member}}</text>
             <text class="profile-phone">{{member.phone}}</text>
+            <text wx:if="{{member.wx_bound}}" class="profile-wx">{{t.loginWechatBound}}</text>
             <text class="avatar-tip">{{t.meAvatarTip}}</text>
           </view>
         </view>

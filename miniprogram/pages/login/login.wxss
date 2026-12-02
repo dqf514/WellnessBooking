@@ -6,3 +6,10 @@
 .code-input { flex: 1; }
 .code-btn { flex: 0 0 auto; margin-left: 16rpx; min-height: 88rpx; padding: 0 26rpx; font-size: 26rpx; }
 .login-tip { display: block; margin-top: 24rpx; font-size: 23rpx; color: var(--muted); line-height: 1.7; }
+/* 微信登录：微信绿按钮 + 授权手机号的补充说明 */
+.btn-wechat { background: #07c160; color: #fff; }
+.wechat-tip { margin-top: 14rpx; text-align: center; }
+.wechat-bind { margin-top: 20rpx; padding: 22rpx; border: 1rpx solid var(--line); border-radius: 16rpx; background: var(--sage-100); }
+.wechat-bind-tip { display: block; margin-bottom: 16rpx; color: var(--pine-900); font-size: 25rpx; line-height: 1.6; }
+.login-divider { display: flex; align-items: center; gap: 16rpx; margin: 28rpx 0 24rpx; color: var(--muted); font-size: 23rpx; }
+.login-divider::before, .login-divider::after { flex: 1; height: 1rpx; background: var(--line); content: ""; }

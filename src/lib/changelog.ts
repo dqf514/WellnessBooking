@@ -2,13 +2,42 @@
 export const APP_VERSION = "1.1.0";
 export const APP_RELEASE_DATE = "2026-12-02";
 export const API_VERSION = "v1.0.0";
-export const API_ENDPOINT_COUNT = 165;
+export const API_ENDPOINT_COUNT = 167;
 
 export interface ChangelogText { zh: string; en: string }
 export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] }
 export interface ChangelogRelease { date: string; version: string; title: ChangelogText; summary: ChangelogText; groups: ChangelogGroup[] }
 
 export const changelogReleases: ChangelogRelease[] = [
+  {
+    date: "2026-12-02",
+    version: APP_VERSION,
+    title: { zh: "小程序微信一键登录，绑定微信里的手机号", en: "One-tap WeChat sign-in with phone binding" },
+    summary: { zh: "小程序登录以前只有「手机号 + 短信验证码」一种方式，会员第一次用要先等验证码。现在登录页多了一颗微信绿的「微信一键登录」按钮：点一下即用微信身份登录。第一次用微信登录、后台还没有对应手机号时，页面会展开一块浅色的授权区，引导会员授权微信里绑定的手机号；允许后就用这个手机号建档，或者绑定到馆里已有的那份会员档案（预约、会员卡、购卡记录全部对得上），随后自动登录。授权过一次以后再点就直接进，不用再输验证码。会员点了拒绝也不会卡住——页面给出中文提示，手机号加验证码登录照旧可用。绑好之后「我的」页手机号下方会出现一枚绿色的「已绑定微信账号」标记；同一个手机号不允许绑第二个微信，冲突时提示改用手机号验证码登录。按钮是否显示由后台开关决定：只有服务器上配置了小程序的 AppID 与 AppSecret（WX_APPID / WX_SECRET）时才出现，没配置时小程序照常用手机号验证码登录，不影响使用。网页会员端的登录方式没有改动。", en: "The mini program used to offer only a mobile number plus an SMS code, so a first-time member had to wait for a text. The sign-in page now carries a WeChat-green “Sign in with WeChat” button: one tap signs you in with your WeChat identity. The first time, when the backend has no phone number for that WeChat account yet, the page opens a light panel asking the member to authorise the mobile number linked to their WeChat; once allowed, that number either creates a profile or attaches to the member profile the venue already has — bookings, membership cards and card orders all line up — and you are signed in automatically. After that a single tap goes straight in, no verification code. Declining the authorisation does not block anything: the page explains in Chinese and the phone-and-code route stays available. Once linked, a green “WeChat account linked” mark appears under the phone number on the “Me” page. One mobile number cannot be linked to two WeChat accounts; if it is already linked elsewhere, you are asked to sign in with the verification code instead. Whether the button appears is decided by a backend switch: it shows only once the mini program’s AppID and AppSecret (WX_APPID / WX_SECRET) are configured on the server — without them the mini program keeps using the verification code exactly as before. The web member site is unchanged." },
+    groups: [
+      { title: { zh: "微信一键登录", en: "One-tap WeChat sign-in" }, points: [
+        { zh: "登录页新增微信绿按钮，点一下即用微信身份登录", en: "A WeChat-green button signs you in with one tap" },
+        { zh: "已绑过手机号的会员直接进，不用再点任何东西", en: "Members already linked go straight in" },
+        { zh: "原来的手机号 + 验证码表单完整保留", en: "The phone-and-code form stays exactly as it was" },
+      ] },
+      { title: { zh: "首次引导授权手机号", en: "Authorising the phone number" }, points: [
+        { zh: "页面说明要授权什么，再给出「授权手机号并登录」按钮", en: "The page says what is being authorised, then offers the button" },
+        { zh: "有档案就绑定过去，没有就按这个手机号新建", en: "Existing profiles are linked; new ones are created from the number" },
+        { zh: "点了拒绝也能继续用手机号验证码登录", en: "Declining still leaves the verification-code sign-in available" },
+        { zh: "授权凭证一次性、15 分钟有效，过期会提示重新发起", en: "The ticket is single-use and valid for 15 minutes" },
+      ] },
+      { title: { zh: "绑定状态看得见", en: "The binding is visible" }, points: [
+        { zh: "「我的」页手机号下方显示绿色「已绑定微信账号」标记", en: "A green “WeChat account linked” mark appears on the Me page" },
+        { zh: "一个手机号不能绑两个微信，冲突时给出中文提示", en: "One number cannot hold two WeChat accounts" },
+        { zh: "后台会员档案也记下这个微信，接口里以 wx_bound 标明", en: "The backend records the binding and reports it as wx_bound" },
+      ] },
+      { title: { zh: "开关与配置", en: "Switch and configuration" }, points: [
+        { zh: "后台开关 wechat_login 决定小程序是否显示微信入口", en: "The wechat_login switch controls the button" },
+        { zh: "没配小程序 AppID 与 AppSecret 时按钮不出现，功能不受影响", en: "Without the credentials the button stays hidden and nothing breaks" },
+        { zh: "微信侧的报错都翻成中文提示，不给会员看英文错误码", en: "WeChat error codes are translated into Chinese" },
+      ] },
+    ],
+  },
   {
     date: "2026-12-02",
     version: APP_VERSION,

@@ -2552,3 +2552,51 @@
 - `npm run build`（`tsc -b`）通过；后端 `python -c "from app.themes import ..."` 校验通过，键名表为 `pine / mist / wine / dusk / klein / sunrise / sakura`。
 - CDP 实测：`wine` 侧边栏底色 `rgb(44,17,25)`、主按钮 `rgb(90,31,45)`；`klein` 侧边栏底色 `rgb(11,28,78)`、主按钮 `rgb(30,63,158)`；主题浮层 7 项依次为 松墨绿 / 雾霭蓝 / 醇酒红 / 暮山紫 / 克莱因蓝 / 晨曦橙 / 樱花粉。
 - 兼容实测：`PATCH /api/auth/me {"theme":"clay"}` 后再读回为 `wine`，`slate` → `klein`；测试结束后账号主题已恢复 `pine`。
+
+## 六十七、小程序微信一键登录与绑定微信手机号（2026-12-02）
+
+### 1. 后端：微信服务与两个公开接口
+
+- **新增 `backend/app/wechat_service.py`**：基于标准库 `urllib` 的微信接口客户端（不引第三方依赖）。
+  - `code_to_session(code)`：`GET /sns/jscode2session`，`wx.login` 的 code 换 `openid` / `unionid` / `session_key`。
+  - `access_token()`：`GET /cgi-bin/token` 客户端凭证，进程内缓存，提前 60 秒过期。
+  - `phone_by_code(code)`：`POST /wxa/business/getuserphonenumber`，手机号授权 code 换手机号。
+  - `_ERROR_MESSAGES` 把 40013 / 40029 / 40003 / 40226 / 45011 / 50107 等微信错误码翻成中文提示；网络异常、超时、非 JSON 响应统一兜底成中文，不把异常栈或英文错误码透给会员。
+  - `wechat_enabled()`：两个环境变量 `WX_APPID` / `WX_SECRET` 都配了才算开通。
+- **新增 `backend/app/config.py` 的 `WX_APPID` / `WX_SECRET` / `WX_API_BASE`**：`WX_API_BASE` 默认 `https://api.weixin.qq.com`，联调时可指向本地 mock（仅测试用）。
+- **新增两个公开接口**（`backend/app/routers/public.py`）：
+  - `POST /api/public/auth/wechat/login`：code 换 openid。已绑过手机号的会员直接返回 `{ access_token, member, need_phone: false }`；没绑的返回 `{ need_phone: true, ticket }`，`ticket` 是 15 分钟有效的一次性凭证。
+  - `POST /api/public/auth/wechat/bind-phone`：用 ticket + 手机号授权 code 换手机号，按手机号找到会员档案（找不到就新建，来源记「微信小程序」）并写入 openid，返回会员令牌。
+- **`GET /api/public/app-config` 新增 `wechat_login` 布尔**：小程序据此决定是否显示微信入口，没配置时为 `false`，小程序自动只保留手机号验证码登录。
+- **票据**：`backend/app/security.py` 新增 `create_wechat_ticket()` / `read_wechat_ticket()`，沿用既有 JWT 工具但 `sub` 前缀用 `wx:`，与 `staff:` / `member:` 区分开。
+
+### 2. 数据层
+
+- `backend/app/models.py`：`Member` 新增 `wx_openid`（String 64，索引）与 `wx_unionid`（String 64，索引）。
+- `backend/app/database.py`：`ensure_schema()` 的 `additions` 同步补上两列（旧库启动即自动补齐）；`ensure_constraints()` 增加部分唯一索引 `ux_members_wx_openid ON members(wx_openid) WHERE wx_openid IS NOT NULL AND wx_openid != '' AND deleted_at IS NULL`，保证一个微信号在未删除会员里只绑一次。
+- `backend/app/serializers.py`：`member_dict()` 增加 `wx_bound`（是否已绑微信）。
+
+### 3. 小程序端
+
+- `miniprogram/pages/login/login.js` 重写登录流程：
+  - `wxLoginCode()` 封装 `wx.login` 取一次性 code；
+  - `loadAppConfig()` 拉 `/api/public/app-config`，按 `wechat_login` 决定是否显示微信入口；
+  - `wechatLogin()` 调 `/auth/wechat/login`，有令牌直接 `finish()`，否则落到 `wechatStep = "bind"` 并保存 ticket；
+  - `onGetPhoneNumber(event)` 处理 `open-type="getPhoneNumber"` 回调：拒绝授权（`errMsg` 不含 ok）给中文提示并退回普通登录；拿到 code 后调 `/auth/wechat/bind-phone` 完成绑定与登录。
+- `login.wxml` / `login.wxss`：新增微信绿按钮（`.btn-wechat #07c160`）、授权区（`.wechat-bind`）与「其他登录方式」分隔线；原有手机号 + 验证码表单保留。
+- `miniprogram/utils/i18n.js`：新增 9 条词条（中英各一份）——微信登录按钮、说明、授权提示、拒绝提示、已绑定标记、其他登录方式等。
+- `miniprogram/pages/me/me.wxml` / `me.wxss`：手机号下方按 `member.wx_bound` 显示绿色「已绑定微信账号」标记。
+
+### 4. 文档
+
+- `docs/API.md`：新增 4.21 / 4.22 两个接口说明，`app-config` 响应补 `wechat_login`，接口总数 165 → 167；重新生成 `public/api-docs.html`（19 章 167 个接口）。
+- `public/help.html`：会员端「手机号登录」一节补微信登录的三条说明（怎么用、需要什么配置、绑定冲突怎么办）。
+- `public/changelog-details.html`：新增 BATCH 55 章节、概览块与 hero 段落，批次计数 54 → 55、接口数 165 → 167，新增 3 张截图（174–176）。
+- `docs/CHANGELOG_CLIENT.md`：新增置顶条目，界面截图张数 173 → 176。
+- `src/lib/changelog.ts`：新增 BATCH 55 条目，`API_ENDPOINT_COUNT` 165 → 167。
+
+### 5. 验证
+
+- 后端重启后 `GET /api/public/app-config` 返回 `"wechat_login": false`（本机未配置 AppID）；`POST /api/public/auth/wechat/login` 返回中文提示「微信登录尚未开通，请使用手机号验证码登录」；`POST /api/public/auth/wechat/bind-phone` 用无效 ticket 返回「微信登录凭证无效或已过期，请重新发起微信登录」。
+- 本地 mock 微信接口（`.shot/wx_mock.py`）+ 独立测试库（`DATABASE_URL` 指向临时文件，不碰本机正式库）跑通全流程：首次登录返回 `need_phone: true` 与 ticket → 绑定手机号后拿到会员令牌且 `wx_bound = true` → 再次微信登录直接发令牌；同一手机号换微信绑定返回 `409`「该手机号已绑定其他微信，请改用手机号验证码登录」；改用短信验证码登录同一手机号落到同一份会员档案。
+- 小程序逻辑在 Node 桩环境（`.shot/mp_wx_harness.cjs`）跑真实页面 js：微信入口显示、进入授权步骤、拒绝授权的中文提示、授权后登录并保存令牌与手机号、会员资料 `wx_bound = true`，共 10 项断言全部通过。

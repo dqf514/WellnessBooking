@@ -48,6 +48,7 @@
 .profile-main { margin-left: 24rpx; }
 .profile-name { display: block; font-size: 34rpx; font-weight: 600; color: var(--pine-900); }
 .profile-phone { display: block; margin-top: 6rpx; color: var(--muted); font-size: 26rpx; }
+.profile-wx { display: inline-block; margin-top: 8rpx; padding: 2rpx 14rpx; border-radius: 8rpx; background: #e7f7ec; color: #07a552; font-size: 21rpx; }
 .avatar-tip { display: block; margin-top: 8rpx; color: var(--muted); font-size: 22rpx; }
 
 /* 快捷入口：横向图标，参考首页四个入口的画法 */

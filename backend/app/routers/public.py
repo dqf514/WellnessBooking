@@ -14,10 +14,11 @@ from ..log_util import audit
 from ..membership_service import voucher_dict
 from ..models import AppSettings, Booking, CardProduct, ClassSession, Course, ExperienceVoucher, Member, MemberCard, MemberCardShare, Teacher, Transaction
 from ..runtime_flags import demo_login_enabled
-from ..security import create_access_token
+from ..security import create_access_token, create_wechat_ticket, read_wechat_ticket
 from ..serializers import booking_dict, card_dict, course_dict, member_booking_dict, member_dict, product_dict, session_dict, teacher_dict, transaction_dict
 from ..sms_service import notify_booking, send_otp, verify_otp
 from ..upload_service import remove_upload, save_image
+from ..wechat_service import WechatError, code_to_session, phone_by_code, wechat_enabled
 from ..utils import add_days, as_int, clean_payload, session_datetime, today, valid_date, valid_phone
 
 router = APIRouter(prefix="/api/public", tags=["public"])
@@ -79,7 +80,7 @@ def branding(db: Session = Depends(get_db)):
 def app_config(db: Session = Depends(get_db)):
     """登录页需要的运行期开关（不含任何敏感数据）。"""
     settings = db.get(AppSettings, 1)
-    return {"demo_login": demo_login_enabled(db), "captcha": True if settings is None else bool(settings.captcha_enabled)}
+    return {"demo_login": demo_login_enabled(db), "captcha": True if settings is None else bool(settings.captcha_enabled), "wechat_login": wechat_enabled()}
 
 
 @router.get("/member-guide.pdf")
@@ -127,6 +128,65 @@ def member_login(payload: dict = Body(...), db: Session = Depends(get_db)):
     if not member.active:
         raise HTTPException(403, "会员账号已停用，请联系前台")
     return {"access_token": create_access_token(f"member:{member.id}", "member"), "member": member_dict(member)}
+
+
+@router.post("/auth/wechat/login")
+def wechat_login(payload: dict = Body(...), db: Session = Depends(get_db)):
+    """微信一键登录：code 换 openid。
+
+    已经绑过手机号的微信用户直接返回会员令牌；还没绑的返回一张 15 分钟有效的票据，
+    由前端引导用户授权微信手机号后再调 /auth/wechat/bind-phone 绑定。
+    """
+    code = str(payload.get("code", "")).strip()
+    try:
+        session = code_to_session(code)
+    except WechatError as exc:
+        raise HTTPException(400, str(exc))
+    member = db.query(Member).filter(Member.wx_openid == session["openid"], Member.deleted_at.is_(None)).first()
+    if member:
+        if not member.active:
+            raise HTTPException(403, "会员账号已停用，请联系前台")
+        if member.phone:
+            return {"access_token": create_access_token(f"member:{member.id}", "member"), "member": member_dict(member), "need_phone": False}
+    ticket = create_wechat_ticket(session["openid"], session.get("unionid") or "")
+    return {"need_phone": True, "ticket": ticket}
+
+
+@router.post("/auth/wechat/bind-phone")
+def wechat_bind_phone(payload: dict = Body(...), db: Session = Depends(get_db)):
+    """把微信授权到的手机号绑到会员档案上（首次微信登录时用）。
+
+    手机号已经在档的，直接把微信绑到那位会员上；没有档案的按手机号新建一个会员档案。
+    """
+    ticket = str(payload.get("ticket", "")).strip()
+    code = str(payload.get("code", "")).strip()
+    if not ticket or not code:
+        raise HTTPException(400, "缺少微信授权信息，请重新登录")
+    claims = read_wechat_ticket(ticket)
+    if not claims:
+        raise HTTPException(400, "微信登录凭证无效或已过期，请重新发起微信登录")
+    openid = str(claims.get("sub", ""))[3:]
+    unionid = str(claims.get("unionid") or "")
+    try:
+        phone = phone_by_code(code)
+    except WechatError as exc:
+        raise HTTPException(400, str(exc))
+    member = db.query(Member).filter(Member.phone == phone, Member.deleted_at.is_(None)).first()
+    if member is None:
+        name = str(payload.get("name", "")).strip() or f"会员{phone[-4:]}"
+        member = Member(name=name, phone=phone, source="微信小程序")
+        db.add(member)
+    elif member.wx_openid and member.wx_openid != openid:
+        raise HTTPException(409, "该手机号已绑定其他微信，请改用手机号验证码登录")
+    if member.active is False:
+        db.rollback()
+        raise HTTPException(403, "会员账号已停用，请联系前台")
+    member.wx_openid = openid
+    if unionid:
+        member.wx_unionid = unionid
+    db.commit()
+    db.refresh(member)
+    return {"access_token": create_access_token(f"member:{member.id}", "member"), "member": member_dict(member), "need_phone": False}
 
 
 @router.get("/me")

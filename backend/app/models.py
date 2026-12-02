@@ -43,6 +43,9 @@ class Member(Base, TimestampMixin, SoftDeleteMixin):
     advisor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     emergency_phone: Mapped[str] = mapped_column(String(32), default="")
     wechat: Mapped[str] = mapped_column(String(80), default="")
+    # 微信小程序登录：openid 是微信用户在本小程序下的唯一标识，unionid 是开放平台下的唯一标识。
+    wx_openid: Mapped[str] = mapped_column(String(64), default="", index=True)
+    wx_unionid: Mapped[str] = mapped_column(String(64), default="", index=True)
     email: Mapped[str] = mapped_column(String(160), default="")
     photo_url: Mapped[str] = mapped_column(String(600), default="")
     notes: Mapped[str] = mapped_column(Text, default="")

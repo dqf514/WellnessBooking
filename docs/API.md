@@ -1,6 +1,6 @@
 # 音昱 Wellness API 对接文档
 
-> 版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 **165 个 HTTP 接口**。
+> 版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 **167 个 HTTP 接口**。
 >
 > 文档更新：2026-11-30 · 功能基线：预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税。
 >
@@ -360,7 +360,7 @@ curl -X POST "$API/api/auth/login" \
 - 新密码至少 8 位；原密码错误返回 `400`。
 - **响应**：`{ "ok": true }`。只更新当前 Token 对应员工。
 
-## 4. 会员端接口（21）
+## 4. 会员端接口（23）
 
 ### 4.1 会员端初始化数据
 
@@ -528,9 +528,10 @@ curl -X POST "$API/api/auth/login" \
 #### GET /api/public/app-config
 
 - **权限**：公开；**请求**：无。
-- **响应**：`{ demo_login: bool, captcha: bool }`。
+- **响应**：`{ demo_login: bool, captcha: bool, wechat_login: bool }`。
 - `demo_login` 为真时，员工登录页会预填演示账号 `admin / admin123` 并显示账号提示；正式上线前应在后台关闭该开关，或用环境变量 `LOGIN_DEMO_CREDENTIALS=false` 强制关闭。
 - `captcha` 为真时，账号密码登录需要图片验证码。
+- `wechat_login` 为真时表示后端已配置小程序 `WX_APPID` / `WX_SECRET`，小程序登录页显示「微信一键登录」入口；未配置时小程序只保留手机号验证码登录。
 
 ### 4.19 会员手机端操作指南 PDF
 
@@ -555,6 +556,26 @@ curl -H "Authorization: Bearer <会员令牌>" \
      -H "X-Check-In-Token: YYM1.<payload>.<signature>" \
      https://<域名>/api/public/me/check-in-code.png -o code.png
 ```
+
+### 4.21 微信一键登录
+
+#### POST /api/public/auth/wechat/login
+
+- **权限**：公开；**Body**：`code`（小程序 `wx.login` 拿到的临时登录凭证，一次性）。
+- **前置条件**：后端已配置环境变量 `WX_APPID` 与 `WX_SECRET`；未配置时返回 `400`，提示「微信登录尚未开通，请使用手机号验证码登录」。
+- **响应**：已绑过手机号的微信用户直接返回 `{ access_token, member, need_phone: false }`，令牌身份为会员；尚未绑定手机号时返回 `{ need_phone: true, ticket }`，`ticket` 是一张 15 分钟有效的微信登录票据，用于下一步授权手机号。
+- `code` 无效或过期时返回 `400`，提示「微信登录凭证无效，请重试」。
+
+### 4.22 绑定微信授权手机号
+
+#### POST /api/public/auth/wechat/bind-phone
+
+- **权限**：公开；**Body**：`ticket`（4.21 返回的票据）、`code`（`button open-type="getPhoneNumber"` 回调 `e.detail.code`），可选 `name`。
+- **响应**：`{ access_token, member, need_phone: false }`。
+- 手机号已在会员档案里：把微信绑定到该会员；档案里没有：按手机号新建会员（来源记为「微信小程序」）后再绑定。
+- 该手机号已绑定其它微信时返回 `409`，提示「该手机号已绑定其他微信，请改用手机号验证码登录」。
+- `ticket` 无效或过期时返回 `400`；微信侧未开通手机号快速验证组件时返回「微信账号未授权手机号，请改用手机号验证码登录」。
+- 绑定后该会员的 `wx_bound` 为 `true`，会员端「我的」页会显示「微信已绑定」标记。
 
 ## 5. 经营概览与基础元数据（2）
 

@@ -46,7 +46,7 @@ def ensure_schema():
         additions = {
             "users": {"theme": "VARCHAR(24) DEFAULT 'pine'"},
             "app_settings": {"logo_url": "VARCHAR(600) DEFAULT ''", "favicon_url": "VARCHAR(600) DEFAULT ''", "revenue_mode": "VARCHAR(20) DEFAULT 'auto'", "demo_login_enabled": "BOOLEAN DEFAULT 1", "captcha_enabled": "BOOLEAN DEFAULT 1", "mfa_enabled": "BOOLEAN DEFAULT 0", "demo_data_disabled": "BOOLEAN DEFAULT 0", "receipt_template": "VARCHAR(24) DEFAULT 'classic'", "receipt_options": "TEXT DEFAULT ''", "venue_latitude": "REAL DEFAULT 0", "venue_longitude": "REAL DEFAULT 0"},
-            "members": {"photo_url": "VARCHAR(600) DEFAULT ''", "email": "VARCHAR(160) DEFAULT ''", "external_id": "VARCHAR(64) DEFAULT ''", "legacy_category": "VARCHAR(80) DEFAULT ''", "legacy_customer_level": "VARCHAR(24) DEFAULT ''"},
+            "members": {"photo_url": "VARCHAR(600) DEFAULT ''", "email": "VARCHAR(160) DEFAULT ''", "external_id": "VARCHAR(64) DEFAULT ''", "legacy_category": "VARCHAR(80) DEFAULT ''", "legacy_customer_level": "VARCHAR(24) DEFAULT ''", "wx_openid": "VARCHAR(64) DEFAULT ''", "wx_unionid": "VARCHAR(64) DEFAULT ''"},
             "teachers": {"external_id": "VARCHAR(64) DEFAULT ''", "legacy_position": "VARCHAR(120) DEFAULT ''", "legacy_teacher_type": "VARCHAR(40) DEFAULT ''", "sort_order": "INTEGER DEFAULT 0"},
             "courses": {"external_id": "VARCHAR(64) DEFAULT ''"},
             "class_sessions": {"reserved_count": "INTEGER DEFAULT 0", "external_id": "VARCHAR(64) DEFAULT ''"},
@@ -97,6 +97,8 @@ def ensure_constraints():
     with engine.begin() as connection:
         connection.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ux_bookings_active_member_session ON bookings(session_id, member_id) WHERE status IN ('booked', 'checked_in', 'completed', 'no_show')"))
         connection.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ux_transactions_booking_revenue_sequence ON transactions(booking_id, revenue_sequence, kind) WHERE booking_id IS NOT NULL AND kind IN ('consumption', 'consumption_reversal')"))
+        # 同一个微信用户只能对应一个会员：openid 非空时唯一（空串不参与唯一性，保证老数据能建索引）。
+        connection.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ux_members_wx_openid ON members(wx_openid) WHERE wx_openid IS NOT NULL AND wx_openid != '' AND deleted_at IS NULL"))
         # 教练与员工账号的关联必须唯一；历史数据可能存在重复，先清理再建索引，
         # 并且建索引失败不能阻断服务启动。
         linked = connection.execute(text("SELECT id, user_id FROM teachers WHERE user_id IS NOT NULL AND deleted_at IS NULL ORDER BY id")).fetchall()
