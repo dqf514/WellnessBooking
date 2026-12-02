@@ -5,10 +5,11 @@ from .category_service import tax_rate as category_tax_rate
 from .models import Booking, CardProduct, ClassSession, Course, Member, MemberCard, Room, Teacher, Transaction, TransactionCategory, User
 from .permissions import role_capabilities
 from .utils import dt, json_loads, today
+from .themes import resolve_theme
 
 
 def user_dict(row: User) -> dict:
-    return {"id": row.id, "username": row.username, "full_name": row.full_name, "phone": row.phone or "", "role": row.role, "active": row.active, "theme": getattr(row, "theme", None) or "pine", "created_at": dt(row.created_at), "capabilities": role_capabilities(row.role)}
+    return {"id": row.id, "username": row.username, "full_name": row.full_name, "phone": row.phone or "", "role": row.role, "active": row.active, "theme": resolve_theme(getattr(row, "theme", None)), "created_at": dt(row.created_at), "capabilities": role_capabilities(row.role)}
 
 
 def member_dict(row: Member, include_cards: bool = False, cards_summary: bool = False) -> dict:

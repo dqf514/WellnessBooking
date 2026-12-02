@@ -12,6 +12,27 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-12-02",
     version: APP_VERSION,
+    title: { zh: "暖陶棕换成醇酒红，墨岩灰换成克莱因蓝", en: "Clay becomes wine red, slate becomes Klein blue" },
+    summary: { zh: "7 套配色里原来的暖陶棕与墨岩灰偏素、辨识度也弱，这一批把它们分别换成当下更流行的红色系与蓝色系。暖陶棕改成醇酒红：深酒红侧边栏 + 酒红主色，比原来的浅棕更有存在感，侧边栏文字的对比度也更稳；墨岩灰改成克莱因蓝：高饱和的宝蓝侧边栏与主色，是当下最常见的「流行蓝」，与已有的雾霭蓝（低饱和雾蓝）区分得很清楚，两套看着不会像。仍是 7 套配色——松墨绿、雾霭蓝、醇酒红、暮山紫、克莱因蓝、晨曦橙、樱花粉，前五套深色侧边栏、后两套明亮浅色。色板键名由 clay / slate 改成 wine / klein，读取与保存两条路径都做了兼容：老账号里存的旧键名会自动认成新配色，不会莫名其妙退回默认的松墨绿。主题依旧跟随当前登录账号保存，换设备登录仍是同一套配色。", en: "The clay and slate palettes looked a little flat and were hard to tell apart at a glance, so this release replaces them with two much more current colour families. Clay becomes Wine red: a deep wine sidebar with a wine-toned primary colour — far more present than the old pale brown, and steadier for the sidebar text. Slate becomes Klein blue: a high-saturation royal blue sidebar and primary colour, the “trendy blue” most products reach for; it is clearly distinct from the mist blue already in the set, so the two never look alike. Still seven palettes — pine, mist blue, wine red, dusk violet, klein blue, sunrise orange and sakura pink: five with dark sidebars and two bright ones. The palette keys change from clay / slate to wine / klein, and both the read and the save path handle the old keys: an account still holding an old key is mapped onto the new palette instead of silently falling back to the default pine. The theme is still saved against the signed-in account and follows you to another machine." },
+    groups: [
+      { title: { zh: "暖陶棕 → 醇酒红", en: "Clay becomes wine red" }, points: [
+        { zh: "深酒红侧边栏 + 酒红主色，导航、标题与主按钮整体走酒红系", en: "A deep wine sidebar and wine-toned primary buttons throughout" },
+        { zh: "比原来的浅棕更有存在感，侧边栏文字对比度也更稳", en: "More present than the old pale brown, with steadier text contrast" },
+      ] },
+      { title: { zh: "墨岩灰 → 克莱因蓝", en: "Slate becomes Klein blue" }, points: [
+        { zh: "高饱和宝蓝侧边栏与主色，是当下最常见的「流行蓝」", en: "A high-saturation royal blue — the fashionable blue of the moment" },
+        { zh: "与已有的雾霭蓝区分清楚，两套不会看着像", en: "Clearly distinct from the mist blue already in the set" },
+      ] },
+      { title: { zh: "老账号不用动", en: "Existing accounts keep working" }, points: [
+        { zh: "色板键名由 clay / slate 改为 wine / klein", en: "The palette keys change from clay / slate to wine / klein" },
+        { zh: "旧键名在读取与保存时都会自动换成新配色，不会退回默认色", en: "Old keys are mapped on both read and save, never falling back to the default" },
+        { zh: "仍是 7 套配色，主题依旧跟随当前登录账号保存", en: "Still seven palettes, still saved to the signed-in account" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-02",
+    version: APP_VERSION,
     title: { zh: "明亮主题下侧边栏看得清，主题按钮换成调色盘图标", en: "Readable light-theme sidebar, palette icon for themes" },
     summary: { zh: "上一批把侧边栏整套装成随主题切换之后，还剩两处尾巴没收，这一批一起修掉。一是浅底上的字太淡：分组标题（「排课中心」「资源与商品」这些）、鼠标移上去展开的子菜单浮层、部分导航文字与品牌副标题仍然是按深色侧边栏写死的浅色值，落到米白或淡粉的底上几乎消失。现在这些颜色全部拆成随主题切换的变量——明亮主题下分组标题换成与主色同系的深棕 / 玫红，子菜单浮层改成近白浅底 + 深色文字 + 同色系边框，导航正文与副标题一并加深，对比度都在 4.5:1 以上；顺带修掉一个老问题，变量表里的 --sidebar-text 曾经写成自己引用自己，等于没有取值。二是导航底部的主题按钮：原来是一颗填着当前主题色的实心圆点，松墨绿主题下就是深绿圆点压在深绿侧边栏上，基本看不见，用户不知道那里能点；现在换成调色盘图标，只用一种颜色、跟随侧边栏文字色，7 套配色下都一眼可辨，点开仍是 7 套配色可选，主题依旧跟着当前登录账号保存。", en: "Two loose ends from the previous release are settled here. First, some text was too pale on the light backgrounds: the sidebar group headings (排课中心, 资源与商品 and the rest), the sub-menu flyout that opens on hover, parts of the navigation text and the brand subtitle were all still hard-coded for the dark sidebar, so on a cream or blush background they more or less disappeared. These colours are now theme variables too — on bright themes the group headings turn a deep brown or rose to match the main colour, the flyout becomes a near-white panel with dark text and a matching border, and the navigation text and subtitle are darkened, all above a 4.5:1 contrast ratio. An old defect is fixed along the way: --sidebar-text was defined as a reference to itself, which meant it had no value. Second, the theme button in the sidebar footer used to be a solid dot filled with the current theme colour, so on the pine theme it was a dark green dot on a dark green sidebar — practically invisible, and nobody knew it could be clicked. It is now a palette icon drawn in a single colour that follows the sidebar text colour, clearly visible under all seven palettes; clicking it still offers the same seven palettes, and the theme is still saved against the signed-in account." },
     groups: [

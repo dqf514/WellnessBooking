@@ -6,9 +6,9 @@ export interface ThemeDef { id: string; label: string; labelEn: string; swatch: 
 export const THEMES: ThemeDef[] = [
   { id: "pine", label: "松墨绿", labelEn: "Pine", swatch: "#173f35" },
   { id: "mist", label: "雾霭蓝", labelEn: "Mist blue", swatch: "#1d3d55" },
-  { id: "clay", label: "暖陶棕", labelEn: "Clay", swatch: "#4a3025" },
+  { id: "wine", label: "醇酒红", labelEn: "Wine red", swatch: "#5a1f2d" },
   { id: "dusk", label: "暮山紫", labelEn: "Dusk violet", swatch: "#342949" },
-  { id: "slate", label: "墨岩灰", labelEn: "Slate", swatch: "#2a3135" },
+  { id: "klein", label: "克莱因蓝", labelEn: "Klein blue", swatch: "#1e3f9e" },
   { id: "sunrise", label: "晨曦橙", labelEn: "Sunrise orange", swatch: "#a8480f" },
   { id: "sakura", label: "樱花粉", labelEn: "Sakura pink", swatch: "#b23c66" },
 ];
@@ -16,13 +16,21 @@ export const THEMES: ThemeDef[] = [
 export const DEFAULT_THEME = "pine";
 const THEME_KEY = "wellness_theme";
 
+/** 旧色板键名 → 当前键名（暖陶棕改为醇酒红、墨岩灰改为克莱因蓝）；老账号存的仍是旧键名。 */
+const LEGACY_THEME_IDS: Record<string, string> = { clay: "wine", slate: "klein" };
+
+function normalizeId(id?: string | null): string {
+  const key = (id ?? "").trim().toLowerCase();
+  return LEGACY_THEME_IDS[key] ?? key;
+}
+
 export function themeById(id?: string | null): ThemeDef {
-  return THEMES.find((item) => item.id === id) ?? THEMES[0];
+  return THEMES.find((item) => item.id === normalizeId(id)) ?? THEMES[0];
 }
 
 /** 应用主题色：写 data-theme 属性并缓存到本地；传空值表示回到默认配色。 */
 export function applyTheme(id?: string | null): ThemeDef {
-  const theme = id ? THEMES.find((item) => item.id === id) : undefined;
+  const theme = id ? THEMES.find((item) => item.id === normalizeId(id)) : undefined;
   if (!theme) {
     document.documentElement.removeAttribute("data-theme");
     window.localStorage.removeItem(THEME_KEY);

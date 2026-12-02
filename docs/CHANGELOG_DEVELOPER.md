@@ -2524,3 +2524,31 @@
 - `npm run build`（`tsc -b`）通过。
 - CDP 实测：三套主题下按钮均渲染为 `<svg>` 调色盘图标，pine 描边 `rgb(255,255,255)` / 侧边栏 `rgb(16,46,39)`，sunrise 描边 `rgb(74,44,25)` / 侧边栏 `rgb(255,248,240)`，sakura 描边 `rgb(74,37,48)` / 侧边栏 `rgb(255,249,251)`，按钮尺寸 40×40。
 - CDP 实测可读性：sakura 分组标题 `rgb(147,52,90)`、sunrise 分组标题 `rgb(138,74,22)`；浮层底色 `rgb(255,253,253)` / `rgb(255,253,251)`，浮层文字 `rgb(74,37,48)` / `rgb(74,44,25)`；导航选中底色 `rgb(247,221,231)` / `rgb(247,227,205)`。
+
+## 六十六、两套配色换成流行红蓝（2026-12-02）
+
+### 1. 色板调整
+
+- **暖陶棕（clay）→ 醇酒红（wine）**：深酒红侧边栏 + 酒红主色。`--pine-950 #2c1119` / `--pine-900 #5a1f2d` / `--pine-800 #7c3040` / `--pine-700 #a04456`，中性色 `--sage-*` 换成偏粉的灰阶，纸张 `--paper #fbf5f6`。
+- **墨岩灰（slate）→ 克莱因蓝（klein）**：高饱和宝蓝。`--pine-950 #0b1c4e` / `--pine-900 #1e3f9e` / `--pine-800 #2f56c4` / `--pine-700 #4a72d8`，中性色偏冷蓝，`--paper #f5f6fb`。
+- 两套仍是深色侧边栏（未覆盖 `--sidebar-bg` 等浅色主题变量），沿用 `:root` 里那套深色侧边栏规则。
+
+### 2. 键名变更与兼容
+
+- 键名由 `clay` / `slate` 改为 `wine` / `klein`（`backend/app/themes.py`、`src/lib/theme.ts` 两份镜像同步）。
+- **老兼容**：`backend/app/themes.py` 新增 `LEGACY_THEME_ALIASES = {"clay": "wine", "slate": "klein"}`；`normalize_theme()` 校验时把旧键名换成新键名（`PATCH /api/auth/me` 保存时即落成新键名），另加 `resolve_theme()` 用于**读取**路径——`backend/app/serializers.py` 的 `user_dict()` 改用 `resolve_theme(getattr(row, "theme", None))`，老账号读到的是新键名，不会退回默认色。
+- 前端 `src/lib/theme.ts` 同样加 `LEGACY_THEME_IDS` 映射，`themeById()` / `applyTheme()` 都先过 `normalizeId()`，本地缓存里残留的旧键名也能正确上色。
+
+### 3. 文档
+
+- `docs/API.md` §3.8：`theme` 取值 `clay` / `slate` 改为 `wine` / `klein`，并重新生成 `public/api-docs.html`。
+- `public/help.html`：FAQ 里的 7 套配色名称同步。
+- `public/changelog-details.html`：新增 BATCH 54 章节、概览块与 hero 段落，批次计数 53 → 54、修复数 53 → 54，新增 3 张截图（171–173）。
+- `docs/CHANGELOG_CLIENT.md`：新增置顶条目，界面截图张数 170 → 173。
+- `src/lib/changelog.ts`：新增 BATCH 54 条目。
+
+### 4. 验证
+
+- `npm run build`（`tsc -b`）通过；后端 `python -c "from app.themes import ..."` 校验通过，键名表为 `pine / mist / wine / dusk / klein / sunrise / sakura`。
+- CDP 实测：`wine` 侧边栏底色 `rgb(44,17,25)`、主按钮 `rgb(90,31,45)`；`klein` 侧边栏底色 `rgb(11,28,78)`、主按钮 `rgb(30,63,158)`；主题浮层 7 项依次为 松墨绿 / 雾霭蓝 / 醇酒红 / 暮山紫 / 克莱因蓝 / 晨曦橙 / 樱花粉。
+- 兼容实测：`PATCH /api/auth/me {"theme":"clay"}` 后再读回为 `wine`，`slate` → `klein`；测试结束后账号主题已恢复 `pine`。

@@ -11,12 +11,16 @@ DEFAULT_THEME = "pine"
 THEMES: dict[str, tuple[str, str, str]] = {
     "pine": ("松墨绿", "Pine", "#173f35"),
     "mist": ("雾霭蓝", "Mist blue", "#1d3d55"),
-    "clay": ("暖陶棕", "Clay", "#4a3025"),
+    "wine": ("醇酒红", "Wine red", "#5a1f2d"),
     "dusk": ("暮山紫", "Dusk violet", "#342949"),
-    "slate": ("墨岩灰", "Slate", "#2a3135"),
+    "klein": ("克莱因蓝", "Klein blue", "#1e3f9e"),
     "sunrise": ("晨曦橙", "Sunrise orange", "#a8480f"),
     "sakura": ("樱花粉", "Sakura pink", "#b23c66"),
 }
+
+# 旧色板键名 -> 当前键名（2026-12-02 暖陶棕改为醇酒红、墨岩灰改为克莱因蓝）。
+# 老账号里存的还是旧键名，读取与保存时都要认。
+LEGACY_THEME_ALIASES: dict[str, str] = {"clay": "wine", "slate": "klein"}
 
 
 def theme_choices() -> list[dict]:
@@ -25,6 +29,13 @@ def theme_choices() -> list[dict]:
 
 
 def normalize_theme(value: object) -> str | None:
-    """校验客户端传来的主题键；不合法返回 None。"""
+    """校验客户端传来的主题键；不合法返回 None。旧键名自动换成新键名。"""
     key = str(value or "").strip().lower()
+    key = LEGACY_THEME_ALIASES.get(key, key)
     return key if key in THEMES else None
+
+
+def resolve_theme(value: object) -> str:
+    """把库里存的键名解析成当前有效的色板键；不认识的一律回默认色。"""
+    key = normalize_theme(value)
+    return key or DEFAULT_THEME
