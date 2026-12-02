@@ -29,9 +29,18 @@ function useBoardTheme() {
 
 // 打印当前大屏：浏览器自带的打印预览会重新加载页面，大屏状态直接丢掉，打出来的是普通后台页面。
 // 这里改成拦截 Ctrl/Cmd+P，单独开一个窗口渲染大屏的浅色版本再打印，保证打出来就是眼前这一屏。
+// A3 横向减去 8mm 页边距后的可打印区域（毫米）；版面宽度锁到这个值，就不会横向溢出多出一页。
+// 根元素（html）的 width 由视口决定、写上去无效，所以宽度要落在 body 上。
+const PRINT_PAGE_W_MM = 403;
+const PRINT_PAGE_H_MM = 281;
+const MM_TO_PX = 96 / 25.4;
+
 const PRINT_CSS = `
 @page { size: A3 landscape; margin: 8mm; }
-html, body { margin: 0; background: #fff; overflow: visible !important; -webkit-print-color-adjust: economy; print-color-adjust: economy; }
+body { width: ${PRINT_PAGE_W_MM}mm; }
+/* 后台的 body 带着 min-height: 100vh，打印时正好等于一整页高度，多出一点点就会多出一张空白纸；
+   这里把高度放开，内容多高纸就多高。 */
+html, body { margin: 0; min-height: 0 !important; height: auto !important; max-width: none !important; background: #fff; overflow: visible !important; -webkit-print-color-adjust: economy; print-color-adjust: economy; }
 .room-board { position: static !important; inset: auto !important; height: auto !important; background: #fff !important; color: var(--ink) !important; }
 .room-board-header { border-color: var(--line) !important; background: #fff !important; }
 .room-board-axis > header, .room-board-column > header { border-color: var(--line) !important; background: #fff !important; color: var(--ink) !important; }
@@ -46,6 +55,23 @@ html, body { margin: 0; background: #fff; overflow: visible !important; -webkit-
 .room-board-grid { grid-auto-columns: minmax(0, 1fr) !important; }
 .room-board-hint, .room-board-header .icon-button { display: none !important; }
 `;
+
+/** 大屏是按屏幕尺寸排的版，打到 A3 上多半会溢出一页空白：这里按纸面尺寸整体缩放，压进一页。 */
+async function fitPrintPage(win: Window) {
+  const doc = win.document;
+  const board = doc.querySelector(".room-board") as HTMLElement | null;
+  if (!board) return;
+  const pageW = PRINT_PAGE_W_MM * MM_TO_PX;
+  const pageH = PRINT_PAGE_H_MM * MM_TO_PX;
+  await new Promise((resolve) => win.setTimeout(resolve, 60));
+  const height = board.getBoundingClientRect().height;
+  if (!height) return;
+  const scale = Math.min(1, (pageH - 8) / height);
+  if (scale >= 1) return;
+  board.style.setProperty("zoom", String(scale));
+  // 版面宽度同步放大同样的倍数，缩放后正好铺满纸面宽度。
+  doc.body.style.width = `${pageW / scale}px`;
+}
 
 /** 收集页面上的样式表文本：开发环境是内联 <style>，生产环境是外链 CSS，两种都要拿到。 */
 async function collectAppCss(): Promise<string> {
@@ -85,6 +111,7 @@ async function fillPrintWindow(win: Window) {
     if (!ready && waited < 3000) { win.setTimeout(poll, 60); return; }
     const trigger = async () => {
       try { await win.document.fonts?.ready; } catch { /* 字体没就绪也照样打印 */ }
+      await fitPrintPage(win);
       win.setTimeout(() => { try { win.focus(); win.print(); } catch { /* 打印被浏览器拒绝时忽略 */ } }, 150);
     };
     trigger();
@@ -113,6 +140,7 @@ export function RoomScheduleBoard({ rooms, date, hours, local, onPrev, onNext, o
   onClose: () => void;
 }) {
   const bodyRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   const [layout, setLayout] = useState({ hourHeight: 48, roomWidth: 110 });
   // 手机端：全屏排课表改为固定格宽 + 可缩放画布，桌面端仍然铺满整屏不动。
@@ -152,6 +180,22 @@ export function RoomScheduleBoard({ rooms, date, hours, local, onPrev, onNext, o
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
   }, [visibleRooms.length, hours.length, compact]);
+
+  // 用浏览器菜单直接打印时（没走我们的打印窗口），大屏也按纸面高度缩一次，避免多打出一张空白纸。
+  useEffect(() => {
+    const fit = () => {
+      const board = rootRef.current;
+      if (!board) return;
+      const height = board.getBoundingClientRect().height;
+      if (!height) return;
+      const scale = Math.min(1, (PRINT_PAGE_H_MM * MM_TO_PX - 8) / height);
+      board.style.setProperty("--board-print-zoom", String(scale));
+    };
+    const reset = () => rootRef.current?.style.removeProperty("--board-print-zoom");
+    window.addEventListener("beforeprint", fit);
+    window.addEventListener("afterprint", reset);
+    return () => { window.removeEventListener("beforeprint", fit); window.removeEventListener("afterprint", reset); };
+  }, []);
 
   // 切换到手机端布局时重置缩放与位置，避免沿用桌面端的偏移。
   useEffect(() => { zoomRef.current = 1; panRef.current = { x: 0, y: 0 }; setZoom(1); setPan({ x: 0, y: 0 }); }, [compact]);
@@ -299,7 +343,7 @@ export function RoomScheduleBoard({ rooms, date, hours, local, onPrev, onNext, o
   const sizeOf = (start: string, end: string) => Math.max(24, (toMinutes(end) - toMinutes(start)) / 60 * layout.hourHeight);
 
   return createPortal(
-    <div className={`room-board ${theme}`} role="dialog" aria-modal="true" aria-label={local("全屏排课表", "Full screen schedule")}>
+    <div className={`room-board ${theme}`} ref={rootRef} role="dialog" aria-modal="true" aria-label={local("全屏排课表", "Full screen schedule")}>
       <header className="room-board-header">
         <div className="room-board-title"><strong>{local("音昱 Wellness · 今日排课", "Yinyu Wellness · Today schedule")}</strong></div>
         <div className="room-board-center">

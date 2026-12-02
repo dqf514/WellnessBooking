@@ -1,4 +1,4 @@
-/** 后台主题色板：5 套配色，选择结果跟随登录账号保存。
+/** 后台主题色板：7 套配色，选择结果跟随登录账号保存。
  *  键名与后端 `backend/app/themes.py` 保持一致。 */
 
 export interface ThemeDef { id: string; label: string; labelEn: string; swatch: string }
@@ -9,6 +9,8 @@ export const THEMES: ThemeDef[] = [
   { id: "clay", label: "暖陶棕", labelEn: "Clay", swatch: "#4a3025" },
   { id: "dusk", label: "暮山紫", labelEn: "Dusk violet", swatch: "#342949" },
   { id: "slate", label: "墨岩灰", labelEn: "Slate", swatch: "#2a3135" },
+  { id: "sunrise", label: "晨曦橙", labelEn: "Sunrise orange", swatch: "#a8480f" },
+  { id: "sakura", label: "樱花粉", labelEn: "Sakura pink", swatch: "#b23c66" },
 ];
 
 export const DEFAULT_THEME = "pine";

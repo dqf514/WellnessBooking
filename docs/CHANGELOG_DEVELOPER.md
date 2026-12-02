@@ -2321,63 +2321,164 @@
 
 - 全部小程序 JS 文件 `node --check` 通过。
 
-- 本机无微信开发者工具，界面以 CDP 渲染真实 WXSS 的 HTML 预览截图核对（中英文设置页、英文首页）。
-
-## 六十三、大屏默认深色、打印当前画面与后台主题色（2026-12-02）
-
-### 1. 背景
-
-三条并行的诉求：
-
-1. 公共区域大屏的右上角那行操作提示只有 12 像素，坐在三米外看不清；而且大屏默认是浅色，夜里亮着刺眼。
-2. 在全屏排课表里按 Ctrl+P，打印出来的是**普通的教室总览页面**而不是大屏。
-3. 后台侧边栏底部的三个图标都带方框，占地方；语言切换用地球图标也不直观；整套后台配色写死为松墨绿，不能换。
-
-### 2. 大屏：默认深色 + 提示放大
-
-- `src/components/RoomScheduleBoard.tsx` 的 `useBoardTheme()`：存储键由 `wellness_board_theme` 改为 `wellness_board_mode`（换键是为了让此前被默认写入的 `light` 值失效），默认值由 `light` 改为 `dark`；显式选过浅色的仍然保留浅色。
-- `src/styles.css` 的 `.room-board-hint` 字号由 12px 改为 24px。
-
-### 3. 打印：只打当前这一屏
-
-**根因**：Chrome 的打印预览是**另一个 WebContents**，它会重新加载当前 URL，React 里的 `boardOpen` 状态随之丢失，于是打印预览渲染出来的是普通的教室总览页面。此前的 `@media print` 规则只对「同进程渲染」（CDP `Page.printToPDF`）有效，真实 Ctrl+P 根本不生效。
-
-**做法**：
-
-- 在大屏里拦截 Ctrl/Cmd+P（`document` 的 keydown 监听，`event.ctrlKey || event.metaKey` 且 `event.key.toLowerCase() === "p"`），`event.preventDefault()` 掉浏览器自带的打印。
-- 拦截后**同步**调用 `window.open()` 打开一个打印窗口（必须同步，否则会被弹窗拦截器拦下），再把当前大屏 `cloneNode` 一份、`className` 改成 `room-board light` 写进该窗口。
-- 样式来源用 `collectAppCss()` 收集：开发环境是 Vite 注入的内联 `<style>`，生产环境是外链 `<link rel="stylesheet">`（`fetch` 回来内联，避免打印窗口的样式表加载时序问题）。
-- 打印窗口内额外注入 `PRINT_CSS`：`@page { size: A3 landscape; margin: 8mm; }`、强制浅色、`background: transparent !important`（不打印背景填充）、`print-color-adjust: economy`。
-- 打印完由 `afterprint` 事件回收打印窗口。
-- 同时把 `@media print` 块**从深色模式规则之前挪到之后**：媒体查询不增加优先级，原来深色规则写在后面会把打印用的浅色覆盖掉。打印块内改为用 `!important` 强制浅色与透明背景，作为「浏览器菜单 → 打印」的兜底路径。
-
-### 4. 侧边栏：四个无边框标记
-
-- `src/layouts/AdminLayout.tsx`：语言切换改成文字标记（中文界面 `EN`、英文界面 `中`），帮助改成 `?`，主页仍是小房子，新增主题色块按钮。
-- `src/styles.css`：`.sidebar-quick-btn` 去掉 `border` 与 `background`，改为仅 hover 时有淡淡的底色；新增 `.sidebar-quick-theme > span`（色块圆点）、`.theme-picker`（弹出浮层）样式。
-
-### 5. 主题色：跟随登录账号
-
-- 后端：`backend/app/models.py` 的 `User` 新增 `theme` 列（`String(24)`，默认 `pine`）；`backend/app/database.py` 的 `ensure_schema()` `additions` 里补 `"users": {"theme": "VARCHAR(24) DEFAULT 'pine'"}`（**模型与 ensure_schema 必须同时改**，否则老库不会自动加列）。
-- `backend/app/themes.py`（新增）：5 套色板与 `normalize_theme()` 校验。
-- `backend/app/serializers.py` 的 `user_dict()` 增加 `theme` 字段；`backend/app/routers/auth.py` 的 `PROFILE_FIELDS` 增加 `theme`，非法的键返回 `400 主题色不合法，请重新选择`。
-- 前端：`src/lib/theme.ts`（新增）持有 5 套色板、`applyTheme()`（写 `document.documentElement.dataset.theme` 并缓存到 localStorage）、`storedTheme()`；`src/styles.css` 顶部新增 `:root[data-theme="…"]` 四组变量覆盖（pine 为默认，另四套为 mist / clay / dusk / slate）。
-- `src/context/AuthContext.tsx`：`/api/auth/me` 返回后按账号的 `theme` 上色；退出登录时清掉 `data-theme` 回到默认配色。
-- `src/layouts/AdminLayout.tsx` 的 `pickTheme()`：先本地生效，再 `PATCH /api/auth/me { theme }` 存回账号，失败时回滚。
-- 5 套配色：pine 松墨绿（原有）、mist 雾霭蓝、clay 暖陶棕、dusk 暮山紫、slate 墨岩灰。
-
-### 6. 文档
-
-- `docs/API.md` §3.7 / §3.8：`GET /api/auth/me` 与 `PATCH /api/auth/me` 补 `theme` 字段说明与取值。
-- `public/changelog-details.html`：新增 BATCH 51 章节、概览块、hero 段落与一条修复条目，批次计数 49 → 50、修复数 49 → 50。
-- `docs/CHANGELOG_CLIENT.md`：新增置顶条目，界面截图张数 159 → 163。
-- `public/help.html`：《后台操作指南》补侧边栏四个标记、主题色与大屏打印的说明。
-- `src/lib/changelog.ts`：新增 BATCH 51 条目。
-
-### 7. 验证
-
-- `npm run build`（`tsc -b`）通过。
-- `curl` 验证 `GET /api/auth/me` 返回 `theme`，`PATCH /api/auth/me {"theme":"dusk"}` 生效并落库，非法值返回 400。
-- CDP 实测：侧边栏 4 个标记的 `border-width` 均为 `0px`、背景 `rgba(0,0,0,0)`；语言标记为 `EN`、帮助为 `?`；主题色块背景等于当前主题主色；点开有 5 个选项，点选后 `data-theme` 与侧边栏底色同步改变。
-- CDP 实测大屏：默认 `class="room-board dark"`，提示文字 `font-size: 24px`；按 Ctrl+P 后新开一个窗口，窗口内 `class="room-board light"`、背景 `rgb(255,255,255)`、课程块背景 `rgba(0,0,0,0)`。
-- CDP 实测打印媒体兜底：`Emulation.setEmulatedMedia({media:"print"})` 下 `#root` 为 `display:none`、大屏背景为白色、课程块背景透明。
+- 本机无微信开发者工具，界面以 CDP 渲染真实 WXSS 的 HTML 预览截图核对（中英文设置页、英文首页）。
+
+
+
+## 六十三、大屏默认深色、打印当前画面与后台主题色（2026-12-02）
+
+
+
+### 1. 背景
+
+
+
+三条并行的诉求：
+
+
+
+1. 公共区域大屏的右上角那行操作提示只有 12 像素，坐在三米外看不清；而且大屏默认是浅色，夜里亮着刺眼。
+
+2. 在全屏排课表里按 Ctrl+P，打印出来的是**普通的教室总览页面**而不是大屏。
+
+3. 后台侧边栏底部的三个图标都带方框，占地方；语言切换用地球图标也不直观；整套后台配色写死为松墨绿，不能换。
+
+
+
+### 2. 大屏：默认深色 + 提示放大
+
+
+
+- `src/components/RoomScheduleBoard.tsx` 的 `useBoardTheme()`：存储键由 `wellness_board_theme` 改为 `wellness_board_mode`（换键是为了让此前被默认写入的 `light` 值失效），默认值由 `light` 改为 `dark`；显式选过浅色的仍然保留浅色。
+
+- `src/styles.css` 的 `.room-board-hint` 字号由 12px 改为 24px。
+
+
+
+### 3. 打印：只打当前这一屏
+
+
+
+**根因**：Chrome 的打印预览是**另一个 WebContents**，它会重新加载当前 URL，React 里的 `boardOpen` 状态随之丢失，于是打印预览渲染出来的是普通的教室总览页面。此前的 `@media print` 规则只对「同进程渲染」（CDP `Page.printToPDF`）有效，真实 Ctrl+P 根本不生效。
+
+
+
+**做法**：
+
+
+
+- 在大屏里拦截 Ctrl/Cmd+P（`document` 的 keydown 监听，`event.ctrlKey || event.metaKey` 且 `event.key.toLowerCase() === "p"`），`event.preventDefault()` 掉浏览器自带的打印。
+
+- 拦截后**同步**调用 `window.open()` 打开一个打印窗口（必须同步，否则会被弹窗拦截器拦下），再把当前大屏 `cloneNode` 一份、`className` 改成 `room-board light` 写进该窗口。
+
+- 样式来源用 `collectAppCss()` 收集：开发环境是 Vite 注入的内联 `<style>`，生产环境是外链 `<link rel="stylesheet">`（`fetch` 回来内联，避免打印窗口的样式表加载时序问题）。
+
+- 打印窗口内额外注入 `PRINT_CSS`：`@page { size: A3 landscape; margin: 8mm; }`、强制浅色、`background: transparent !important`（不打印背景填充）、`print-color-adjust: economy`。
+
+- 打印完由 `afterprint` 事件回收打印窗口。
+
+- 同时把 `@media print` 块**从深色模式规则之前挪到之后**：媒体查询不增加优先级，原来深色规则写在后面会把打印用的浅色覆盖掉。打印块内改为用 `!important` 强制浅色与透明背景，作为「浏览器菜单 → 打印」的兜底路径。
+
+
+
+### 4. 侧边栏：四个无边框标记
+
+
+
+- `src/layouts/AdminLayout.tsx`：语言切换改成文字标记（中文界面 `EN`、英文界面 `中`），帮助改成 `?`，主页仍是小房子，新增主题色块按钮。
+
+- `src/styles.css`：`.sidebar-quick-btn` 去掉 `border` 与 `background`，改为仅 hover 时有淡淡的底色；新增 `.sidebar-quick-theme > span`（色块圆点）、`.theme-picker`（弹出浮层）样式。
+
+
+
+### 5. 主题色：跟随登录账号
+
+
+
+- 后端：`backend/app/models.py` 的 `User` 新增 `theme` 列（`String(24)`，默认 `pine`）；`backend/app/database.py` 的 `ensure_schema()` `additions` 里补 `"users": {"theme": "VARCHAR(24) DEFAULT 'pine'"}`（**模型与 ensure_schema 必须同时改**，否则老库不会自动加列）。
+
+- `backend/app/themes.py`（新增）：5 套色板与 `normalize_theme()` 校验。
+
+- `backend/app/serializers.py` 的 `user_dict()` 增加 `theme` 字段；`backend/app/routers/auth.py` 的 `PROFILE_FIELDS` 增加 `theme`，非法的键返回 `400 主题色不合法，请重新选择`。
+
+- 前端：`src/lib/theme.ts`（新增）持有 5 套色板、`applyTheme()`（写 `document.documentElement.dataset.theme` 并缓存到 localStorage）、`storedTheme()`；`src/styles.css` 顶部新增 `:root[data-theme="…"]` 四组变量覆盖（pine 为默认，另四套为 mist / clay / dusk / slate）。
+
+- `src/context/AuthContext.tsx`：`/api/auth/me` 返回后按账号的 `theme` 上色；退出登录时清掉 `data-theme` 回到默认配色。
+
+- `src/layouts/AdminLayout.tsx` 的 `pickTheme()`：先本地生效，再 `PATCH /api/auth/me { theme }` 存回账号，失败时回滚。
+
+- 5 套配色：pine 松墨绿（原有）、mist 雾霭蓝、clay 暖陶棕、dusk 暮山紫、slate 墨岩灰。
+
+
+
+### 6. 文档
+
+
+
+- `docs/API.md` §3.7 / §3.8：`GET /api/auth/me` 与 `PATCH /api/auth/me` 补 `theme` 字段说明与取值。
+
+- `public/changelog-details.html`：新增 BATCH 51 章节、概览块、hero 段落与一条修复条目，批次计数 49 → 50、修复数 49 → 50。
+
+- `docs/CHANGELOG_CLIENT.md`：新增置顶条目，界面截图张数 159 → 163。
+
+- `public/help.html`：《后台操作指南》补侧边栏四个标记、主题色与大屏打印的说明。
+
+- `src/lib/changelog.ts`：新增 BATCH 51 条目。
+
+
+
+### 7. 验证
+
+
+
+- `npm run build`（`tsc -b`）通过。
+
+- `curl` 验证 `GET /api/auth/me` 返回 `theme`，`PATCH /api/auth/me {"theme":"dusk"}` 生效并落库，非法值返回 400。
+
+- CDP 实测：侧边栏 4 个标记的 `border-width` 均为 `0px`、背景 `rgba(0,0,0,0)`；语言标记为 `EN`、帮助为 `?`；主题色块背景等于当前主题主色；点开有 5 个选项，点选后 `data-theme` 与侧边栏底色同步改变。
+
+- CDP 实测大屏：默认 `class="room-board dark"`，提示文字 `font-size: 24px`；按 Ctrl+P 后新开一个窗口，窗口内 `class="room-board light"`、背景 `rgb(255,255,255)`、课程块背景 `rgba(0,0,0,0)`。
+
+- CDP 实测打印媒体兜底：`Emulation.setEmulatedMedia({media:"print"})` 下 `#root` 为 `display:none`、大屏背景为白色、课程块背景透明。
+
+---
+
+## 六十四、打印空白页修复与两套明亮主题色（2026-12-02）
+
+### 1. 打印：不再多出第二张空白纸
+
+**现象**：在大屏里按 Ctrl+P，Chrome 打印预览写着「共 2 张」，第二张整张空白。
+
+**根因（两个，都与纸张尺寸无关）**：
+
+- **高度**：后台页面的 `body` 带 `min-height: 100vh`。打印时视口高度恰好等于一整页纸的高度，内容只要多出一点点（哪怕 1 像素）就会溢到第二页；溢出的部分在白纸上什么也画不出来，于是表现为一张全白的纸。
+- **宽度**：纸面宽度没有按 A3 横向锁住。两个坑：① `html` 上的 `width` 无效——根元素的宽度由视口决定，写上去不生效，必须写在 `body` 上；② 应用样式里的 `@media (max-width: 960px) { html, body, #root { max-width: 100% } }` 会把 `body` 宽度压回视口宽度，需要 `max-width: none !important` 覆盖。
+
+**做法**：
+
+- `src/components/RoomScheduleBoard.tsx` 的 `PRINT_CSS`：`body { width: 403mm }`（A3 横向 420 mm 减去两侧 8 mm 页边距）；`html, body` 统一 `min-height: 0 !important; height: auto !important; max-width: none !important; overflow: visible !important;`。
+- 新增 `fitPrintPage(win)`：按纸面高度（281 mm 减去余量）算出缩放比，用 CSS `zoom` 把大屏压进一页——**必须用 `zoom` 而不是 `transform: scale()`**，后者只改变渲染、不改变布局高度，分页照样会多一页；同时把 `body` 宽度按同样的倍数放大，缩放后正好铺满纸面宽度。
+- 浏览器菜单直接打印的兜底路径（`styles.css` 的 `@media print` 块）同样放开最小高度与高度，并监听 `beforeprint` 按纸面高度设置 `--board-print-zoom`、`afterprint` 复原。
+
+**效果**：打印预览由 2 张回到 1 张；两条打印路径（专用打印窗口、浏览器菜单）口径一致。
+
+### 2. 主题色：7 套配色，新增两套明亮浅色
+
+- **新增色板**：`backend/app/themes.py` 增加 `sunrise`（晨曦橙）与 `sakura`（樱花粉），`src/lib/theme.ts` 同步为 7 套，`docs/API.md` §3.8 的取值列表同步补齐。
+- **侧边栏颜色变量化**：`src/styles.css` 的 `:root` 补齐 `--sidebar-bg / --sidebar-fg / --sidebar-text / --sidebar-text-dim / --sidebar-line / --sidebar-hover-bg / --sidebar-hover-fg / --sidebar-active-bg / --sidebar-active-fg / --sidebar-brand-fg / --sidebar-brand-sub / --sidebar-mark-bg / --sidebar-mark-fg / --sidebar-avatar-bg / --sidebar-avatar-fg`，侧边栏、品牌块、头像、折叠按钮等一律改用变量，明亮主题才有落脚点。
+- **修掉一个既有缺陷**：`:root` 里原本写的是 `--sidebar-text: var(--sidebar-text);`（自引用，值无效），这次一并改成真实色值。
+- **修掉品牌字选择器**：实际 DOM 是 `<Link className="brand admin-brand">`，原先的 `.admin-brand .brand strong` / `.admin-brand .brand small` 匹配不到；而后面的 `.brand.admin-brand strong { color: #fff }` 又把品牌字写死成白色——明亮主题下白字压在浅底上几乎看不见。改为 `.brand.admin-brand strong { color: var(--sidebar-brand-fg) }`、`.brand.admin-brand small { color: var(--sidebar-brand-sub) }`，登录页品牌（`.brand.login-brand`）仍保持白字。
+
+### 3. 文档
+
+- `docs/API.md` §3.8：`theme` 取值补 `sunrise` / `sakura`。
+- `public/changelog-details.html`：新增 BATCH 52 章节、概览块与 hero 段落，批次计数 50 → 52、修复数 50 → 52，新增 4 张截图（164–167）。
+- `docs/CHANGELOG_CLIENT.md`：新增置顶条目，界面截图张数 163 → 167。
+- `public/help.html`：补「打印预览只有一张纸，不会再多出空白页」与「7 套配色（含晨曦橙、樱花粉两套明亮配色）」。
+- `src/lib/changelog.ts`：新增 BATCH 52 条目。
+
+### 4. 验证
+
+- `npm run build`（`tsc -b`）通过。
+- CDP 实测打印：打印窗口内容尺寸 1523×993（A3 横向可打印区域 1527×1062），`Page.printToPDF` 页数 = **1**；`@media print` 兜底路径在视口高 1000 px 与 1400 px 两种情况下页数均为 **1**。
+- CDP 实测主题：`sunrise` / `sakura` 下 `data-theme` 正确，侧边栏底色 `rgb(255,248,240)` / `rgb(255,249,251)`，导航文字 `rgb(138,63,16)` / `rgb(142,47,82)`，品牌字 `rgb(107,52,16)` / `rgb(124,37,71)`，主题浮层 7 个选项；`npm run build` 后重新截图确认明亮主题观感。

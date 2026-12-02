@@ -1,4 +1,4 @@
-"""后台主题色板：5 套配色，随登录账号保存。
+"""后台主题色板：7 套配色，随登录账号保存。
 
 前端镜像在 `src/lib/theme.ts`，两边的键名必须保持一致。
 """
@@ -14,6 +14,8 @@ THEMES: dict[str, tuple[str, str, str]] = {
     "clay": ("暖陶棕", "Clay", "#4a3025"),
     "dusk": ("暮山紫", "Dusk violet", "#342949"),
     "slate": ("墨岩灰", "Slate", "#2a3135"),
+    "sunrise": ("晨曦橙", "Sunrise orange", "#a8480f"),
+    "sakura": ("樱花粉", "Sakura pink", "#b23c66"),
 }
 
 

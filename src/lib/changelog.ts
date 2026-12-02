@@ -12,6 +12,27 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-12-02",
     version: APP_VERSION,
+    title: { zh: "打印只有一张纸，主题色加两套明亮配色", en: "One sheet of paper, two brighter themes" },
+    summary: { zh: "上一批把大屏改成深色、把 Ctrl+P 改成打印当前画面之后，紧接着冒出两个尾巴，这一批一并收掉。一是打印多出一张空白纸：按 Ctrl+P 时打印预览写着「共 2 张」，第二张整张全白——后台页面的最小高度正好等于一整页，纸面宽度也没有按 A3 锁住，内容稍微高一点点就溢到了第二页，溢出来的那点在白纸上什么也看不见。现在纸面宽度锁死在 A3 横向的可打印区域，页面高度改成「内容多高纸就多高」，再把当天全部教室整体缩放压进一页，打印预览从 2 张回到 1 张；用浏览器菜单直接打印也一样只有一页。二是配色都是深色：新增的雾霭蓝、暖陶棕、暮山紫、墨岩灰四套侧边栏都是深色，这一批补上晨曦橙与樱花粉两套明亮浅色配色，连同原来的松墨绿共 7 套；为了让明亮配色站得住，侧边栏的底色、文字、悬停、选中、品牌字与头像一整套颜色都改成随主题切换的变量，品牌字在浅底上也换成深色——原来固定白字，浅底上几乎看不见。主题仍然跟随当前登录账号保存。", en: "Two loose ends from the previous release are settled here. First, printing produced a blank second sheet: Chrome’s preview said “2 pages” and the second one was completely empty — the admin page’s minimum height is exactly one page tall, and the width was never locked to A3, so anything a little taller spilled onto page two, where it was invisible on white paper. The width is now pinned to A3 landscape’s printable area, the page height follows the content, and the whole board is scaled down to fit one sheet: the preview is back to a single page, and printing through the browser menu gives the same result. Second, the palettes were all dark: mist blue, clay, dusk violet and slate all had dark sidebars. Two bright ones join them now — sunrise orange and sakura pink — making seven in all. The sidebar’s background, text, hover, active state, brand lettering and avatar now all follow the theme, and the brand lettering turns dark on light sidebars; it used to be fixed white and was nearly invisible on a pale background. The theme is still saved against the signed-in account." },
+    groups: [
+      { title: { zh: "打印不再多出第二张空白纸", en: "No more blank second sheet" }, points: [
+        { zh: "打印预览从「共 2 张」回到「共 1 张」", en: "The preview goes from “2 pages” back to “1 page”" },
+        { zh: "页面最小高度放开，内容多高纸就多高，不再凭空溢出一页", en: "The minimum height is released, so the page grows with the content instead of overflowing" },
+        { zh: "纸面宽度按 A3 横向的可打印区域锁死", en: "The width is pinned to A3 landscape’s printable area" },
+        { zh: "当天全部教室整体缩放压进一页", en: "The whole day of rooms is scaled down onto one sheet" },
+        { zh: "浏览器菜单直接打印同样只有一页", en: "Printing through the browser menu gives one page too" },
+      ] },
+      { title: { zh: "主题色增加到 7 套，两套明亮配色", en: "Seven palettes, two of them bright" }, points: [
+        { zh: "新增晨曦橙（米白底 + 橙色主色）与樱花粉（淡粉底 + 玫红主色）", en: "Sunrise orange (cream and orange) and sakura pink (blush and rose)" },
+        { zh: "侧边栏底色、文字、悬停、选中与头像一律随主题切换", en: "Sidebar background, text, hover, active state and avatar all follow the theme" },
+        { zh: "品牌字在明亮主题下改成深色，不再是看不清的白字", en: "Brand lettering turns dark on bright themes instead of unreadable white" },
+        { zh: "主题依旧跟随当前登录账号保存", en: "The theme is still saved to the signed-in account" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-02",
+    version: APP_VERSION,
     title: { zh: "大屏默认深色、打印当前画面，后台可换主题色", en: "A darker board, printing the board you see, and five admin themes" },
     summary: { zh: "这一批把公共区域大屏与后台的整体观感一起调了一遍。一是全屏排课表默认改成深色模式，右上角那行操作提示的字号放大一倍（12 像素 → 24 像素），站在远处也看得清，深浅色切换按钮照旧保留。二是 Ctrl+P 终于打对了东西：以前按打印打出来的是普通的教室总览页面——浏览器的打印预览会重新加载网页，大屏状态直接丢掉；现在改成拦截 Ctrl/Cmd+P，把当前大屏单独渲染到一个打印窗口再输出，一律浅色、并且不打印任何背景填充（省墨），纸张仍是 A3 横向一页放下。三是左侧导航底部的图标改成不带外框的文字标记：语言切换显示 EN（中文界面）或 中（英文界面），帮助改成 ?，主页仍是小房子，并新增第四个标记——主题色块，点开可选 5 套配色（松墨绿 / 雾霭蓝 / 暖陶棕 / 暮山紫 / 墨岩灰），整个后台立刻变色；主题选择跟随当前登录账号保存，换台电脑登录仍是同一套配色，不同账号各选各的。", en: "This release refreshes the public-area board and the look of the whole admin console. First, the full-screen schedule board now opens in dark mode, and the hint line at the top right is twice as large (12px → 24px); the light/dark toggle is still there. Second, Ctrl+P finally prints the right thing: it used to print the ordinary classroom overview, because Chrome's print preview re-loads the page and loses the board state. The shortcut is now intercepted and the current board is rendered into its own print window — always light, and with no background fills at all so it saves ink — still A3 landscape on a single page. Third, the icons at the bottom of the left navigation are now frameless text marks: the language switch reads EN (in the Chinese interface) or 中 (in the English one), help became a ?, the home icon stayed, and a fourth mark was added — the theme swatch. Clicking it offers five palettes (pine, mist blue, clay, dusk violet and slate) and the whole console changes colour immediately. The theme is saved against the signed-in account, so it follows you to another machine, and each account can pick its own." },
     groups: [
