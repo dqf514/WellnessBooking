@@ -1,6 +1,6 @@
 // 系统版本与更新日志：后台“系统设置 → 更新日志”展示，按日期为分界列出主要内容。
 export const APP_VERSION = "1.1.0";
-export const APP_RELEASE_DATE = "2026-12-01";
+export const APP_RELEASE_DATE = "2026-12-02";
 export const API_VERSION = "v1.0.0";
 export const API_ENDPOINT_COUNT = 165;
 
@@ -9,6 +9,30 @@ export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] 
 export interface ChangelogRelease { date: string; version: string; title: ChangelogText; summary: ChangelogText; groups: ChangelogGroup[] }
 
 export const changelogReleases: ChangelogRelease[] = [
+  {
+    date: "2026-12-02",
+    version: APP_VERSION,
+    title: { zh: "大屏默认深色、打印当前画面，后台可换主题色", en: "A darker board, printing the board you see, and five admin themes" },
+    summary: { zh: "这一批把公共区域大屏与后台的整体观感一起调了一遍。一是全屏排课表默认改成深色模式，右上角那行操作提示的字号放大一倍（12 像素 → 24 像素），站在远处也看得清，深浅色切换按钮照旧保留。二是 Ctrl+P 终于打对了东西：以前按打印打出来的是普通的教室总览页面——浏览器的打印预览会重新加载网页，大屏状态直接丢掉；现在改成拦截 Ctrl/Cmd+P，把当前大屏单独渲染到一个打印窗口再输出，一律浅色、并且不打印任何背景填充（省墨），纸张仍是 A3 横向一页放下。三是左侧导航底部的图标改成不带外框的文字标记：语言切换显示 EN（中文界面）或 中（英文界面），帮助改成 ?，主页仍是小房子，并新增第四个标记——主题色块，点开可选 5 套配色（松墨绿 / 雾霭蓝 / 暖陶棕 / 暮山紫 / 墨岩灰），整个后台立刻变色；主题选择跟随当前登录账号保存，换台电脑登录仍是同一套配色，不同账号各选各的。", en: "This release refreshes the public-area board and the look of the whole admin console. First, the full-screen schedule board now opens in dark mode, and the hint line at the top right is twice as large (12px → 24px); the light/dark toggle is still there. Second, Ctrl+P finally prints the right thing: it used to print the ordinary classroom overview, because Chrome's print preview re-loads the page and loses the board state. The shortcut is now intercepted and the current board is rendered into its own print window — always light, and with no background fills at all so it saves ink — still A3 landscape on a single page. Third, the icons at the bottom of the left navigation are now frameless text marks: the language switch reads EN (in the Chinese interface) or 中 (in the English one), help became a ?, the home icon stayed, and a fourth mark was added — the theme swatch. Clicking it offers five palettes (pine, mist blue, clay, dusk violet and slate) and the whole console changes colour immediately. The theme is saved against the signed-in account, so it follows you to another machine, and each account can pick its own." },
+    groups: [
+      { title: { zh: "全屏排课表默认深色，提示文字放大一倍", en: "The board now opens dark, with a bigger hint" }, points: [
+        { zh: "大屏打开即是深色模式，深浅色切换按钮照旧保留", en: "The board opens in dark mode; the light/dark toggle is unchanged" },
+        { zh: "右上角操作提示的字号由 12 像素放大到 24 像素", en: "The hint at the top right grows from 12px to 24px" },
+        { zh: "手机端的拖动提示同样放大", en: "The mobile drag hint is enlarged as well" },
+      ] },
+      { title: { zh: "Ctrl+P 打印当前这一屏大屏", en: "Ctrl+P prints the board you are looking at" }, points: [
+        { zh: "以前打印出来的是普通后台页面，现在打出来就是眼前这一屏", en: "It used to print the ordinary admin page; now it prints the board itself" },
+        { zh: "一律输出浅色版本，不打印任何背景填充，省墨", en: "Always light, with no background fills — ink-friendly" },
+        { zh: "A3 横向一页放下当天全部教室", en: "A3 landscape, every room of the day on one page" },
+      ] },
+      { title: { zh: "侧边栏四个无边框标记与 5 套主题色", en: "Four frameless marks and five palettes" }, points: [
+        { zh: "语言切换用文字表示：中文界面显示 EN，英文界面显示 中", en: "The language switch reads EN in Chinese and 中 in English" },
+        { zh: "帮助改成问号，主页仍是小房子，三个标记都不带外框", en: "Help becomes a ?, home stays a house, and none of them is boxed" },
+        { zh: "新增主题色块，点开可选 5 套配色，整个后台立刻变色", en: "A new theme swatch offers five palettes and recolours the console at once" },
+        { zh: "主题跟随当前登录账号保存，换设备登录仍是同一套配色", en: "The theme is saved to the account and follows you to another device" },
+      ] },
+    ],
+  },
   {
     date: "2026-12-01",
     version: APP_VERSION,

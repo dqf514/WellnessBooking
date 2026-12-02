@@ -26,6 +26,8 @@ class User(Base, TimestampMixin, SoftDeleteMixin):
     phone: Mapped[str | None] = mapped_column(String(32), unique=True, nullable=True)
     role: Mapped[str] = mapped_column(String(24), default="viewer", index=True)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # 后台主题色：跟随登录账号保存，换电脑登录仍是同一套配色。
+    theme: Mapped[str] = mapped_column(String(24), default="pine")
 
 
 class Member(Base, TimestampMixin, SoftDeleteMixin):

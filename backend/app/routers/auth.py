@@ -12,9 +12,10 @@ from ..phone_service import claim_phone
 from ..security import create_access_token, hash_password, verify_password
 from ..serializers import user_dict
 from ..sms_service import send_otp, verify_otp
+from ..themes import normalize_theme
 from ..utils import clean_payload, valid_phone
 
-PROFILE_FIELDS = {"full_name", "phone"}
+PROFILE_FIELDS = {"full_name", "phone", "theme"}
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -117,6 +118,11 @@ def update_me(request: Request, payload: dict = Body(...), db: Session = Depends
         # 冲突处理见 phone_service：正常账号 -> 400 提示；回收站账号 -> 自动释放（号码转移）
         claim_phone(db, phone, exclude_id=user.id)
         user.phone = phone or None
+    if "theme" in data:
+        theme = normalize_theme(data["theme"])
+        if not theme:
+            raise HTTPException(400, "主题色不合法，请重新选择")
+        user.theme = theme
     audit(db, user, "account", "update_profile", "user", user.id, {key: value for key, value in data.items()})
     db.commit()
     return user_dict(user)

@@ -18,13 +18,78 @@ export function requestBoardFullscreen() {
   if (!document.fullscreenElement && root.requestFullscreen) root.requestFullscreen().catch(() => {});
 }
 
-// 大屏配色模式：浅色 / 深色，选择结果记住，下次打开沿用。
-const THEME_KEY = "wellness_board_theme";
+// 大屏配色模式：浅色 / 深色，选择结果记住，下次打开沿用；默认深色（公共区域大屏夜里更耐看）。
+const THEME_KEY = "wellness_board_mode";
 type BoardTheme = "light" | "dark";
 function useBoardTheme() {
-  const [theme, setTheme] = useState<BoardTheme>(() => (window.localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light"));
+  const [theme, setTheme] = useState<BoardTheme>(() => (window.localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark"));
   useEffect(() => { window.localStorage.setItem(THEME_KEY, theme); }, [theme]);
   return { theme, toggle: () => setTheme((current) => (current === "dark" ? "light" : "dark")) };
+}
+
+// 打印当前大屏：浏览器自带的打印预览会重新加载页面，大屏状态直接丢掉，打出来的是普通后台页面。
+// 这里改成拦截 Ctrl/Cmd+P，单独开一个窗口渲染大屏的浅色版本再打印，保证打出来就是眼前这一屏。
+const PRINT_CSS = `
+@page { size: A3 landscape; margin: 8mm; }
+html, body { margin: 0; background: #fff; overflow: visible !important; -webkit-print-color-adjust: economy; print-color-adjust: economy; }
+.room-board { position: static !important; inset: auto !important; height: auto !important; background: #fff !important; color: var(--ink) !important; }
+.room-board-header { border-color: var(--line) !important; background: #fff !important; }
+.room-board-axis > header, .room-board-column > header { border-color: var(--line) !important; background: #fff !important; color: var(--ink) !important; }
+.room-board-slots { background: #fff !important; }
+.room-board-slots > i { background: #b9c3bb !important; }
+.room-board-block { background: transparent !important; border-top: 1px solid #ccd3cc; border-right: 1px solid #ccd3cc; border-bottom: 1px solid #ccd3cc; }
+.room-board-block > strong { color: var(--ink) !important; }
+.room-board-block > span { color: var(--muted) !important; }
+.room-board-title strong, .room-board-date span, .room-board-axis-track > span, .room-board-column > header span { color: var(--muted) !important; }
+.room-board-date b, .room-board-clock { color: var(--ink) !important; }
+.room-board-body { height: auto !important; overflow: visible !important; }
+.room-board-grid { grid-auto-columns: minmax(0, 1fr) !important; }
+.room-board-hint, .room-board-header .icon-button { display: none !important; }
+`;
+
+/** 收集页面上的样式表文本：开发环境是内联 <style>，生产环境是外链 CSS，两种都要拿到。 */
+async function collectAppCss(): Promise<string> {
+  const parts: string[] = [];
+  for (const node of Array.from(document.querySelectorAll("style"))) parts.push(node.textContent ?? "");
+  for (const link of Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'))) {
+    try { const response = await fetch(link.href); if (response.ok) parts.push(await response.text()); } catch { /* 单个样式表取不到就跳过 */ }
+  }
+  return parts.join("\n");
+}
+
+/** 打开打印窗口：必须同步调用，否则会被浏览器当弹窗拦掉。 */
+function openPrintWindow(): Window | null {
+  const win = window.open("", "_blank", "width=1680,height=1000");
+  if (!win) return null;
+  win.document.write("<!doctype html><html><head><meta charset=\"utf-8\"><title>打印排课表</title></head><body>正在准备打印…</body></html>");
+  win.document.close();
+  return win;
+}
+
+/** 把大屏的浅色版本写进打印窗口，等排版与字体就绪后唤起打印。 */
+async function fillPrintWindow(win: Window) {
+  const board = document.querySelector(".room-board");
+  if (!board) { win.close(); return; }
+  const css = await collectAppCss();
+  const clone = board.cloneNode(true) as HTMLElement;
+  clone.className = "room-board light";
+  win.document.open();
+  win.document.write(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>${document.title}</title><style>${css}</style><style>${PRINT_CSS}</style></head><body class="room-board-open">${clone.outerHTML}</body></html>`);
+  win.document.close();
+  // 打印对话框关掉后自动回收这个打印窗口。
+  win.addEventListener("afterprint", () => win.close());
+  let waited = 0;
+  const poll = () => {
+    waited += 60;
+    const ready = win.document.readyState === "complete" && win.document.querySelector(".room-board");
+    if (!ready && waited < 3000) { win.setTimeout(poll, 60); return; }
+    const trigger = async () => {
+      try { await win.document.fonts?.ready; } catch { /* 字体没就绪也照样打印 */ }
+      win.setTimeout(() => { try { win.focus(); win.print(); } catch { /* 打印被浏览器拒绝时忽略 */ } }, 150);
+    };
+    trigger();
+  };
+  poll();
 }
 
 // 大屏时钟：每秒跳动一次。
@@ -195,7 +260,14 @@ export function RoomScheduleBoard({ rooms, date, hours, local, onPrev, onNext, o
     const handler = (event: KeyboardEvent) => {
       if (event.key === "Escape") { event.preventDefault(); closeRef.current(); return; }
       if (event.key === "ArrowLeft") { event.preventDefault(); onPrev(); return; }
-      if (event.key === "ArrowRight") { event.preventDefault(); onNext(); }
+      if (event.key === "ArrowRight") { event.preventDefault(); onNext(); return; }
+      // Ctrl/Cmd+P：改印当前这一屏大屏（浅色、无背景色），不印普通后台页面。
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "p") {
+        const win = openPrintWindow();
+        if (!win) return;
+        event.preventDefault();
+        void fillPrintWindow(win);
+      }
     };
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
