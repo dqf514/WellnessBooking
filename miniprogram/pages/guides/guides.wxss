@@ -16,3 +16,43 @@
 .teacher-tags .tag { margin: 0 10rpx 6rpx 0; }
 
 .tip-line { display: block; margin-bottom: 12rpx; color: var(--muted); font-size: 25rpx; }
+
+/* 详情面板：点「详情」后从底部弹出 */
+.guide-mask {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(23, 63, 53, .45);
+}
+
+.guide-sheet {
+  width: 100%;
+  max-height: 80vh;
+  overflow: auto;
+  padding: 30rpx 28rpx 44rpx;
+  border-radius: 26rpx 26rpx 0 0;
+  background: #fff;
+}
+
+.guide-sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18rpx; }
+.guide-sheet-name { font-size: 34rpx; font-weight: 600; color: var(--pine-900); }
+.guide-sheet-close {
+  margin: 0;
+  padding: 0 22rpx;
+  border: 1rpx solid var(--line);
+  border-radius: 999rpx;
+  background: #fff;
+  color: var(--muted);
+  font-size: 24rpx;
+  line-height: 2.2;
+}
+.guide-sheet-close::after { border: none; }
+
+.guide-sheet-photo { width: 168rpx; height: 168rpx; margin-bottom: 18rpx; border-radius: 16rpx; background: var(--sage-100); }
+.guide-sheet .teacher-tags { margin: 0 0 16rpx; }
+.guide-sheet .btn-block { margin-top: 12rpx; }

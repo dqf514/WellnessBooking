@@ -2626,3 +2626,32 @@
 - `node` 验证 `config.js` 四种取值：`develop` → `http://127.0.0.1:38734`，`trial` / `release` / 无 `wx` → `https://wb.tsaopc.cn`。
 - `curl https://wb.tsaopc.cn/api/public/app-config` 返回 `{"demo_login":false,"captcha":true,"wechat_login":false}` —— 线上服务器尚未配置 `WX_APPID` / `WX_SECRET`，配好后该值变 `true`，小程序微信入口随之出现。
 - 本机微信开发者工具 CLI 可用（`cli.bat upload --project … -v … -d …`），但需在「工具 → 设置 → 安全设置」里手动打开服务端口；CLI 报「工具的服务端口已关闭」即为此项未开。
+
+## 六十九、小程序引导者页：详情改为底部弹层，移除底部课程清单（2026-12-03）
+
+### 1. 「详情」点不开
+
+- **原因**：`miniprogram/pages/guides/guides.wxml` 里详情是名单**下方**的一张卡片（`<view class="card" wx:if="{{current}}">`）。引导者有几十位时，那张卡片被压在整份名单底下，点了屏幕上什么也没发生，表现为「详情点不开」；`close()` 当时也没有绑定任何按钮，弹出来就关不掉。
+- **改法**：详情改成**从屏幕底部弹出的面板**——遮罩 `.guide-mask` + 面板 `.guide-sheet`（`position: fixed` + `align-items: flex-end`），内容为照片、擅长方向标签、简介与「拨打电话」。
+  - 事件从 `bindtap` 改成 `catchtap`：遮罩与「关闭」按钮是 `catchtap="close"`，面板本身是 `catchtap="noop"`，`noop()` 吃掉面板内部的点击，避免冒泡把面板误关。
+  - `pick()` 的取数逻辑不变（`Number(event.currentTarget.dataset.id)` → `teachers.find`），`current` 仍由它写入。
+- **`miniprogram/pages/guides/guides.wxss`**：新增 `.guide-mask` / `.guide-sheet` / `.guide-sheet-head` / `.guide-sheet-name` / `.guide-sheet-close` / `.guide-sheet-photo`。
+
+### 2. 移除底部课程清单
+
+- **`guides.wxml`**：删掉底部「课程」卡片。
+- **`guides.js`**：删掉 `courses` 状态与 `load()` 里 `boot.courses` 中 `course_type === "group"` 的映射，顺带删掉只为它引入的 `require("../../utils/format")`；`teachers` 的映射里也不再保留面板用不到的 `specialtiesLabel`。
+- **`miniprogram/utils/i18n.js`**：删掉 `guidesCourses` / `guidesNoCourses`，新增 `guidesClose`（关闭 / Close）。
+
+### 3. 验证
+
+- 新增 `.shot/mp_guides_harness.cjs`（只读，不写数据库）：10 项断言全通过 —— 引导者加载、无报错、`courses` 已不存在、擅长方向拆成数组、点「详情」写入 `current` 且是点中的那位、带电话号码、`close()` 存在、面板内点击不误关、点「关闭」收起。
+- `.shot/preview_mini_guides.py` 渲染预览截图（名单 + 详情面板），确认弹层版式与遮罩正常。
+- 顺带给 `.shot/mp_harness.cjs` / `mp_wx_harness.cjs` / `mp_sms_harness.cjs` 补上 `wx.getAccountInfoSync` 桩（`envVersion: "develop"`），避免 `config.js` 按环境切换后 harness 打到线上服务器。
+
+### 4. 文档
+
+- `public/help.html`：小程序说明里补一条「引导者页怎么用」。
+- `public/changelog-details.html`：新增 BATCH 57 章节、概览块与 hero 段落；批次计数 56 → 57；接口总数仍为 167。
+- `docs/CHANGELOG_CLIENT.md`：新增置顶条目。
+- `src/lib/changelog.ts`：新增 BATCH 57 条目。

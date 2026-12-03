@@ -1,12 +1,10 @@
 const { request, absolute } = require("../../utils/api");
-const format = require("../../utils/format");
 const i18n = require("../../utils/i18n");
 
 Page({
   data: {
     t: {},
     teachers: [],
-    courses: [],
     current: null,
     loading: true,
     error: "",
@@ -28,21 +26,11 @@ Page({
           ...row,
           teacherName: i18n.pick(row.name, row.name_en),
           photoUrl: row.image_url ? absolute(row.image_url) : "",
-          specialtiesLabel: specialties,
           bioLabel: i18n.pick(row.bio, row.bio_en),
           specialtyList: (specialties || "").split(/[、,，]/).filter((item) => item.trim()),
         };
       });
-      // bootstrap 会把所有课程一次性下发，这里只展示会员能自己预约的团课。
-      const courses = (boot.courses || [])
-        .filter((row) => row.course_type === "group")
-        .map((row) => ({
-          ...row,
-          courseName: i18n.pick(row.name, row.name_en),
-          descriptionLabel: i18n.pick(row.description, row.description_en),
-          typeLabel: format.courseTypeLabel(row.course_type),
-        }));
-      this.setData({ teachers, courses });
+      this.setData({ teachers });
     } catch (err) {
       this.setData({ error: err.message });
     } finally {
@@ -50,6 +38,7 @@ Page({
     }
   },
 
+  /** 点「详情」：把该引导者放进 current，底部弹出详情面板。 */
   pick(event) {
     const id = Number(event.currentTarget.dataset.id);
     const teacher = this.data.teachers.find((row) => row.id === id);
@@ -57,9 +46,13 @@ Page({
     this.setData({ current: teacher });
   },
 
+  /** 点遮罩或「关闭」：收起详情面板。 */
   close() {
     this.setData({ current: null });
   },
+
+  /** 详情面板内部点击：吃掉事件，避免冒泡到遮罩把面板关掉。 */
+  noop() {},
 
   callTeacher(event) {
     const phone = event.currentTarget.dataset.phone;

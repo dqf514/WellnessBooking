@@ -216,8 +216,7 @@ const ZH = {
   guidesDetail: "详情",
   guidesSpecialty: "擅长：",
   guidesCall: "拨打电话",
-  guidesCourses: "课程",
-  guidesNoCourses: "暂无课程",
+  guidesClose: "关闭",
 
   // 登录
   loginSub: "会员登录后可预约课程、查看会员卡与到店签到",
@@ -466,8 +465,7 @@ const EN = {
   guidesDetail: "Details",
   guidesSpecialty: "Specialties: ",
   guidesCall: "Call",
-  guidesCourses: "Courses",
-  guidesNoCourses: "No courses",
+  guidesClose: "Close",
 
   loginSub: "Sign in to book classes, check your cards and check in at the venue",
   loginPhone: "Mobile number",

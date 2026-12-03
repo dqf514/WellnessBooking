@@ -19,27 +19,24 @@
         </view>
       </view>
       <view class="list-item-side">
-        <button class="btn btn-outline btn-sm" data-id="{{item.id}}" bindtap="pick">{{t.guidesDetail}}</button>
+        <button class="btn btn-outline btn-sm" data-id="{{item.id}}" catchtap="pick">{{t.guidesDetail}}</button>
       </view>
     </view>
   </view>
 
-  <view class="card" wx:if="{{current}}">
-    <view class="card-head"><text class="card-title">{{current.teacherName}}</text></view>
-    <text class="tip-line" wx:if="{{current.bioLabel}}">{{current.bioLabel}}</text>
-    <text class="tip-line" wx:if="{{current.specialtiesLabel}}">{{t.guidesSpecialty}}{{current.specialtiesLabel}}</text>
-    <button wx:if="{{current.phone}}" class="btn btn-outline btn-block" data-phone="{{current.phone}}" bindtap="callTeacher">{{t.guidesCall}}</button>
-  </view>
-
-  <view class="card">
-    <view class="card-head"><text class="card-title">{{t.guidesCourses}}</text></view>
-    <view wx:if="{{!courses.length}}" class="empty">{{t.guidesNoCourses}}</view>
-    <view class="list-item" wx:for="{{courses}}" wx:key="id">
-      <view class="list-item-main">
-        <text class="list-item-title">{{item.courseName}}</text>
-        <text class="list-item-meta">{{item.duration_minutes}} {{t.unitMinute}} · {{item.typeLabel}}</text>
-        <text class="list-item-meta" wx:if="{{item.descriptionLabel}}">{{item.descriptionLabel}}</text>
+  <!-- 引导者详情：点「详情」后从底部弹出来，不再挤在列表下面看不见 -->
+  <view wx:if="{{current}}" class="guide-mask" catchtap="close">
+    <view class="guide-sheet" catchtap="noop">
+      <view class="guide-sheet-head">
+        <text class="guide-sheet-name">{{current.teacherName}}</text>
+        <button class="guide-sheet-close" catchtap="close">{{t.guidesClose}}</button>
       </view>
+      <image wx:if="{{current.photoUrl}}" class="guide-sheet-photo" src="{{current.photoUrl}}" mode="aspectFill"/>
+      <view class="teacher-tags" wx:if="{{current.specialtyList && current.specialtyList.length}}">
+        <text class="tag" wx:for="{{current.specialtyList}}" wx:for-item="specialty" wx:key="*this">{{specialty}}</text>
+      </view>
+      <text class="tip-line" wx:if="{{current.bioLabel}}">{{current.bioLabel}}</text>
+      <button wx:if="{{current.phone}}" class="btn btn-primary btn-block" data-phone="{{current.phone}}" catchtap="callTeacher">{{t.guidesCall}}</button>
     </view>
   </view>
 </view>

@@ -12,6 +12,25 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-12-03",
     version: APP_VERSION,
+    title: { zh: "小程序引导者页：详情能点开了，底部课程清单已移除", en: "Mini program guides page: details open, course list removed" },
+    summary: { zh: "会员反馈小程序「引导者」页有两个问题，这一批都改掉了。第一个是「详情」点不开：以前点一下只是把内容写到名单下面的一张卡片里，而引导者常常有几十位，那张卡片被压在整份名单底下，屏幕上什么也没发生，看着就像按钮失灵；现在改成从屏幕底部弹出一块面板，照片、擅长方向、简介与「拨打电话」一眼就能看到，点右上角「关闭」或点半透明遮罩收起，面板内部点击不会误关。第二个是底部那份课程清单：它与首页、课表页重复，这一页现在只负责列引导者，课程到「首页 / 课表」看即可，顺带也去掉了「一次性把全部课程下发下来」的开销，页面更轻、打开更快。", en: "Members reported two problems with the mini program’s Guides page, and both are fixed here. First, “Details” did nothing: tapping it only wrote the profile into a card below the list, and with dozens of coaches on screen that card sat far below the fold — nothing appeared to happen. It now slides up as a panel from the bottom of the screen, showing the photo, specialties, short bio and a call button; tap “Close” or the dimmed background to dismiss it, and taps inside the panel no longer close it by accident. Second, the course list at the bottom is gone: it repeated what the Home and Schedule pages already show, so this page now lists coaches only, and the page no longer pulls down the full course catalogue — lighter and quicker to open." },
+    groups: [
+      { title: { zh: "「详情」点得开了", en: "Details now open" }, points: [
+        { zh: "点「详情」从屏幕底部弹出面板，不再压在名单底下", en: "Tapping Details slides a panel up from the bottom" },
+        { zh: "面板里有照片、擅长方向、简介与拨打电话", en: "Photo, specialties, bio and a call button inside" },
+        { zh: "点「关闭」或遮罩收起，面板内部点击不会误关", en: "Close button or tap outside to dismiss; taps inside do not close it" },
+        { zh: "中英文文案同步", en: "Chinese and English wording both updated" },
+      ] },
+      { title: { zh: "底部课程清单已移除", en: "The course list at the bottom is gone" }, points: [
+        { zh: "引导者页底部的「课程」卡片整个去掉", en: "The course card at the bottom is removed" },
+        { zh: "课程到「首页 / 课表」看，不再重复一遍", en: "Classes live on Home and Schedule" },
+        { zh: "不再一次性下发全部课程，页面更轻、打开更快", en: "No more downloading the whole course catalogue" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-03",
+    version: APP_VERSION,
     title: { zh: "小程序发布准备，微信一键登录即将上线", en: "Mini program release prep, WeChat sign-in going live" },
     summary: { zh: "微信登录的功能做完了，接下来是让它真正能被会员用上。这一批把小程序推到可以上传、可以审核、可以发布的状态。第一，接口地址按环境自动切换：小程序原来把地址写死成本机地址，直接发布的话会员手机上一打开就是「网络异常」——手机上根本没有那台电脑；现在开发者工具里的开发版照旧连本机后端，继续联调不受影响，预览版、体验版与正式版一律走线上 https 域名。第二，AppID 按本场馆小程序填好，存放 AppID 与 AppSecret 的本地文件已加入忽略规则，密钥不会被提交进仓库。第三，新增《会员端小程序发布指南》：公众平台登记 request 合法域名、开通「手机号快速验证」组件、隐私保护指引与类目资质，到服务器配置 WX_APPID 与 WX_SECRET、上传代码、提交审核、发布，再到发版后的逐项检查清单与常见卡点对照表，一步一步写清。服务器配好后，/api/public/app-config 返回的 wechat_login 会变成 true，小程序登录页的「微信一键登录」按钮随之出现在会员手机上；没配则照常使用手机号验证码登录。", en: "The WeChat sign-in is built; now it has to reach members. This release takes the mini program to the point where it can be uploaded, reviewed and published. First, the API address now switches by environment: it used to be hard-coded to a loopback address, which would have left every phone on “network error” the moment the build was published — there is no such computer on a phone. The DevTools build still talks to the local backend so day-to-day work is unaffected, while preview, trial and production builds all use the live https domain. Second, the AppID is set to this venue’s mini program and the local file holding the AppID and AppSecret is ignored by git, so the secret never enters the repository. Third, a new release guide walks through the whole procedure: registering the request domain on the WeChat console, enabling the phone-number verification component, the privacy declaration and the service category, configuring WX_APPID and WX_SECRET on the server, uploading the code, submitting it for review, publishing, and finally a per-item post-release checklist with a table of common snags. Once the server is configured, /api/public/app-config reports wechat_login as true and the “Sign in with WeChat” button appears on members’ phones; without it, the verification code still works exactly as before." },
     groups: [
