@@ -12,6 +12,35 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-12-03",
     version: APP_VERSION,
+    title: { zh: "授权手机号失败看得见原因，还多一条能走通的老路", en: "Phone-number authorisation failures now say why, with a fallback that still works" },
+    summary: { zh: "会员手机上点「授权手机号并登录」还是报错，而且两种说法都名不副实：「你取消了手机号授权」（会员根本没取消）、「没有拿到手机号授权，请升级微信后重试」（微信版本也不旧）。真实原因被笼统的提示盖住了，场馆只能靠会员口述复现。这一批把它挖出来并做实：微信返回的原始提示现在原样显示在屏幕上，按「未开通手机号快速验证组件」「隐私保护指引没同意」「会员自己拒绝」「验证次数用尽」「微信服务异常」五类分别给出中文说法与下一步——会员自己拒绝时还会告诉他可以在微信「我 → 设置 → 小程序 → 权限管理」里重置手机号授权。隐私保护指引没同意时，小程序会自动调起微信的隐私授权弹窗，同意后再点一次按钮就能登录。另外补上一条兜底：有些基础库不返回手机号授权码，只给加密包（encryptedData + iv），以前小程序会当成「没拿到授权」直接报错，现在由后端用该次登录的 session_key 在服务端解密出手机号，照样绑定并登录——session_key 只留在服务端进程内，不下发到小程序、不进票据、不入库。旧版本小程序里那句笼统提示还会把整个授权面板收起来，看着像「点了没反应」，新版本面板一直留着，可以直接重试。", en: "Tapping “Authorise number and sign in” on a member’s phone still failed, and both messages were misleading: “Authorisation cancelled” — the member had not cancelled anything — and “No mobile number authorisation received — please update WeChat” — WeChat was not out of date. A vague message was hiding the real reason, leaving the venue to reconstruct it from members’ descriptions. This batch digs it out and makes it actionable: WeChat’s raw error now appears on screen as-is, and is sorted into five cases — phone-number verification not enabled, privacy consent missing, member declined, verification quota used up, WeChat unavailable — each with its own Chinese wording and next step. When a member declined, they are told how to reset the permission in WeChat (Me → Settings → Mini Programs → Permissions). When the privacy declaration is the blocker, the mini program now raises WeChat’s privacy authorisation sheet automatically, and one more tap signs them in. A fallback was added as well: some base libraries return no phone-number code, only an encrypted blob (encryptedData + iv). The mini program used to treat that as “no authorisation” and give up; now the backend decrypts the phone number with that login’s session_key and completes the binding — the session_key stays inside the server process and is never sent to the mini program, put in the ticket, or stored in the database. The old vague message also collapsed the whole authorisation panel, which looked like the button did nothing; the panel now stays put so the member can simply try again." },
+    groups: [
+      { title: { zh: "失败原因看得见", en: "Failures now show their cause" }, points: [
+        { zh: "微信的原始提示原样显示在屏幕上，截图给场馆就能定位", en: "WeChat’s raw error is shown on screen as-is — a screenshot is enough to pinpoint it" },
+        { zh: "按未开通组件、隐私没同意、会员拒绝、次数用尽、微信异常五类分别说明", en: "Five cases are told apart: not enabled, privacy not agreed, declined, quota used up, WeChat error" },
+        { zh: "会员自己拒绝时，提示可在微信里重置手机号授权后再点一次", en: "A declined authorisation explains how to reset the permission and tap again" },
+        { zh: "旧版本会把授权面板整个收起来，现在面板一直留着可直接重试", en: "The old build collapsed the authorisation panel; it now stays open for a retry" },
+      ] },
+      { title: { zh: "隐私保护指引没同意时自动调起授权", en: "Privacy consent is requested automatically" }, points: [
+        { zh: "遇到隐私相关的报错时自动调起微信的隐私授权弹窗", en: "WeChat’s privacy sheet is raised automatically on privacy-related errors" },
+        { zh: "同意后再点一次「授权手机号并登录」即可登录", en: "One more tap on the button signs the member in" },
+        { zh: "同时覆盖 errno 112 与隐私未同意两种报法", en: "Covers both errno 112 and “privacy not authorised”" },
+      ] },
+      { title: { zh: "老式加密包也能走通", en: "The older encrypted payload now works too" }, points: [
+        { zh: "小程序把 encryptedData 与 iv 一并上报，后端用 session_key 解出手机号", en: "The mini program sends encryptedData and iv; the backend decrypts the number with session_key" },
+        { zh: "session_key 只留在服务端进程内，不下发到小程序、不入库", en: "The session_key never leaves the server process and is never stored" },
+        { zh: "两种加密包拼法都能解，解不出时给中文提示", en: "Both payload layouts are handled, with a plain message when decryption fails" },
+      ] },
+      { title: { zh: "后端的说法更准", en: "The backend now says the right thing" }, points: [
+        { zh: "授权码失效：提示再点一次授权按钮即可，不用换登录方式", en: "An expired code now asks for one more tap instead of switching sign-in method" },
+        { zh: "接口未授权：提示联系场馆管理员去公众平台开通组件", en: "An unauthorised interface points staff to the platform component" },
+        { zh: "接口总数仍为 168 个，本批未新增接口", en: "Still 168 endpoints — no new ones in this batch" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-03",
+    version: APP_VERSION,
     title: { zh: "小程序微信一键登录打通，头像上传不再没反应", en: "Mini program WeChat sign-in completed, avatar upload now responds" },
     summary: { zh: "会员反馈了两件事：一是登录页点「微信登录」之后弹了个框，最后还是只能手机号登录；二是个人中心点头像说要上传或更换照片，但点了完全没反应。这一批把两件事都查清并改掉了。微信登录走不通的原因是多层的：登录页要等后台接口返回才知道要不要显示微信入口，以前这一步没做预热，首屏常常先只有手机号登录，等按钮补出来时会员已经点过一轮；现在小程序一启动就把这份开关取回来缓存好，登录页一打开就能看到「微信一键登录」。真正授权手机号那一步，失败原因以前只有一句笼统的提示，现在按微信返回的原始信息分成「用户拒绝」「未开通手机号快速验证」「系统异常」几种说法讲清楚，并且把原始报错自动报给后台记进操作日志，场馆在后台就能看到会员手机上到底卡在哪一步，不用靠猜。头像那件事的原因是选照片的回调只写了成功没写失败：微信把相册拦下来的时候（没同意隐私保护指引、没给相册权限），小程序收不到任何回应，屏幕上就什么也不会发生——这就是「点了没反应」。现在补上了失败提示，并加了隐私授权的兜底，被拦下时也会明确告诉会员该怎么做。", en: "Members reported two things: tapping “Sign in with WeChat” on the login page showed a dialog and then fell back to phone-code sign-in as the only option; and tapping the avatar in the profile page, which is labelled “upload or change your photo”, did nothing at all. Both are diagnosed and fixed here. WeChat sign-in was failing for layered reasons: the login page has to ask the backend whether to show the WeChat entry at all, and that request was not warmed up, so the first screen usually showed phone-code sign-in only and the button appeared a beat later, after the member had already tapped through it. The mini program now fetches and caches that switch as soon as it starts, so “Sign in with WeChat” is there the moment the login page opens. At the actual phone-number authorisation step, a failure used to produce one vague message; it now sorts WeChat’s raw error into “user declined”, “phone-number verification not enabled” and “system error” and says which one it is, and it reports the raw error to the backend so the venue can see exactly where a member got stuck instead of guessing. The avatar behaved the same way for the same kind of reason: the photo picker had a success callback but no failure callback, so when WeChat blocked the album — privacy declaration not accepted, album permission not granted — the mini program heard nothing back and the screen showed no response at all. There is now a failure message, plus a privacy-authorisation fallback, so a blocked pick tells the member what to do." },
     groups: [

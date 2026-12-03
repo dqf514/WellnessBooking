@@ -571,10 +571,12 @@ curl -H "Authorization: Bearer <会员令牌>" \
 #### POST /api/public/auth/wechat/bind-phone
 
 - **权限**：公开；**Body**：`ticket`（4.21 返回的票据）、`code`（`button open-type="getPhoneNumber"` 回调 `e.detail.code`），可选 `name`。
+- **Body 也可给老式授权**：`encrypted_data` + `iv`（微信回调 `e.detail.encryptedData` / `e.detail.iv`）。两种给法给一种即可：给 `code` 时走微信「换手机号」接口，给 `encrypted_data` 时由后端用该次登录的 `session_key` 解密出手机号（`session_key` 只留在服务端进程内，不下发到小程序）。
 - **响应**：`{ access_token, member, need_phone: false }`。
 - 手机号已在会员档案里：把微信绑定到该会员；档案里没有：按手机号新建会员（来源记为「微信小程序」）后再绑定。
 - 该手机号已绑定其它微信时返回 `409`，提示「该手机号已绑定其他微信，请改用手机号验证码登录」。
 - `ticket` 无效或过期时返回 `400`；微信侧未开通手机号快速验证组件时返回「微信账号未授权手机号，请改用手机号验证码登录」。
+- 手机号授权码过期或被用过时返回 `400`，提示「微信手机号授权码已失效，请再点一次「授权手机号并登录」」。
 - 绑定后该会员的 `wx_bound` 为 `true`，会员端「我的」页会显示「微信已绑定」标记。
 - Body 可选 `client_msg`：小程序侧看到的微信原始提示（如 `getPhoneNumber:fail no permission`），仅用于排查，不参与业务判断；带上它时后台会在操作日志的 `wechat` 分类下留一条记录。
 

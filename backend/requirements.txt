@@ -3,6 +3,7 @@ uvicorn[standard]
 sqlalchemy
 bcrypt
 python-jose[cryptography]
+cryptography
 python-multipart
 reportlab
 openpyxl

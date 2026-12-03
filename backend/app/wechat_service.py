@@ -11,7 +11,9 @@
 
 from __future__ import annotations
 
+import base64
 import json
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -24,6 +26,11 @@ WX_API = WX_API_BASE
 # 小程序接口调用凭证缓存：{"token": str, "expires_at": float}
 _access_token_cache: dict[str, object] = {"token": "", "expires_at": 0.0}
 
+# session_key 缓存：{openid: {"key": str, "expires_at": float}}。
+# session_key 是敏感数据，不能放进发给客户端的票据里，只留在服务端进程内。
+_session_cache: dict[str, dict] = {}
+SESSION_TTL_SECONDS = 1800
+
 # 微信错误码 → 中文提示
 _ERROR_MESSAGES = {
     40013: "微信小程序配置有误，请联系场馆管理员",
@@ -31,6 +38,19 @@ _ERROR_MESSAGES = {
     40003: "微信授权信息无效，请重新授权",
     40226: "微信登录凭证已过期，请重新登录",
     45011: "微信接口调用过于频繁，请稍后再试",
+    48001: "微信接口未授权，请联系场馆管理员",
+    50107: "微信账号未授权手机号，请改用手机号验证码登录",
+}
+
+# 换手机号这一步的错误码单独一套说法：这里的凭证是「手机号授权码」，
+# 过期或重复使用时让会员再点一次授权按钮即可，不用换登录方式。
+_PHONE_ERROR_MESSAGES = {
+    40013: "微信小程序配置有误，请联系场馆管理员",
+    40029: "微信手机号授权码已失效，请再点一次「授权手机号并登录」",
+    40003: "微信授权信息无效，请重新授权",
+    40226: "微信手机号授权码已过期，请重新授权",
+    45011: "微信接口调用过于频繁，请稍后再试",
+    48001: "小程序没有开通「手机号快速验证」接口，请联系场馆管理员",
     50107: "微信账号未授权手机号，请改用手机号验证码登录",
 }
 
@@ -44,13 +64,14 @@ def wechat_enabled() -> bool:
     return bool(WX_APPID and WX_SECRET)
 
 
-def _friendly(errcode: int, errmsg: str) -> str:
-    if errcode in _ERROR_MESSAGES:
-        return _ERROR_MESSAGES[errcode]
+def _friendly(errcode: int, errmsg: str, table: dict | None = None) -> str:
+    table = table or _ERROR_MESSAGES
+    if errcode in table:
+        return table[errcode]
     return f"微信服务暂时不可用（{errcode}），请稍后再试"
 
 
-def _request_json(url: str, payload: dict | None = None, timeout: int = 10) -> dict:
+def _request_json(url: str, payload: dict | None = None, timeout: int = 10, table: dict | None = None) -> dict:
     data = None
     headers = {}
     if payload is not None:
@@ -70,7 +91,7 @@ def _request_json(url: str, payload: dict | None = None, timeout: int = 10) -> d
         raise WechatError("微信服务返回异常，请稍后再试") from exc
     errcode = int(result.get("errcode") or 0)
     if errcode:
-        raise WechatError(_friendly(errcode, str(result.get("errmsg") or "")))
+        raise WechatError(_friendly(errcode, str(result.get("errmsg") or ""), table))
     return result
 
 
@@ -86,7 +107,95 @@ def code_to_session(code: str) -> dict:
     openid = str(result.get("openid") or "")
     if not openid:
         raise WechatError("微信登录失败，请重试")
-    return {"openid": openid, "unionid": str(result.get("unionid") or ""), "session_key": str(result.get("session_key") or "")}
+    session_key = str(result.get("session_key") or "")
+    if session_key:
+        remember_session(openid, session_key)
+    return {"openid": openid, "unionid": str(result.get("unionid") or ""), "session_key": session_key}
+
+
+def remember_session(openid: str, session_key: str) -> None:
+    """记下 session_key：老式「encryptedData + iv」授权要用它解密手机号。"""
+    if not openid or not session_key:
+        return
+    _session_cache[openid] = {"key": session_key, "expires_at": time.time() + SESSION_TTL_SECONDS}
+
+
+def _take_session(openid: str) -> str:
+    row = _session_cache.get(openid or "")
+    if not row:
+        return ""
+    if float(row.get("expires_at") or 0) < time.time():
+        _session_cache.pop(openid, None)
+        return ""
+    return str(row.get("key") or "")
+
+
+def _aes_cbc_decrypt(key: bytes, data: bytes, iv: bytes) -> bytes:
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+
+    decryptor = Cipher(algorithms.AES(key), modes.CBC(iv)).decryptor()
+    return decryptor.update(data) + decryptor.finalize()
+
+
+def _extract_message(plain: bytes) -> str:
+    """明文结构：16 字节随机数 + 4 字节消息长度（网络序）+ 消息体 + AppID。"""
+    try:
+        msg_len = int.from_bytes(plain[16:20], "big")
+        msg = plain[20 : 20 + msg_len].decode("utf-8", "ignore")
+        if msg.startswith("<"):
+            return msg
+    except Exception:  # noqa: BLE001 - 落到下面的兜底解析
+        pass
+    text = plain.decode("utf-8", "ignore")
+    match = re.search(r"<xml>.*?</xml>", text, re.S)
+    return match.group(0) if match else ""
+
+
+def decrypt_session_data(encrypted_data: str, iv: str, session_key: str) -> str:
+    """解微信老式加密包（encryptedData + iv + session_key），取出其中的明文。
+
+    微信不同版本的 encryptedData 有两种拼法：纯密文（iv 单独给）或密文前面带 iv，
+    两种都试一遍，取能解出 XML 的那种。
+    """
+    if not encrypted_data or not session_key:
+        raise WechatError("微信授权信息不完整，请重新授权")
+    try:
+        key = base64.b64decode(session_key)
+        data = base64.b64decode(encrypted_data)
+    except Exception as exc:  # noqa: BLE001 - 编码不对一律转成中文提示
+        raise WechatError("微信授权信息不完整，请重新授权") from exc
+    plans: list[tuple[bytes, bytes]] = []
+    try:
+        if iv:
+            plans.append((base64.b64decode(iv), data))
+    except Exception:  # noqa: BLE001 - iv 解不开就只用另一种拼法
+        pass
+    if len(data) > 16:
+        plans.append((data[:16], data[16:]))
+    for iv_bytes, cipher_data in plans:
+        if len(iv_bytes) != 16 or len(cipher_data) % 16:
+            continue
+        try:
+            plain = _aes_cbc_decrypt(key, cipher_data, iv_bytes)
+        except Exception:  # noqa: BLE001 - 换另一种拼法继续试
+            continue
+        msg = _extract_message(plain)
+        if msg:
+            return msg
+    raise WechatError("微信授权信息解密失败，请重新授权")
+
+
+def phone_by_encrypted_data(openid: str, encrypted_data: str, iv: str) -> str:
+    """老式授权：客户端只拿到 encryptedData + iv 时，用 session_key 解出手机号。"""
+    session_key = _take_session(openid)
+    if not session_key:
+        raise WechatError("微信登录已超时，请重新点一次「微信一键登录」")
+    msg = decrypt_session_data(encrypted_data, iv, session_key)
+    match = re.search(r"<purePhoneNumber>(.*?)</purePhoneNumber>", msg) or re.search(r"<phoneNumber>(.*?)</phoneNumber>", msg)
+    phone = match.group(1).strip() if match else ""
+    if not phone:
+        raise WechatError("没有拿到手机号授权，请重新授权")
+    return phone
 
 
 def access_token() -> str:
@@ -114,7 +223,7 @@ def phone_by_code(phone_code: str) -> str:
         raise WechatError("没有拿到手机号授权，请重新授权")
     token = access_token()
     url = f"{WX_API}/wxa/business/getuserphonenumber?access_token={urllib.parse.quote(token)}"
-    result = _request_json(url, {"code": phone_code})
+    result = _request_json(url, {"code": phone_code}, table=_PHONE_ERROR_MESSAGES)
     info = result.get("phone_info") or {}
     phone = str(info.get("purePhoneNumber") or info.get("phoneNumber") or "")
     if not phone:

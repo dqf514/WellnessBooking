@@ -12,5 +12,8 @@
 .wechat-bind { margin-top: 20rpx; padding: 22rpx; border: 1rpx solid var(--line); border-radius: 16rpx; background: var(--sage-100); }
 .wechat-bind-tip { display: block; margin-bottom: 16rpx; color: var(--pine-900); font-size: 25rpx; line-height: 1.6; }
 .wechat-bind-fallback { display: block; margin-top: 14rpx; color: var(--muted); font-size: 23rpx; text-align: center; }
+/* 授权失败时给会员看的下一步提示，以及微信的原始提示（截图给场馆就能定位问题） */
+.wechat-bind-hint { display: block; margin-top: 14rpx; color: #b45309; font-size: 23rpx; line-height: 1.6; }
+.wechat-raw { display: block; margin-top: 8rpx; color: var(--muted); font-size: 21rpx; line-height: 1.6; word-break: break-all; }
 .login-divider { display: flex; align-items: center; gap: 16rpx; margin: 28rpx 0 24rpx; color: var(--muted); font-size: 23rpx; }
 .login-divider::before, .login-divider::after { flex: 1; height: 1rpx; background: var(--line); content: ""; }

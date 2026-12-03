@@ -18,7 +18,7 @@ from ..security import create_access_token, create_wechat_ticket, read_wechat_ti
 from ..serializers import booking_dict, card_dict, course_dict, member_booking_dict, member_dict, product_dict, session_dict, teacher_dict, transaction_dict
 from ..sms_service import notify_booking, send_otp, verify_otp
 from ..upload_service import remove_upload, save_image
-from ..wechat_service import WechatError, code_to_session, phone_by_code, wechat_enabled
+from ..wechat_service import WechatError, code_to_session, phone_by_code, phone_by_encrypted_data, wechat_enabled
 from ..utils import add_days, as_int, clean_payload, session_datetime, today, valid_date, valid_phone
 
 router = APIRouter(prefix="/api/public", tags=["public"])
@@ -173,11 +173,14 @@ def wechat_bind_phone(payload: dict = Body(...), db: Session = Depends(get_db)):
     """把微信授权到的手机号绑到会员档案上（首次微信登录时用）。
 
     手机号已经在档的，直接把微信绑到那位会员上；没有档案的按手机号新建一个会员档案。
+    手机号有两种拿法：新版给 `code`（换手机号接口），老版给 `encrypted_data` + `iv`（服务端解密）。
     """
     ticket = str(payload.get("ticket", "")).strip()
     code = str(payload.get("code", "")).strip()
+    encrypted_data = str(payload.get("encrypted_data", "")).strip()
+    iv = str(payload.get("iv", "")).strip()
     client_msg = str(payload.get("client_msg", ""))[:200]
-    if not ticket or not code:
+    if not ticket or not (code or encrypted_data):
         _wechat_log(db, "bind_failed", {"reason": "缺少微信授权信息", "client_msg": client_msg})
         raise HTTPException(400, "缺少微信授权信息，请重新登录")
     claims = read_wechat_ticket(ticket)
@@ -187,7 +190,10 @@ def wechat_bind_phone(payload: dict = Body(...), db: Session = Depends(get_db)):
     openid = str(claims.get("sub", ""))[3:]
     unionid = str(claims.get("unionid") or "")
     try:
-        phone = phone_by_code(code)
+        if code:
+            phone = phone_by_code(code)
+        else:
+            phone = phone_by_encrypted_data(openid, encrypted_data, iv)
     except WechatError as exc:
         _wechat_log(db, "bind_failed", {"reason": str(exc), "client_msg": client_msg})
         raise HTTPException(400, str(exc))

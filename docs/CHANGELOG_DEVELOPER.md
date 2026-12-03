@@ -2627,6 +2627,48 @@
 - `curl https://wb.tsaopc.cn/api/public/app-config` 返回 `{"demo_login":false,"captcha":true,"wechat_login":false}` —— 线上服务器尚未配置 `WX_APPID` / `WX_SECRET`，配好后该值变 `true`，小程序微信入口随之出现。
 - 本机微信开发者工具 CLI 可用（`cli.bat upload --project … -v … -d …`），但需在「工具 → 设置 → 安全设置」里手动打开服务端口；CLI 报「工具的服务端口已关闭」即为此项未开。
 
+## 七十一、小程序授权手机号失败诊断与老式加密包兼容（2026-12-03）
+
+### 1. 现象与定位
+
+- 会员反馈点「授权手机号并登录」报两种错：「你取消了手机号授权」与「没有拿到手机号授权，请升级微信后重试」。比对第 58 批前的 `onGetPhoneNumber` 逻辑确认：出现「你取消了…」时旧代码把 `wechatStep` 置空，**整个授权面板会被收起来**——该现象只在旧版小程序出现，说明手机上的体验版仍是 1.0.0。
+- 用 AppID / AppSecret 探测微信接口：`GET /cgi-bin/token` 正常；`POST /wxa/business/getuserphonenumber` 用假 code 返回 **40029 invalid code**（而非 48001 api unauthorized），说明**手机号接口本身已对本小程序开放**，问题在客户端取码与提示这一侧。
+- `GET /cgi-bin/account/getaccountbasicinfo` 显示 `qualification_verify: true`、`principal_type: 1`（企业主体），主体资质认证已完成。
+
+### 2. 客户端：把原始提示露出来（`miniprogram/pages/login/login.js`）
+
+- `onGetPhoneNumber` 重写：
+  - 取 `detail.code` / `detail.encryptedData` / `detail.iv` / `detail.errMsg` / `detail.errCode`；`errMsg` 与 `errno:` 拼成 `raw` 字符串。
+  - 既没有 `code` 也没有 `encryptedData` 时才走失败分支：`classifyPhoneError()` 返回 `{ text, hint }`，按关键词分类（`no permission` → 未开通组件；`quota|limit|上限|次数` → 次数用尽；`privacy|agreement|scope` → 隐私没同意；`deny|cancel` → 会员拒绝；`system error` → 微信异常；兜底 → 没拿到授权码）。
+  - `wechatRaw`（微信原始提示）与 `wechatHint`（下一步提示）两个新字段直接显示在页面上，场馆看截图即可定位。
+  - 隐私相关的报错额外调 `wx.requirePrivacyAuthorize`，同意后提示「已同意隐私保护指引，请再点一次」。
+- `wechatLogin()` 与成功分支清空 `wechatRaw` / `wechatHint`，避免上一次的原因留在屏幕上。
+- `miniprogram/utils/i18n.js` 新增 `loginWechatDeniedHint` / `loginWechatPrivacy` / `loginWechatPrivacyOk` / `loginWechatQuota` / `loginWechatRawPrefix`（中英双语）。
+- `miniprogram/pages/login/login.wxml` / `.wxss`：授权面板内新增 `.wechat-bind-hint`（下一步提示）与 `.wechat-raw`（微信原始提示）两行。
+
+### 3. 服务端：老式加密包也能解（`backend/app/wechat_service.py`）
+
+- `code_to_session()` 拿到 `session_key` 后调 `remember_session(openid, session_key)` 写进**进程内缓存** `_session_cache`（30 分钟过期）。`session_key` **不进票据、不下发客户端、不入库**——票据是发给客户端的 JWT，放进去等于泄露。
+- 新增 `decrypt_session_data(encrypted_data, iv, session_key)`：AES-128-CBC 解密（`cryptography` 库，`python-jose[cryptography]` 已间接依赖，另在 `requirements.txt` 显式列出）。明文结构为「16 字节随机数 + 4 字节消息长度（网络序）+ 消息体 + AppID」。
+  - 微信的 `encryptedData` 有两种拼法：**纯密文**（`iv` 单独给）与**密文前带 iv**。两种都试，取能解出 `<xml>` 的那种，避免不同基础库差异导致解不开。
+- 新增 `phone_by_encrypted_data(openid, encrypted_data, iv)`：从会话缓存取 `session_key` 解出 `<purePhoneNumber>`；缓存过期时提示「微信登录已超时，请重新点一次『微信一键登录』」。
+- 错误码表拆分：新增 `_PHONE_ERROR_MESSAGES`（换手机号这一步专用），`40029` → 「微信手机号授权码已失效，请再点一次『授权手机号并登录』」，`48001` → 「小程序没有开通『手机号快速验证』接口，请联系场馆管理员」；`_request_json()` 增加可选 `table` 参数。
+
+### 4. 绑定接口支持两种给法（`backend/app/routers/public.py`）
+
+- `POST /api/public/auth/wechat/bind-phone` 的 Body 增加 `encrypted_data` 与 `iv`：有 `code` 走微信换号接口，没有则走服务端解密；两者都没有才报「缺少微信授权信息」。
+- `docs/API.md` 4.22 节同步说明，接口总数仍为 168（未新增端点），`python docs/build_api_docs.py` 重新生成 `public/api-docs.html`。
+
+### 5. 验证
+
+- `.shot/mp_wx_harness.cjs` 扩充到 21 项断言，全部通过（mock 微信接口 38999 + 隔离后端 38736，全新空库）：新增「拒绝后显示微信原始提示」「拒绝后给出下一步提示」「隐私协议问题给出隐私提示」「隐私协议问题调起隐私授权」「没有权限时提示联系场馆」「老式授权解密后登录成功」等。
+- `.shot/mp_sms_harness.cjs` 6 项断言全部通过（后端不带 `WX_APPID` 时微信入口不出现，短信登录不受影响）。
+- `.shot/test_legacy.py`：本地构造微信格式的加密包，两种拼法都能解出手机号；`session_key` 缺失时给出中文提示。
+- `.shot/wx_probe.py` / `wx_probe2.py`：用本机 `miniprogram.txt` 里的 AppID / AppSecret 探测微信接口，确认手机号接口已开放、主体资质认证已完成。
+- `.shot/preview_mini_login59.py` 渲染两张预览图（授权被拦下、隐私没同意），确认新增提示排版正常。
+
+---
+
 ## 七十、小程序微信一键登录打通与头像上传提示（2026-12-03）
 
 ### 1. 微信入口首屏可见（配置预热）

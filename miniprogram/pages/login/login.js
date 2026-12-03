@@ -34,6 +34,8 @@ Page({
     wechatAvailable: false,
     wechatTicket: "",
     wechatStep: "",
+    wechatRaw: "",
+    wechatHint: "",
   },
 
   onLoad(options) {
@@ -112,7 +114,7 @@ Page({
   /** 微信一键登录：已绑过手机号的直接登录，没绑的引导授权手机号。 */
   async wechatLogin() {
     if (this.data.submitting) return;
-    this.setData({ submitting: true, error: "", message: "", devCode: "", devCodeText: "" });
+    this.setData({ submitting: true, error: "", message: "", devCode: "", devCodeText: "", wechatRaw: "", wechatHint: "" });
     try {
       const code = await wxLoginCode();
       const result = await request({ url: "/api/public/auth/wechat/login", method: "POST", data: { code } });
@@ -134,39 +136,59 @@ Page({
     const detail = (event && event.detail) || {};
     const errMsg = String(detail.errMsg || "");
     const code = detail.code || "";
-    if (!code) {
+    // 老版本的微信只给加密包（encryptedData + iv），由服务端用 session_key 解出手机号。
+    const encryptedData = detail.encryptedData || "";
+    const iv = detail.iv || "";
+    // 微信的原始提示直接显示出来：不同机型/基础库的文案差很多，截图给场馆就能定位。
+    const raw = [errMsg, detail.errCode ? `errno:${detail.errCode}` : ""].filter(Boolean).join(" ");
+    if (!code && !encryptedData) {
       // 没拿到授权码：说清楚是哪一类问题，并把微信的原始提示报给后台记进操作日志。
-      const denied = !!errMsg && errMsg.indexOf("ok") < 0;
+      const hint = this.classifyPhoneError(errMsg);
       this.setData({
-        error: denied ? this.classifyPhoneError(errMsg) : this.data.t.loginWechatNoCode,
+        error: hint.text,
         wechatStep: "bind",
+        wechatRaw: raw ? `${this.data.t.loginWechatRawPrefix}${raw}` : "",
+        wechatHint: hint.hint || "",
       });
-      this.reportPhoneIssue(denied ? "client_denied" : "client_no_code", errMsg);
+      this.reportPhoneIssue(/deny|cancel/i.test(errMsg) ? "client_denied" : "client_no_code", raw);
+      // 隐私保护指引没同意时，先让微信把协议弹出来，用户同意后再点一次就能拿到手机号。
+      if (/privacy|agreement|scope/i.test(errMsg) && typeof wx.requirePrivacyAuthorize === "function") {
+        wx.requirePrivacyAuthorize({
+          success: () => this.setData({ message: this.data.t.loginWechatPrivacyOk }),
+          fail: () => {},
+        });
+      }
       return;
     }
-    this.setData({ submitting: true, error: "", message: "" });
+    this.setData({ submitting: true, error: "", message: "", wechatRaw: "", wechatHint: "" });
     try {
       const result = await request({
         url: "/api/public/auth/wechat/bind-phone",
         method: "POST",
-        data: { ticket: this.data.wechatTicket, code, client_msg: errMsg },
+        data: { ticket: this.data.wechatTicket, code, encrypted_data: encryptedData, iv, client_msg: errMsg },
       });
       this.finish(result.access_token, result.member && result.member.phone);
     } catch (err) {
-      this.setData({ error: err.message, wechatStep: "bind" });
+      this.setData({ error: err.message, wechatStep: "bind", wechatRaw: raw ? `${this.data.t.loginWechatRawPrefix}${raw}` : "" });
       this.reportPhoneIssue("bind_failed", `${errMsg} | ${err.message}`);
     } finally {
       this.setData({ submitting: false });
     }
   },
 
-  /** 微信授权失败的原因分类：不同基础库的 errMsg 文案略有差异，按关键词归类。 */
+  /**
+   * 微信授权失败的原因分类：不同基础库的 errMsg 文案略有差异，按关键词归类。
+   * 返回 {text, hint}：text 是给会员看的原因，hint 是可以照着做的下一步。
+   */
   classifyPhoneError(errMsg) {
     const msg = String(errMsg || "");
-    if (msg.indexOf("no permission") >= 0) return this.data.t.loginWechatNoPermission;
-    if (msg.indexOf("deny") >= 0) return this.data.t.loginWechatDenied;
-    if (msg.indexOf("system error") >= 0) return this.data.t.loginWechatSystemError;
-    return this.data.t.loginWechatNoCode;
+    const t = this.data.t;
+    if (/no permission/i.test(msg)) return { text: t.loginWechatNoPermission, hint: "" };
+    if (/quota|limit|上限|次数/i.test(msg)) return { text: t.loginWechatQuota, hint: "" };
+    if (/privacy|agreement|scope/i.test(msg)) return { text: t.loginWechatPrivacy, hint: t.loginWechatPrivacyOk };
+    if (/deny|cancel/i.test(msg)) return { text: t.loginWechatDenied, hint: t.loginWechatDeniedHint };
+    if (/system error/i.test(msg)) return { text: t.loginWechatSystemError, hint: "" };
+    return { text: t.loginWechatNoCode, hint: "" };
   },
 
   /** 把客户端看到的原始报错报给后台，场馆可以在操作日志里查到。 */
