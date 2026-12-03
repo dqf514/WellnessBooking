@@ -130,6 +130,19 @@ def member_login(payload: dict = Body(...), db: Session = Depends(get_db)):
     return {"access_token": create_access_token(f"member:{member.id}", "member"), "member": member_dict(member)}
 
 
+def _wechat_log(db: Session, action: str, detail: dict) -> None:
+    """微信登录的成败记进操作日志。
+
+    小程序端的报错只有会员自己看得到，场馆要能在「系统设置 → 操作日志」里查到原始提示，
+    所以这里单独提交，不跟后面的业务事务混在一起。
+    """
+    try:
+        audit(db, None, "wechat", action, "member", "", detail)
+        db.commit()
+    except Exception:  # noqa: BLE001 - 写日志失败不能影响登录流程
+        db.rollback()
+
+
 @router.post("/auth/wechat/login")
 def wechat_login(payload: dict = Body(...), db: Session = Depends(get_db)):
     """微信一键登录：code 换 openid。
@@ -141,14 +154,17 @@ def wechat_login(payload: dict = Body(...), db: Session = Depends(get_db)):
     try:
         session = code_to_session(code)
     except WechatError as exc:
+        _wechat_log(db, "login_failed", {"reason": str(exc), "client_msg": str(payload.get("client_msg", ""))[:200]})
         raise HTTPException(400, str(exc))
     member = db.query(Member).filter(Member.wx_openid == session["openid"], Member.deleted_at.is_(None)).first()
     if member:
         if not member.active:
             raise HTTPException(403, "会员账号已停用，请联系前台")
         if member.phone:
+            _wechat_log(db, "login", {"member_id": member.id, "phone_tail": member.phone[-4:]})
             return {"access_token": create_access_token(f"member:{member.id}", "member"), "member": member_dict(member), "need_phone": False}
     ticket = create_wechat_ticket(session["openid"], session.get("unionid") or "")
+    _wechat_log(db, "need_phone", {"openid_tail": session["openid"][-6:]})
     return {"need_phone": True, "ticket": ticket}
 
 
@@ -160,16 +176,20 @@ def wechat_bind_phone(payload: dict = Body(...), db: Session = Depends(get_db)):
     """
     ticket = str(payload.get("ticket", "")).strip()
     code = str(payload.get("code", "")).strip()
+    client_msg = str(payload.get("client_msg", ""))[:200]
     if not ticket or not code:
+        _wechat_log(db, "bind_failed", {"reason": "缺少微信授权信息", "client_msg": client_msg})
         raise HTTPException(400, "缺少微信授权信息，请重新登录")
     claims = read_wechat_ticket(ticket)
     if not claims:
+        _wechat_log(db, "bind_failed", {"reason": "票据无效或已过期", "client_msg": client_msg})
         raise HTTPException(400, "微信登录凭证无效或已过期，请重新发起微信登录")
     openid = str(claims.get("sub", ""))[3:]
     unionid = str(claims.get("unionid") or "")
     try:
         phone = phone_by_code(code)
     except WechatError as exc:
+        _wechat_log(db, "bind_failed", {"reason": str(exc), "client_msg": client_msg})
         raise HTTPException(400, str(exc))
     member = db.query(Member).filter(Member.phone == phone, Member.deleted_at.is_(None)).first()
     if member is None:
@@ -177,16 +197,29 @@ def wechat_bind_phone(payload: dict = Body(...), db: Session = Depends(get_db)):
         member = Member(name=name, phone=phone, source="微信小程序")
         db.add(member)
     elif member.wx_openid and member.wx_openid != openid:
+        _wechat_log(db, "bind_failed", {"reason": "该手机号已绑定其他微信", "phone_tail": phone[-4:], "client_msg": client_msg})
         raise HTTPException(409, "该手机号已绑定其他微信，请改用手机号验证码登录")
     if member.active is False:
         db.rollback()
+        _wechat_log(db, "bind_failed", {"reason": "会员账号已停用", "phone_tail": phone[-4:], "client_msg": client_msg})
         raise HTTPException(403, "会员账号已停用，请联系前台")
     member.wx_openid = openid
     if unionid:
         member.wx_unionid = unionid
     db.commit()
     db.refresh(member)
+    _wechat_log(db, "bind", {"member_id": member.id, "phone_tail": phone[-4:]})
     return {"access_token": create_access_token(f"member:{member.id}", "member"), "member": member_dict(member), "need_phone": False}
+
+
+@router.post("/auth/wechat/report")
+def wechat_report(payload: dict = Body(...), db: Session = Depends(get_db)):
+    """小程序把微信授权失败的原始提示报上来，落到操作日志里方便场馆排查。"""
+    stage = str(payload.get("stage", "")).strip()[:40] or "client_error"
+    message = str(payload.get("message", "")).strip()[:200]
+    if message:
+        _wechat_log(db, stage, {"client_msg": message})
+    return {"ok": True}
 
 
 @router.get("/me")

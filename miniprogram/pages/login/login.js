@@ -1,4 +1,4 @@
-const { request, setToken, setPhone, getPhone, getToken } = require("../../utils/api");
+const { request, setToken, setPhone, getPhone, getToken, getAppConfig } = require("../../utils/api");
 const i18n = require("../../utils/i18n");
 
 const TAB_ROUTES = ["pages/home/home", "pages/schedule/schedule", "pages/me/me"];
@@ -56,7 +56,7 @@ Page({
   /** 后台是否开放了微信登录（没配小程序 AppID 就不显示微信入口）。 */
   async loadAppConfig() {
     try {
-      const config = await request({ url: "/api/public/app-config" });
+      const config = await getAppConfig();
       this.setData({ wechatAvailable: !!(config && config.wechat_login) });
     } catch (err) {
       // 拿不到开关就只留手机号验证码登录，不打扰会员。
@@ -132,13 +132,16 @@ Page({
   async onGetPhoneNumber(event) {
     if (this.data.submitting) return;
     const detail = (event && event.detail) || {};
-    if (detail.errMsg && detail.errMsg.indexOf("ok") < 0) {
-      this.setData({ error: this.data.t.loginWechatDenied, wechatStep: "" });
-      return;
-    }
+    const errMsg = String(detail.errMsg || "");
     const code = detail.code || "";
     if (!code) {
-      this.setData({ error: this.data.t.loginWechatNoCode });
+      // 没拿到授权码：说清楚是哪一类问题，并把微信的原始提示报给后台记进操作日志。
+      const denied = !!errMsg && errMsg.indexOf("ok") < 0;
+      this.setData({
+        error: denied ? this.classifyPhoneError(errMsg) : this.data.t.loginWechatNoCode,
+        wechatStep: "bind",
+      });
+      this.reportPhoneIssue(denied ? "client_denied" : "client_no_code", errMsg);
       return;
     }
     this.setData({ submitting: true, error: "", message: "" });
@@ -146,14 +149,29 @@ Page({
       const result = await request({
         url: "/api/public/auth/wechat/bind-phone",
         method: "POST",
-        data: { ticket: this.data.wechatTicket, code },
+        data: { ticket: this.data.wechatTicket, code, client_msg: errMsg },
       });
       this.finish(result.access_token, result.member && result.member.phone);
     } catch (err) {
-      this.setData({ error: err.message });
+      this.setData({ error: err.message, wechatStep: "bind" });
+      this.reportPhoneIssue("bind_failed", `${errMsg} | ${err.message}`);
     } finally {
       this.setData({ submitting: false });
     }
+  },
+
+  /** 微信授权失败的原因分类：不同基础库的 errMsg 文案略有差异，按关键词归类。 */
+  classifyPhoneError(errMsg) {
+    const msg = String(errMsg || "");
+    if (msg.indexOf("no permission") >= 0) return this.data.t.loginWechatNoPermission;
+    if (msg.indexOf("deny") >= 0) return this.data.t.loginWechatDenied;
+    if (msg.indexOf("system error") >= 0) return this.data.t.loginWechatSystemError;
+    return this.data.t.loginWechatNoCode;
+  },
+
+  /** 把客户端看到的原始报错报给后台，场馆可以在操作日志里查到。 */
+  reportPhoneIssue(stage, message) {
+    request({ url: "/api/public/auth/wechat/report", method: "POST", data: { stage, message } }).catch(() => {});
   },
 
   finish(token, phone) {

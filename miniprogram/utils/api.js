@@ -168,6 +168,30 @@ function absolute(url) {
   return `${API_BASE}${url.charAt(0) === "/" ? "" : "/"}${url}`;
 }
 
+/* 运行期开关（公开配置）：整个小程序只用取一次，登录页据此决定要不要显示微信入口。 */
+let appConfigCache = null;
+let appConfigPromise = null;
+
+/**
+ * 取运行期开关（/api/public/app-config）。取过一次就缓存，避免登录页先进手机号表单、
+ * 微信按钮过一会儿才冒出来。
+ */
+function getAppConfig() {
+  if (appConfigCache) return Promise.resolve(appConfigCache);
+  if (!appConfigPromise) {
+    appConfigPromise = request({ url: "/api/public/app-config" })
+      .then((data) => {
+        appConfigCache = data || {};
+        return appConfigCache;
+      })
+      .catch((err) => {
+        appConfigPromise = null;
+        throw err;
+      });
+  }
+  return appConfigPromise;
+}
+
 module.exports = {
   API_BASE,
   absolute,
@@ -180,4 +204,5 @@ module.exports = {
   uploadImage,
   downloadBinary,
   requireLogin,
+  getAppConfig,
 };

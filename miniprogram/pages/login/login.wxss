@@ -11,5 +11,6 @@
 .wechat-tip { margin-top: 14rpx; text-align: center; }
 .wechat-bind { margin-top: 20rpx; padding: 22rpx; border: 1rpx solid var(--line); border-radius: 16rpx; background: var(--sage-100); }
 .wechat-bind-tip { display: block; margin-bottom: 16rpx; color: var(--pine-900); font-size: 25rpx; line-height: 1.6; }
+.wechat-bind-fallback { display: block; margin-top: 14rpx; color: var(--muted); font-size: 23rpx; text-align: center; }
 .login-divider { display: flex; align-items: center; gap: 16rpx; margin: 28rpx 0 24rpx; color: var(--muted); font-size: 23rpx; }
 .login-divider::before, .login-divider::after { flex: 1; height: 1rpx; background: var(--line); content: ""; }

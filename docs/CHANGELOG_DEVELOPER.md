@@ -2627,6 +2627,58 @@
 - `curl https://wb.tsaopc.cn/api/public/app-config` 返回 `{"demo_login":false,"captcha":true,"wechat_login":false}` —— 线上服务器尚未配置 `WX_APPID` / `WX_SECRET`，配好后该值变 `true`，小程序微信入口随之出现。
 - 本机微信开发者工具 CLI 可用（`cli.bat upload --project … -v … -d …`），但需在「工具 → 设置 → 安全设置」里手动打开服务端口；CLI 报「工具的服务端口已关闭」即为此项未开。
 
+## 七十、小程序微信一键登录打通与头像上传提示（2026-12-03）
+
+### 1. 微信入口首屏可见（配置预热）
+
+- **原因**：`miniprogram/pages/login/login.js` 的 `loadAppConfig()` 在 `onLoad` 里现取 `/api/public/app-config`，`data.wechatAvailable` 初值为 `false`。首屏渲染时配置还没回来，页面上只有手机号验证码登录，等 `setData` 补出按钮时会员已经点过一轮，表现为「只能手机号登录」。
+- **改法**：
+  - `miniprogram/utils/api.js` 增加带缓存的 `getAppConfig()`：`appConfigCache` 命中直接返回，未命中时复用同一个 `appConfigPromise`，失败时把 promise 置空以便下次重试。
+  - `miniprogram/app.js` 的 `onLaunch` 里调用一次 `getAppConfig()`（`.catch(() => {})`）预热缓存。
+  - `miniprogram/pages/login/login.js` 的 `loadAppConfig()` 改用 `getAppConfig()`，逻辑不变。
+
+### 2. 授权失败原因分类 + 上报后台
+
+- **`miniprogram/pages/login/login.js`**：
+  - `onGetPhoneNumber` 重写：**先看有没有 `detail.code`**——有授权码就往下走（个别基础库只回 code 不回 errMsg）；没有授权码才按 `detail.errMsg` 分类：`errMsg` 含 `ok` 之外的内容按 `classifyPhoneError()` 给出中文提示（`no permission` / `deny` / `system error` / 兜底），并调 `reportPhoneIssue()` 上报。
+  - 新增 `classifyPhoneError()` 与 `reportPhoneIssue(stage, message)`；`stage` 取 `client_denied` / `client_no_code` / `bind_failed`。
+  - `bind-phone` 请求体增加 `client_msg`（微信原始提示），便于服务端留档。
+- **`miniprogram/utils/i18n.js`**：新增 `loginWechatBindFallback` / `loginWechatDenied` / `loginWechatNoCode` / `loginWechatNoPermission` / `loginWechatSystemError`（中英双语）。
+- **`miniprogram/pages/login/login.wxml` / `.wxss`**：授权手机号按钮下新增兜底说明 `.wechat-bind-fallback`。
+- **`backend/app/routers/public.py`**：
+  - 新增 `_wechat_log(db, action, detail)`：`audit(db, None, "wechat", action, "member", "", detail)` 后单独 `db.commit()`；写日志失败只回滚不抛出，不影响登录流程。
+  - `wechat_login` / `wechat_bind_phone` 的成功与各条失败分支都补写日志（`login` / `login_failed` / `need_phone` / `bind` / `bind_failed`），日志只留手机号后四位与 openid 后六位。
+  - 新增 `POST /api/public/auth/wechat/report`：`stage` 截断 40 字符、`message` 截断 200 字符，`message` 为空时不写日志，固定返回 `{"ok": true}`。
+
+### 3. 头像上传失败不再无声
+
+- **原因**：`miniprogram/pages/me/me.js` 的 `choosePhoto()` 调 `wx.chooseMedia` 时只写了 `success`，**没有 `fail` 回调**。微信把相册拦下来（未同意隐私保护指引、未授予相册权限）时小程序收不到任何回应，屏幕上什么也不发生——这就是「点头像没反应」。
+- **改法**：补 `fail` 回调，按 `errMsg` 分类：
+  - 含 `cancel` → 静默返回（会员自己取消不做多余提示）。
+  - 含 `privacy` → 提示 `errorPrivacy`（请先同意隐私保护指引，再上传照片）。
+  - 其余（如 `auth deny`、`authorize no permission`）→ 提示 `errorPhoto`（无法打开相册，请检查相册权限后重试）。
+  - 新版基础库先走 `wx.requirePrivacyAuthorize`（`success` 选照片；`fail` 先提示再照样试一次）；基础库 < 2.32.3 没有该接口时直接选照片。
+- **`miniprogram/utils/i18n.js`**：新增 `errorPrivacy` / `errorPhoto`（中英双语）。
+- **`miniprogram/app.wxss`**：`.notice` 补 `display: block`——`<text>` 默认是行内元素，本批新增的长中文提示换行后底色会断成两截，按块级显示后背景与圆角才完整。
+
+### 4. 验证
+
+- 本地后端 `curl` 验证：`POST /api/public/auth/wechat/report` 返回 `{"ok": true}`；操作日志出现两条 `wechat` 分类记录（`client_denied` 与 `login_failed`）。
+- `POST /api/public/auth/wechat/login` 用假 code 返回中文提示「微信登录尚未开通，请使用手机号验证码登录」，并写 `login_failed` 日志。
+- `.shot/mp_wx_harness.cjs`（对着 mock 微信后端 38736 + mock 微信接口 38999）：12 项断言全通过 —— 首屏显示微信入口、未绑手机号进入授权步骤、拿到票据、拒绝授权给出中文提示、拒绝后停在授权步骤、拒绝后上报后台、授权后登录成功并保存令牌、记住手机号、不再停留在绑定步骤、无遗留错误提示、会员资料标记微信已绑定。
+- `.shot/mp_me_photo_harness.cjs`（新增）：5 项断言全通过 —— 隐私被拦下提示同意隐私保护指引、相册权限被拒提示检查相册权限、其它失败也给中文提示、会员自己取消不做多余提示、隐私授权没通过时仍尝试选照片。
+- `.shot/preview_mini_login58.py` 渲染三张预览图（登录首屏、授权失败提示、头像上传提示），确认新增中文文案与兜底样式排版正常。
+- mock 后端日志与操作日志核对：`need_phone` → `client_denied`（含客户端原始提示）→ `need_phone` → `bind` 四条 `wechat` 分类记录齐全。
+
+### 5. 文档
+
+- `docs/API.md`：新增 4.23「上报微信授权失败」一节，`/auth/wechat/bind-phone` 补 `client_msg` 说明；会员端接口数 23 → 24，接口总数 167 → 168。
+- `public/api-docs.html`：重新生成（`python docs/build_api_docs.py`，168 个接口）。
+- `public/changelog-details.html`：新增 BATCH 58 章节、概览块与 hero 段落；批次计数 57 → 58；接口总数 167 → 168。
+- `public/help.html`：补「微信授权失败去哪查」与「头像上传被拦下怎么办」两条，并修掉上一批遗留的一处 `li` 标签错位。
+- `docs/CHANGELOG_CLIENT.md`：新增置顶条目，截图数 178 → 181。
+- `src/lib/changelog.ts`：新增 BATCH 58 条目，`API_ENDPOINT_COUNT` 167 → 168。
+
 ## 六十九、小程序引导者页：详情改为底部弹层，移除底部课程清单（2026-12-03）
 
 ### 1. 「详情」点不开

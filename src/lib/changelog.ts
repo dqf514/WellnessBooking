@@ -2,13 +2,38 @@
 export const APP_VERSION = "1.1.0";
 export const APP_RELEASE_DATE = "2026-12-03";
 export const API_VERSION = "v1.0.0";
-export const API_ENDPOINT_COUNT = 167;
+export const API_ENDPOINT_COUNT = 168;
 
 export interface ChangelogText { zh: string; en: string }
 export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] }
 export interface ChangelogRelease { date: string; version: string; title: ChangelogText; summary: ChangelogText; groups: ChangelogGroup[] }
 
 export const changelogReleases: ChangelogRelease[] = [
+  {
+    date: "2026-12-03",
+    version: APP_VERSION,
+    title: { zh: "小程序微信一键登录打通，头像上传不再没反应", en: "Mini program WeChat sign-in completed, avatar upload now responds" },
+    summary: { zh: "会员反馈了两件事：一是登录页点「微信登录」之后弹了个框，最后还是只能手机号登录；二是个人中心点头像说要上传或更换照片，但点了完全没反应。这一批把两件事都查清并改掉了。微信登录走不通的原因是多层的：登录页要等后台接口返回才知道要不要显示微信入口，以前这一步没做预热，首屏常常先只有手机号登录，等按钮补出来时会员已经点过一轮；现在小程序一启动就把这份开关取回来缓存好，登录页一打开就能看到「微信一键登录」。真正授权手机号那一步，失败原因以前只有一句笼统的提示，现在按微信返回的原始信息分成「用户拒绝」「未开通手机号快速验证」「系统异常」几种说法讲清楚，并且把原始报错自动报给后台记进操作日志，场馆在后台就能看到会员手机上到底卡在哪一步，不用靠猜。头像那件事的原因是选照片的回调只写了成功没写失败：微信把相册拦下来的时候（没同意隐私保护指引、没给相册权限），小程序收不到任何回应，屏幕上就什么也不会发生——这就是「点了没反应」。现在补上了失败提示，并加了隐私授权的兜底，被拦下时也会明确告诉会员该怎么做。", en: "Members reported two things: tapping “Sign in with WeChat” on the login page showed a dialog and then fell back to phone-code sign-in as the only option; and tapping the avatar in the profile page, which is labelled “upload or change your photo”, did nothing at all. Both are diagnosed and fixed here. WeChat sign-in was failing for layered reasons: the login page has to ask the backend whether to show the WeChat entry at all, and that request was not warmed up, so the first screen usually showed phone-code sign-in only and the button appeared a beat later, after the member had already tapped through it. The mini program now fetches and caches that switch as soon as it starts, so “Sign in with WeChat” is there the moment the login page opens. At the actual phone-number authorisation step, a failure used to produce one vague message; it now sorts WeChat’s raw error into “user declined”, “phone-number verification not enabled” and “system error” and says which one it is, and it reports the raw error to the backend so the venue can see exactly where a member got stuck instead of guessing. The avatar behaved the same way for the same kind of reason: the photo picker had a success callback but no failure callback, so when WeChat blocked the album — privacy declaration not accepted, album permission not granted — the mini program heard nothing back and the screen showed no response at all. There is now a failure message, plus a privacy-authorisation fallback, so a blocked pick tells the member what to do." },
+    groups: [
+      { title: { zh: "微信一键登录能真的走通", en: "WeChat sign-in now completes" }, points: [
+        { zh: "小程序启动就把后台开关取回来缓存好，登录页一打开就有微信入口", en: "The backend switch is fetched and cached at launch, so the WeChat entry is there on the first screen" },
+        { zh: "首次进入不再只有手机号登录可选", en: "Phone-code sign-in is no longer the only visible option on arrival" },
+        { zh: "取不到开关时仍照常回落手机号验证码登录", en: "If the switch cannot be fetched, phone-code sign-in still works" },
+      ] },
+      { title: { zh: "授权失败会说明原因", en: "Failures now explain themselves" }, points: [
+        { zh: "按微信的原始提示区分「用户拒绝」「未开通手机号快速验证」「系统异常」", en: "Raw WeChat errors are sorted into declined, not-enabled and system-error" },
+        { zh: "失败时自动把原始报错报给后台，记进操作日志", en: "The raw error is reported to the backend and written to the operation log" },
+        { zh: "新增接口 POST /api/public/auth/wechat/report，只写日志、不返回会员信息", en: "New POST /api/public/auth/wechat/report: logging only, no member data returned" },
+        { zh: "场馆在后台「操作日志」里按 wechat 分类即可查到", en: "Staff can find them under the wechat category in the operation log" },
+      ] },
+      { title: { zh: "点头像能换照片", en: "Tapping the avatar changes your photo" }, points: [
+        { zh: "补上选照片的失败提示，微信拦下相册时不再毫无反应", en: "The photo picker now reports failures instead of staying silent" },
+        { zh: "没同意隐私保护指引或没给相册权限时，提示该怎么做", en: "Missing privacy consent or album permission is explained" },
+        { zh: "加了隐私授权兜底，旧基础库也能正常选照片", en: "A privacy-authorisation fallback keeps old base libraries working" },
+        { zh: "选照片被取消时不做多余提示", en: "Cancelling the picker stays silent" },
+      ] },
+    ],
+  },
   {
     date: "2026-12-03",
     version: APP_VERSION,

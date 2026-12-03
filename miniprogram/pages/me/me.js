@@ -145,6 +145,7 @@ Page({
 
   /** 上传照片属于隐私接口：正式版要用户先在「隐私保护指引」上同意，否则相册会被平台拦下。 */
   choosePhoto() {
+    this.setData({ error: "" });
     const pick = () => wx.chooseMedia({
       count: 1,
       mediaType: ["image"],
@@ -164,12 +165,27 @@ Page({
           this.setData({ busy: false });
         }
       },
+      // 以前没写这个回调：相册被平台拦下（没同意隐私指引、没给相册权限）时点头像一点反应都没有。
+      fail: (err) => {
+        const msg = String((err && err.errMsg) || "");
+        if (msg.indexOf("cancel") >= 0) return;
+        // 隐私保护指引没同意是一种提示，系统相册权限没给是另一种。
+        if (msg.indexOf("privacy") >= 0) {
+          this.setData({ error: this.data.t.errorPrivacy });
+          return;
+        }
+        this.setData({ error: this.data.t.errorPhoto });
+      },
     });
     // 基础库 2.32.3 以下没有隐私授权接口，直接选照片即可。
     if (typeof wx.requirePrivacyAuthorize !== "function") { pick(); return; }
     wx.requirePrivacyAuthorize({
       success: pick,
-      fail: () => this.setData({ error: this.data.t.errorPrivacy }),
+      // 隐私授权没通过也照样试一次：新版基础库会在选照片时自己弹隐私协议。
+      fail: () => {
+        this.setData({ error: this.data.t.errorPrivacy });
+        pick();
+      },
     });
   },
 
