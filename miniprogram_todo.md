@@ -53,8 +53,9 @@
       *（为 `false` 时小程序照常可用，只是没有「微信一键登录」入口）*
 - [ ] **更新后端到第 59 批（2026-12-03）**
       *（第 58 批新增了 `POST /api/public/auth/wechat/report`；第 59 批让绑定接口多支持一种手机号给法——
-      老版本微信只给加密包时由服务端解密出手机号。线上目前该 report 接口返回 405 = 尚未部署；
-      微信登录的成败也改为写进操作日志的 `wechat` 分类，场馆要看失败原因就靠它）*
+      老版本微信只给加密包时由服务端解密出手机号。线上已核实：`report` 接口返回 200（第 58 批已上线），
+      但 `bind-phone` 还不认 `encrypted_data`（第 59 批未上线）。微信登录的成败写在操作日志的 `wechat`
+      分类里，场馆要看失败原因就靠它）*
       ```bash
       cd <服务器上的仓库目录>
       git pull
@@ -67,6 +68,10 @@
       curl -X POST https://wb.tsaopc.cn/api/public/auth/wechat/report \
            -H "Content-Type: application/json" -d '{"stage":"probe","message":"probe"}'
       # 应返回 {"ok":true}
+      curl -X POST https://wb.tsaopc.cn/api/public/auth/wechat/bind-phone \
+           -H "Content-Type: application/json" -d '{"ticket":"x","encrypted_data":"y","iv":"z"}'
+      # 第 59 批上线后：报「微信登录已超时…」之类的中文提示；
+      # 没上线时只报「缺少微信授权信息，请重新登录」
       ```
       *（服务器我没有 SSH 权限，这一步需要你在服务器上执行；只更新后端也可以，
       前面那句 `npm ci && npm run build` 是为了让后台更新日志页与 public 下的说明页显示第 59 批。）*
