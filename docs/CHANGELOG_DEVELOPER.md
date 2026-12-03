@@ -2749,3 +2749,57 @@
 - `public/changelog-details.html`：新增 BATCH 57 章节、概览块与 hero 段落；批次计数 56 → 57；接口总数仍为 167。
 - `docs/CHANGELOG_CLIENT.md`：新增置顶条目。
 - `src/lib/changelog.ts`：新增 BATCH 57 条目。
+
+
+## 七十二、小程序界面统一与隐私授权入口（2026-12-03）
+
+### 1. 现象与定位
+
+- 会员反馈：**头像上传时提示「请先同意隐私保护指引」，却找不到同意的地方**。定位 `miniprogram/pages/me/me.js` 的 `choosePhoto()`：失败分支只 `setData({ error })` 写一句中文提示，页面上没有任何可点的入口，会员只能干等。
+- 会员同时反馈小程序整体观感一般，拆成四条：底部标签栏只有四个字**没有图标**；各页**按钮样式不统一**（各写各的圆角与高度）；**「引导者」页布局乱**；登录按钮写着「手机号登录」**太长**。
+
+### 2. 隐私授权有了能点的地方（`miniprogram/utils/privacy.js` 新增）
+
+- 新增 `utils/privacy.js`，三个方法，都做了老基础库兜底（接口不存在时直接放行，不把会员卡住）：
+  - `getPrivacySetting()` —— 调 `wx.getPrivacySetting()`，返回 `{ needAuthorization, privacyContractId }`；接口缺失时返回「不需要授权」。
+  - `authorize(onOk, onFail)` —— 调 `wx.requirePrivacyAuthorize()` 调起微信的授权弹窗。
+  - `openContract(onFail)` —— 优先 `wx.openPrivacyContract({ contractId })` 打开平台协议页；没有协议编号或打开失败时回退到 `authorize()`。
+- `pages/me/me.js`：
+  - `choosePhoto()` 改成先查 `needAuthorization`，需要授权时先 `authorize()`，通过后再 `chooseMedia()`；`chooseMedia` 的失败回调里若报错含 `privacy|agreement|scope`，置 `privacyNeed = true`。
+  - 新增 `agreePrivacy()`（再弹一次授权，通过后接着选照片）与 `openPrivacy()`（打开协议页），新增 `privacyNeed` 状态字段。
+- `pages/me/me.wxml`：新增 `.privacy-box` 提示块（锁形图标 + 标题 + 说明 + 「同意并继续」/「查看隐私保护指引」两个按钮），在个人档案末尾再加一张常驻的「隐私保护指引」卡片。
+- `pages/settings/settings.wxml`：新增「隐私保护指引」卡片，说明上传头像才会用到相册与相机，点一行即可打开协议。
+- `pages/login/login.wxml`：底部加「隐私保护指引」链接，`login.js` 补 `openPrivacy()`。
+
+### 3. 按钮与图标统一（`miniprogram/app.wxss`）
+
+- 全局 `.btn` 重写：胶囊形（`border-radius: 999rpx`）、`min-height: 88rpx`、`font-size: 28rpx`、统一左右留白与 `gap`；配套 `.btn-sm`（60rpx / 24rpx）、`.btn-block`、`.btn-round`（圆形图标按钮）、`.btn-ico`（按钮里的图标容器）。各页原有的私有按钮样式删除，一律改用这一套。
+- 新增全局**线条图标体系** `.ico`：`width/height: 1em`，用 `font-size` 控制大小、颜色走 `currentColor`，子元素 `.ico > view` 绝对定位定位。已实现的图标族：`ico-user` / `ico-scan` / `ico-phone` / `ico-lock` / `ico-camera` / `ico-card` / `ico-arrow` / `ico-check` / `ico-calendar` / `ico-gear` / `ico-home` / `ico-compass` / `ico-exit` / `ico-wechat` / `ico-pin`。
+- 主要按钮补图标：微信登录（气泡）、登录（人像）、保存资料（对勾）、退出登录（出门箭头）、拨打电话（手机）、设置行（定位 / 电话 / 场馆）。
+
+### 4. 底部标签栏加图标
+
+- `miniprogram/app.json` 的 `tabBar.list` 四项补 `iconPath` / `selectedIconPath`（微信只认图片文件，不接受 CSS 或 SVG 画的图标）。
+- 新增 `miniprogram/images/tab-{home,schedule,me,settings}-{normal,active}.png` 共 8 张 81×81 的 png 线性图标：房子、日历、人像、齿轮；未选中 `#8a958f`、选中 `#173f35`，与松绿配色一致。生成脚本放在 `.shot/gen_tabbar_icons.py`（该目录已 gitignore，不入库）。
+
+### 5. 「引导者」页重排（`miniprogram/pages/guides/`）
+
+- 列表行改成：左边 104rpx 圆形照片、中间名字 + 擅长标签 + 一行简介、右边一个 `btn-round` 圆形箭头按钮；整行可点。
+- 详情弹层改成：顶部拖拽指示条、140rpx 照片与名字/擅长标签并排、简介整段、带电话图标的「拨打电话」、「关闭」幽灵按钮。
+
+### 6. 登录按钮文案
+
+- `miniprogram/utils/i18n.js` 的 `signInPhone` 由「手机号登录」改为「登录」（英文由 "Sign in with mobile" 改为 "Sign in"），「我的」页与「设置」页共用。
+
+### 7. 验证
+
+- `.shot/mp_me_photo_harness.cjs` 重写为 14 项断言全通过：未同意时先调起授权、同意后接着选照片、同意被拒时亮出「同意并继续」、点「同意并继续」会再弹授权并收起提示、已同意过的会员直接选照片、选照片被隐私拦下时同样亮出入口、相册权限被拒 / 其它失败 / 会员自己取消各有各的中文提示、老基础库没有隐私接口时不卡住、「查看隐私保护指引」会打开协议页。
+- `.shot/mp_wx_harness.cjs` 21 项断言全部通过。
+- `.shot/preview_mini_ui60.py` 用 375px 容器渲染 5 张预览图（登录页、引导者列表、引导者详情弹层、我的页隐私提示、设置页），确认排版与图标正常。
+
+### 8. 文档
+
+- `public/changelog-details.html`：新增 BATCH 60 章节、概览块与 hero 段落；批次计数 59 → 60；接口总数仍为 168。
+- `docs/CHANGELOG_CLIENT.md`：新增置顶条目；截图数量 183 → 188。
+- `src/lib/changelog.ts`：新增 BATCH 60 条目。
+- `public/help.html`：补「头像上传提示要同意隐私保护指引怎么办」等条目。

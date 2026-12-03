@@ -1,7 +1,7 @@
 <view class="wrap">
   <text wx:if="{{error}}" class="notice notice-error">{{error}}</text>
 
-  <view class="card">
+  <view class="card guide-card">
     <view class="card-head">
       <text class="card-title">{{t.guidesTitle}}</text>
       <text class="card-sub">{{teachers.length}} {{t.guidesCountUnit}}</text>
@@ -9,34 +9,45 @@
     <view wx:if="{{loading}}" class="loading">{{t.loading}}</view>
     <view wx:elif="{{!teachers.length}}" class="empty">{{t.guidesEmpty}}</view>
 
-    <view class="teacher" wx:for="{{teachers}}" wx:key="id">
+    <!-- 每一行就是一个引导者：照片 + 名字 + 擅长 + 右侧的详情按钮 -->
+    <view class="teacher" wx:for="{{teachers}}" wx:key="id" data-id="{{item.id}}" bindtap="pick">
       <image wx:if="{{item.photoUrl}}" class="teacher-photo" src="{{item.photoUrl}}" mode="aspectFill"/>
       <view wx:else class="teacher-photo teacher-photo-empty">{{item.teacherName}}</view>
       <view class="teacher-main">
         <text class="teacher-name">{{item.teacherName}}</text>
-        <view class="teacher-tags">
+        <view class="teacher-tags" wx:if="{{item.specialtyList.length}}">
           <text class="tag" wx:for="{{item.specialtyList}}" wx:for-item="specialty" wx:key="*this">{{specialty}}</text>
         </view>
+        <text wx:if="{{item.bioLabel}}" class="teacher-bio">{{item.bioLabel}}</text>
       </view>
-      <view class="list-item-side">
-        <button class="btn btn-outline btn-sm" data-id="{{item.id}}" catchtap="pick">{{t.guidesDetail}}</button>
+      <view class="teacher-side">
+        <button class="btn btn-outline btn-round" data-id="{{item.id}}" catchtap="pick">
+          <view class="ico ico-sm ico-arrow"><view class="ico-arrow-line"></view><view class="ico-arrow-head"></view></view>
+        </button>
       </view>
     </view>
   </view>
 
-  <!-- 引导者详情：点「详情」后从底部弹出来，不再挤在列表下面看不见 -->
+  <!-- 引导者详情：点开后从底部弹出，不再挤在列表下面看不见 -->
   <view wx:if="{{current}}" class="guide-mask" catchtap="close">
     <view class="guide-sheet" catchtap="noop">
-      <view class="guide-sheet-head">
-        <text class="guide-sheet-name">{{current.teacherName}}</text>
-        <button class="guide-sheet-close" catchtap="close">{{t.guidesClose}}</button>
-      </view>
-      <image wx:if="{{current.photoUrl}}" class="guide-sheet-photo" src="{{current.photoUrl}}" mode="aspectFill"/>
-      <view class="teacher-tags" wx:if="{{current.specialtyList && current.specialtyList.length}}">
-        <text class="tag" wx:for="{{current.specialtyList}}" wx:for-item="specialty" wx:key="*this">{{specialty}}</text>
+      <view class="sheet-handle"></view>
+      <view class="guide-head">
+        <image wx:if="{{current.photoUrl}}" class="guide-photo" src="{{current.photoUrl}}" mode="aspectFill"/>
+        <view wx:else class="guide-photo guide-photo-empty">{{current.teacherName}}</view>
+        <view class="guide-head-main">
+          <text class="guide-name">{{current.teacherName}}</text>
+          <view class="teacher-tags" wx:if="{{current.specialtyList && current.specialtyList.length}}">
+            <text class="tag" wx:for="{{current.specialtyList}}" wx:for-item="specialty" wx:key="*this">{{specialty}}</text>
+          </view>
+        </view>
       </view>
       <text class="tip-line" wx:if="{{current.bioLabel}}">{{current.bioLabel}}</text>
-      <button wx:if="{{current.phone}}" class="btn btn-primary btn-block" data-phone="{{current.phone}}" catchtap="callTeacher">{{t.guidesCall}}</button>
+      <button wx:if="{{current.phone}}" class="btn btn-primary btn-block" data-phone="{{current.phone}}" catchtap="callTeacher">
+        <view class="btn-ico"><view class="ico ico-phone"><view class="ico-phone-body"></view><view class="ico-phone-bar"></view></view></view>
+        {{t.guidesCall}}
+      </button>
+      <button class="btn btn-ghost btn-block guide-close-btn" catchtap="close">{{t.guidesClose}}</button>
     </view>
   </view>
 </view>

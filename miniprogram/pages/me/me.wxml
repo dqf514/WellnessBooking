@@ -1,7 +1,10 @@
 <view class="wrap">
   <view wx:if="{{!logged}}" class="card">
     <view class="empty">{{t.meNotLogged}}</view>
-    <button class="btn btn-primary btn-block" bindtap="goLogin">{{t.signInPhone}}</button>
+    <button class="btn btn-primary btn-block" bindtap="goLogin">
+      <view class="btn-ico"><view class="ico ico-user"><view class="ico-user-head"></view><view class="ico-user-body"></view></view></view>
+      {{t.signInPhone}}
+    </button>
   </view>
 
   <block wx:else>
@@ -24,7 +27,7 @@
           <view class="avatar-wrap" bindtap="choosePhoto">
             <image wx:if="{{photoUrl}}" class="avatar" src="{{photoUrl}}" mode="aspectFill"/>
             <view wx:else class="avatar avatar-empty">{{t.photo}}</view>
-            <view class="avatar-badge"><view class="mi-camera"></view></view>
+            <view class="avatar-badge"><view class="ico ico-sm ico-camera"><view class="ico-camera-body"></view><view class="ico-camera-top"></view><view class="ico-camera-lens"></view></view></view>
           </view>
           <view class="profile-main">
             <text class="profile-name">{{member.name || t.member}}</text>
@@ -33,18 +36,30 @@
             <text class="avatar-tip">{{t.meAvatarTip}}</text>
           </view>
         </view>
+        <!-- 隐私保护指引：相册被拦下时，这里直接给出能点的地方 -->
+        <view wx:if="{{privacyNeed}}" class="privacy-box">
+          <view class="privacy-head">
+            <view class="btn-ico ico-lock-wrap"><view class="ico ico-sm ico-lock"><view class="ico-lock-shackle"></view><view class="ico-lock-body"></view><view class="ico-lock-key"></view></view></view>
+            <text class="privacy-title">{{t.privacyNeedTitle}}</text>
+          </view>
+          <text class="privacy-text">{{t.privacyNeedText}}</text>
+          <view class="privacy-actions">
+            <button class="btn btn-primary btn-sm" bindtap="agreePrivacy">{{t.privacyAgree}}</button>
+            <button class="btn btn-outline btn-sm" bindtap="openPrivacy">{{t.privacyView}}</button>
+          </view>
+        </view>
         <!-- 快捷入口：横向图标，参考首页四个入口的画法 -->
         <view class="me-actions">
           <view class="me-action" bindtap="openPhonePanel">
-            <view class="me-action-icon"><view class="mi-mobile"><view class="mi-mobile-bar"></view></view></view>
+            <view class="me-action-icon"><view class="ico ico-lg ico-phone"><view class="ico-phone-body"></view><view class="ico-phone-bar"></view></view></view>
             <text class="me-action-label">{{t.meChangePhone}}</text>
           </view>
           <view class="me-action" bindtap="openCode">
-            <view class="me-action-icon"><view class="mi-scan"><view class="mi-scan-frame"></view><view class="mi-scan-dot mi-scan-a"></view><view class="mi-scan-dot mi-scan-b"></view><view class="mi-scan-dot mi-scan-c"></view></view></view>
+            <view class="me-action-icon"><view class="ico ico-lg ico-scan"><view class="ico-scan-frame"></view><view class="ico-scan-dot ico-scan-a"></view><view class="ico-scan-dot ico-scan-b"></view><view class="ico-scan-dot ico-scan-c"></view></view></view>
             <text class="me-action-label">{{t.meCheckIn}}</text>
           </view>
           <view class="me-action" bindtap="logout">
-            <view class="me-action-icon"><view class="mi-exit"><view class="mi-exit-frame"></view><view class="mi-exit-arrow"></view><view class="mi-exit-bar"></view></view></view>
+            <view class="me-action-icon"><view class="ico ico-lg ico-exit"><view class="ico-exit-frame"></view><view class="ico-exit-arrow"></view><view class="ico-exit-bar"></view></view></view>
             <text class="me-action-label">{{t.meSignOut}}</text>
           </view>
         </view>
@@ -62,7 +77,10 @@
             <view class="input picker-input">{{birthDate || t.meBirthPlaceholder}}</view>
           </picker>
         </view>
-        <button class="btn btn-primary btn-block" bindtap="saveProfile" disabled="{{busy}}">{{t.meSave}}</button>
+        <button class="btn btn-primary btn-block" bindtap="saveProfile" disabled="{{busy}}">
+          <view class="btn-ico"><view class="ico ico-check"><view class="ico-check-short"></view><view class="ico-check-long"></view></view></view>
+          {{t.meSave}}
+        </button>
       </view>
 
       <view class="card">
@@ -76,6 +94,16 @@
           </view>
           <view class="list-item-side"><text class="tag">{{item.typeLabel}}</text></view>
         </view>
+      </view>
+
+      <!-- 隐私保护指引：相册、相机这类接口都要靠它，单独给一个常驻入口 -->
+      <view class="card">
+        <view class="card-head"><text class="card-title">{{t.privacyTitle}}</text></view>
+        <text class="privacy-text">{{t.privacyCardText}}</text>
+        <button class="btn btn-outline btn-block" bindtap="openPrivacy">
+          <view class="btn-ico"><view class="ico ico-sm ico-lock"><view class="ico-lock-shackle"></view><view class="ico-lock-body"></view><view class="ico-lock-key"></view></view></view>
+          {{t.privacyView}}
+        </button>
       </view>
     </block>
 

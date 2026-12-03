@@ -1,6 +1,7 @@
 const { request, uploadImage, absolute, getToken, clearToken } = require("../../utils/api");
 const format = require("../../utils/format");
 const i18n = require("../../utils/i18n");
+const privacy = require("../../utils/privacy");
 
 Page({
   data: {
@@ -29,6 +30,7 @@ Page({
     newPhone: "",
     newCode: "",
     codeSent: false,
+    privacyNeed: false,
     busy: false,
   },
 
@@ -145,7 +147,7 @@ Page({
 
   /** 上传照片属于隐私接口：正式版要用户先在「隐私保护指引」上同意，否则相册会被平台拦下。 */
   choosePhoto() {
-    this.setData({ error: "" });
+    this.setData({ error: "", privacyNeed: false });
     const pick = () => wx.chooseMedia({
       count: 1,
       mediaType: ["image"],
@@ -170,23 +172,39 @@ Page({
         const msg = String((err && err.errMsg) || "");
         if (msg.indexOf("cancel") >= 0) return;
         // 隐私保护指引没同意是一种提示，系统相册权限没给是另一种。
-        if (msg.indexOf("privacy") >= 0) {
-          this.setData({ error: this.data.t.errorPrivacy });
+        if (/privacy|agreement|scope/i.test(msg)) {
+          this.setData({ error: this.data.t.errorPrivacy, privacyNeed: true });
           return;
         }
         this.setData({ error: this.data.t.errorPhoto });
       },
     });
-    // 基础库 2.32.3 以下没有隐私授权接口，直接选照片即可。
-    if (typeof wx.requirePrivacyAuthorize !== "function") { pick(); return; }
-    wx.requirePrivacyAuthorize({
-      success: pick,
-      // 隐私授权没通过也照样试一次：新版基础库会在选照片时自己弹隐私协议。
-      fail: () => {
-        this.setData({ error: this.data.t.errorPrivacy });
-        pick();
-      },
+    // 先问一遍微信：这位会员到底同意过没有。没同意就把同意框调出来，
+    // 同意后接着选照片——不然只会留下一句「请先同意隐私保护指引」，会员不知道去哪点。
+    privacy.getPrivacySetting().then((state) => {
+      if (!state.needAuthorization) { pick(); return; }
+      privacy.authorize(
+        () => pick(),
+        () => this.setData({ error: this.data.t.errorPrivacy, privacyNeed: true }),
+      );
     });
+  },
+
+  /** 会员点了「同意并继续」：再弹一次微信的同意框，通过了就接着选照片。 */
+  agreePrivacy() {
+    privacy.authorize(
+      () => {
+        this.setData({ privacyNeed: false, error: "" });
+        wx.showToast({ title: this.data.t.privacyAgreed, icon: "none" });
+        this.choosePhoto();
+      },
+      () => this.setData({ error: this.data.t.errorPrivacy, privacyNeed: true }),
+    );
+  },
+
+  /** 「查看隐私保护指引」：打开平台的隐私协议页。 */
+  openPrivacy() {
+    privacy.openContract(() => wx.showToast({ title: this.data.t.privacyContractFailed, icon: "none" }));
   },
 
   /** 换手机号：先验原号码，再验新号码。 */

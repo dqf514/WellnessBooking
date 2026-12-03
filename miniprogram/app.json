@@ -24,19 +24,27 @@
     "list": [
       {
         "pagePath": "pages/home/home",
-        "text": "首页"
+        "text": "首页",
+        "iconPath": "images/tab-home-normal.png",
+        "selectedIconPath": "images/tab-home-active.png"
       },
       {
         "pagePath": "pages/schedule/schedule",
-        "text": "课表"
+        "text": "课表",
+        "iconPath": "images/tab-schedule-normal.png",
+        "selectedIconPath": "images/tab-schedule-active.png"
       },
       {
         "pagePath": "pages/me/me",
-        "text": "我的"
+        "text": "我的",
+        "iconPath": "images/tab-me-normal.png",
+        "selectedIconPath": "images/tab-me-active.png"
       },
       {
         "pagePath": "pages/settings/settings",
-        "text": "设置"
+        "text": "设置",
+        "iconPath": "images/tab-settings-normal.png",
+        "selectedIconPath": "images/tab-settings-active.png"
       }
     ]
   },

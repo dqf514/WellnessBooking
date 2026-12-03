@@ -13,32 +13,6 @@
 }
 .quick-label { margin-top: 12rpx; font-size: 23rpx; color: #fff; }
 
-/* 图标一：扫码框（到店签到） */
-.qi-qr { position: relative; width: 44rpx; height: 44rpx; }
-.qi-qr-frame { position: absolute; top: 0; left: 0; right: 0; bottom: 0; border: 3rpx solid #fff; border-radius: 8rpx; }
-.qi-qr-dot { position: absolute; width: 11rpx; height: 11rpx; border-radius: 2rpx; background: #fff; }
-.qi-qr-a { top: 7rpx; left: 7rpx; }
-.qi-qr-b { top: 7rpx; right: 7rpx; }
-.qi-qr-c { bottom: 7rpx; left: 7rpx; }
-
-/* 图标二：会员卡（购卡） */
-.qi-card {
-  width: 46rpx;
-  height: 30rpx;
-  border: 3rpx solid #fff;
-  border-radius: 6rpx;
-  background: linear-gradient(to bottom, #fff 0 5rpx, transparent 5rpx);
-}
-
-/* 图标三：指南针（引导者） */
-.qi-compass { position: relative; width: 46rpx; height: 46rpx; border: 3rpx solid #fff; border-radius: 50%; }
-.qi-needle { position: absolute; top: 50%; left: 50%; width: 18rpx; height: 18rpx; margin: -9rpx 0 0 -9rpx; background: #fff; transform: rotate(45deg); }
-
-/* 图标四：人像（登录 / 我的） */
-.qi-avatar { position: relative; width: 46rpx; height: 40rpx; }
-.qi-avatar-head { position: absolute; top: 0; left: 50%; width: 18rpx; height: 18rpx; margin-left: -9rpx; border: 3rpx solid #fff; border-radius: 50%; }
-.qi-avatar-body { position: absolute; bottom: 0; left: 50%; width: 32rpx; height: 15rpx; margin-left: -16rpx; border: 3rpx solid #fff; border-bottom: none; border-radius: 20rpx 20rpx 0 0; }
-
 .list-item-main { flex: 1; min-width: 0; }
 /* 右侧按钮只留「三个字」左右的宽度，别把左边的课程信息挤成好几行 */
 .list-item-side { display: flex; flex-direction: column; align-items: stretch; flex: 0 0 124rpx; margin-left: 16rpx; }

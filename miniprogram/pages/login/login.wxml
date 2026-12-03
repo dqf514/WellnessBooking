@@ -1,16 +1,23 @@
 <view class="wrap login-wrap">
   <view class="login-brand">
+    <view class="login-mark"><text class="login-mark-text">音</text></view>
     <text class="login-logo">音昱 Wellness</text>
     <text class="login-sub">{{t.loginSub}}</text>
   </view>
 
   <view class="card">
     <block wx:if="{{wechatAvailable}}">
-      <button class="btn btn-wechat btn-block" loading="{{submitting}}" disabled="{{submitting}}" bindtap="wechatLogin">{{t.loginWechat}}</button>
+      <button class="btn btn-wechat btn-block" loading="{{submitting}}" disabled="{{submitting}}" bindtap="wechatLogin">
+        <view class="btn-ico"><view class="ico ico-wechat"><view class="ico-wechat-body"></view><view class="ico-wechat-tail"></view></view></view>
+        {{t.loginWechat}}
+      </button>
       <text class="login-tip wechat-tip">{{t.loginWechatTip}}</text>
       <view wx:if="{{wechatStep === 'bind'}}" class="wechat-bind">
         <text class="wechat-bind-tip">{{t.loginWechatBindTip}}</text>
-        <button class="btn btn-primary btn-block" open-type="getPhoneNumber" bindgetphonenumber="onGetPhoneNumber" loading="{{submitting}}" disabled="{{submitting}}">{{t.loginWechatBindButton}}</button>
+        <button class="btn btn-primary btn-block" open-type="getPhoneNumber" bindgetphonenumber="onGetPhoneNumber" loading="{{submitting}}" disabled="{{submitting}}">
+          <view class="btn-ico"><view class="ico ico-phone"><view class="ico-phone-body"></view><view class="ico-phone-bar"></view></view></view>
+          {{t.loginWechatBindButton}}
+        </button>
         <text wx:if="{{wechatHint}}" class="wechat-bind-hint">{{wechatHint}}</text>
         <text wx:if="{{wechatRaw}}" class="wechat-raw">{{wechatRaw}}</text>
         <text class="wechat-bind-fallback">{{t.loginWechatBindFallback}}</text>
@@ -31,7 +38,15 @@
     </view>
     <text wx:if="{{message}}" class="notice">{{message}}<text wx:if="{{devCodeText}}">{{devCodeText}}</text></text>
     <text wx:if="{{error}}" class="notice notice-error">{{error}}</text>
-    <button class="btn btn-primary btn-block" loading="{{submitting}}" disabled="{{submitting}}" bindtap="login">{{t.loginSubmit}}</button>
+    <button class="btn btn-primary btn-block" loading="{{submitting}}" disabled="{{submitting}}" bindtap="login">
+      <view class="btn-ico"><view class="ico ico-user"><view class="ico-user-head"></view><view class="ico-user-body"></view></view></view>
+      {{t.loginSubmit}}
+    </button>
     <text class="login-tip">{{t.loginTip}}</text>
+  </view>
+
+  <!-- 隐私保护指引：登录时也要用它，底部留一个能点的地方 -->
+  <view class="login-privacy">
+    <text class="login-privacy-link" bindtap="openPrivacy">{{t.privacyTitle}}</text>
   </view>
 </view>

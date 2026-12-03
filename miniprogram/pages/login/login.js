@@ -1,5 +1,6 @@
 const { request, setToken, setPhone, getPhone, getToken, getAppConfig } = require("../../utils/api");
 const i18n = require("../../utils/i18n");
+const privacy = require("../../utils/privacy");
 
 const TAB_ROUTES = ["pages/home/home", "pages/schedule/schedule", "pages/me/me"];
 
@@ -185,10 +186,15 @@ Page({
     const t = this.data.t;
     if (/no permission/i.test(msg)) return { text: t.loginWechatNoPermission, hint: "" };
     if (/quota|limit|上限|次数/i.test(msg)) return { text: t.loginWechatQuota, hint: "" };
-    if (/privacy|agreement|scope/i.test(msg)) return { text: t.loginWechatPrivacy, hint: t.loginWechatPrivacyOk };
+    if (/privacy|agreement|scope/i.test(msg)) return { text: t.loginWechatPrivacy, hint: t.loginWechatPrivacyHint };
     if (/deny|cancel/i.test(msg)) return { text: t.loginWechatDenied, hint: t.loginWechatDeniedHint };
     if (/system error/i.test(msg)) return { text: t.loginWechatSystemError, hint: "" };
     return { text: t.loginWechatNoCode, hint: "" };
+  },
+
+  /** 页面底部的「隐私保护指引」：打开平台的隐私协议页。 */
+  openPrivacy() {
+    privacy.openContract(() => wx.showToast({ title: this.data.t.privacyContractFailed, icon: "none" }));
   },
 
   /** 把客户端看到的原始报错报给后台，场馆可以在操作日志里查到。 */

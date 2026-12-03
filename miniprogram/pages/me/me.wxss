@@ -30,6 +30,7 @@
 }
 /* 头像右下角的相机角标：提示这里点一下就能换照片。 */
 .avatar-badge {
+  color: #fff;
   position: absolute;
   right: -2rpx;
   bottom: -2rpx;
@@ -42,10 +43,23 @@
   border-radius: 50%;
   background: var(--pine-900);
 }
-.mi-camera { position: relative; width: 22rpx; height: 16rpx; border: 2rpx solid #fff; border-radius: 3rpx; }
-.mi-camera::before { position: absolute; top: -6rpx; left: 5rpx; width: 8rpx; height: 5rpx; border: 2rpx solid #fff; border-bottom: none; border-radius: 2rpx 2rpx 0 0; content: ""; }
-.mi-camera::after { position: absolute; top: 50%; left: 50%; width: 6rpx; height: 6rpx; margin: -3rpx 0 0 -3rpx; border: 2rpx solid #fff; border-radius: 50%; content: ""; }
 .profile-main { margin-left: 24rpx; }
+
+/* 隐私保护指引：相册被拦下时，这里给出「同意并继续」和「查看指引」两个能点的地方。 */
+.privacy-box {
+  margin-bottom: 24rpx;
+  padding: 22rpx;
+  border: 1rpx solid var(--amber);
+  border-radius: 16rpx;
+  background: var(--amber-soft);
+}
+.privacy-head { display: flex; align-items: center; }
+.privacy-head .btn-ico { color: var(--amber); }
+.privacy-title { margin-left: 10rpx; color: var(--amber); font-size: 26rpx; font-weight: 600; }
+.privacy-text { display: block; margin-top: 10rpx; color: var(--ink); font-size: 24rpx; line-height: 1.7; }
+.privacy-actions { display: flex; margin-top: 18rpx; }
+.privacy-actions .btn { margin: 0 14rpx 0 0; }
+.privacy-actions .btn:last-child { margin-right: 0; }
 .profile-name { display: block; font-size: 34rpx; font-weight: 600; color: var(--pine-900); }
 .profile-phone { display: block; margin-top: 6rpx; color: var(--muted); font-size: 26rpx; }
 .profile-wx { display: inline-block; margin-top: 8rpx; padding: 2rpx 14rpx; border-radius: 8rpx; background: #e7f7ec; color: #07a552; font-size: 21rpx; }
@@ -60,6 +74,7 @@
 .me-action { flex: 1; display: flex; flex-direction: column; align-items: center; }
 .me-action-icon {
   display: flex;
+  color: var(--pine-700);
   align-items: center;
   justify-content: center;
   width: 78rpx;
@@ -68,24 +83,6 @@
   background: var(--sage-100);
 }
 .me-action-label { margin-top: 10rpx; color: var(--pine-900); font-size: 23rpx; }
-
-/* 图标一：手机（更换手机号） */
-.mi-mobile { position: relative; width: 32rpx; height: 46rpx; border: 3rpx solid var(--pine-700); border-radius: 6rpx; }
-.mi-mobile-bar { position: absolute; bottom: 5rpx; left: 50%; width: 12rpx; height: 3rpx; margin-left: -6rpx; background: var(--pine-700); }
-
-/* 图标二：扫码框（到店签到） */
-.mi-scan { position: relative; width: 44rpx; height: 44rpx; }
-.mi-scan-frame { position: absolute; top: 0; left: 0; right: 0; bottom: 0; border: 3rpx solid var(--pine-700); border-radius: 8rpx; }
-.mi-scan-dot { position: absolute; width: 10rpx; height: 10rpx; border-radius: 2rpx; background: var(--pine-700); }
-.mi-scan-a { top: 7rpx; left: 7rpx; }
-.mi-scan-b { top: 7rpx; right: 7rpx; }
-.mi-scan-c { bottom: 7rpx; left: 7rpx; }
-
-/* 图标三：箭头出门（退出登录） */
-.mi-exit { position: relative; width: 46rpx; height: 40rpx; }
-.mi-exit-frame { position: absolute; top: 4rpx; left: 0; width: 24rpx; height: 32rpx; border: 3rpx solid var(--pine-700); border-right: none; border-radius: 6rpx 0 0 6rpx; }
-.mi-exit-arrow { position: absolute; top: 11rpx; left: 24rpx; width: 16rpx; height: 16rpx; border-top: 3rpx solid var(--pine-700); border-right: 3rpx solid var(--pine-700); transform: rotate(45deg); }
-.mi-exit-bar { position: absolute; top: 19rpx; left: 22rpx; width: 22rpx; height: 3rpx; background: var(--pine-700); }
 
 .picker-input { display: flex; align-items: center; color: var(--ink); }
 

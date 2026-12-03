@@ -1,5 +1,6 @@
 const { request, getToken, clearToken } = require("../../utils/api");
 const i18n = require("../../utils/i18n");
+const privacy = require("../../utils/privacy");
 
 // 「设置」页：场馆信息（地址可导航、电话可拨号）、语言切换、软件版本信息与退出登录。
 Page({
@@ -100,6 +101,11 @@ Page({
       return;
     }
     wx.makePhoneCall({ phoneNumber: phone, fail: () => wx.showToast({ title: this.data.t.toastCallCancelled, icon: "none" }) });
+  },
+
+  /** 「隐私保护指引」：打开平台的隐私协议页。 */
+  openPrivacy() {
+    privacy.openContract(() => wx.showToast({ title: this.data.t.privacyContractFailed, icon: "none" }));
   },
 
   goLogin() {

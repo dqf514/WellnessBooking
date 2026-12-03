@@ -12,6 +12,36 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-12-03",
     version: APP_VERSION,
+    title: { zh: "小程序界面重做：按钮统一带图标，隐私保护指引终于找得到", en: "Mini program reworked: unified buttons, and a place to agree to the privacy notice" },
+    summary: { zh: "会员提了两件事。一是头像上传：微信说还没同意隐私保护指引时，屏幕上只有一句提示，会员根本找不到在哪里同意——因为失败分支只写了一句错误文案，页面上没有任何能点的东西。现在页面会直接给出「同意并继续」按钮，点一下调起微信的授权弹窗，同意后接着选照片上传；旁边还有「查看隐私保护指引」可以直接读协议，「设置」页与登录页底部各留了一个常驻入口。二是整体观感：底部标签栏只有四个字没有图标、各页按钮各画各的、「引导者」页排版乱、登录按钮写着「手机号登录」太长。这一批把这些逐条改掉：底部四个标签（首页、课表、我的、设置）配上了房子、日历、人像、齿轮四个线性图标，未选中灰、选中深绿；全站按钮统一成胶囊形，高度、字号、圆角一致，并新建了一套随文字变色的线条图标，主要按钮都带上图标；引导者列表改成左照片、中名字与擅长、右圆形箭头按钮，详情弹层加了拖拽指示条与带电话图标的「拨打电话」；登录按钮改成「登录」两个字。", en: "Members raised two things. First, avatar upload: when WeChat said the privacy notice had not been agreed to, the screen showed one line of text and nothing to tap — the failure branch only wrote an error message. The page now offers an “Agree and continue” button that raises WeChat’s authorisation sheet and then carries on with the photo picker, plus a “View privacy notice” button that opens the platform’s policy page, with standing entries on the Settings page and at the bottom of the login page. Second, the overall look: the bottom tab bar had text but no icons, every page drew its own buttons, the “Guides” page was a mess, and the sign-in button read “Sign in with mobile”, which is too long. All of that is fixed here: the four tabs (Home, Schedule, Me, Settings) now carry line icons — a house, a calendar, a person and a gear — grey when idle and deep green when selected; every button is now the same capsule shape with the same height, type size and radius, backed by a new set of line icons that take the colour of the text around them, with icons on the primary buttons; the guides list is now a photo on the left, name and specialities in the middle and a round arrow button on the right, and the detail sheet has a drag handle and a “Call” button with a phone icon; the sign-in button is now just “Sign in”." },
+    groups: [
+      { title: { zh: "隐私保护指引终于找得到", en: "The privacy notice is now reachable" }, points: [
+        { zh: "头像上传被拦下时，页面直接给出「同意并继续」按钮", en: "When the avatar upload is blocked, the page offers an “Agree and continue” button" },
+        { zh: "同意后接着选照片上传，不用退出重进", en: "Once agreed, the photo picker continues without leaving the page" },
+        { zh: "同一块提示里还有「查看隐私保护指引」，可打开平台协议页", en: "The same panel offers “View privacy notice”, which opens the platform policy" },
+        { zh: "「设置」页与登录页底部各有常驻入口", en: "Standing entries on the Settings page and at the bottom of the login page" },
+        { zh: "已经同意过的会员不会被多弹一次框，老基础库也不会被卡住", en: "Members who already agreed are not prompted again, and older base libraries are not blocked" },
+      ] },
+      { title: { zh: "按钮全站统一，主要按钮都带图标", en: "One button style across the app, with icons on primary actions" }, points: [
+        { zh: "按钮统一成胶囊形，高度、字号、圆角一致", en: "All buttons are capsules with one height, type size and radius" },
+        { zh: "新建一套线条图标，颜色跟着文字走", en: "A new set of line icons that take the colour of their text" },
+        { zh: "微信登录、登录、保存资料、退出登录、拨打电话都带上了图标", en: "WeChat sign-in, sign-in, save, sign out and call now carry icons" },
+      ] },
+      { title: { zh: "底部标签栏补上图标", en: "The tab bar gets its icons" }, points: [
+        { zh: "首页、课表、我的、设置各配一个线性图标", en: "Home, Schedule, Me and Settings each get a line icon" },
+        { zh: "未选中是灰色、选中是深绿，与整套松绿配色一致", en: "Grey when idle, deep green when selected, matching the palette" },
+      ] },
+      { title: { zh: "引导者页重新排版，登录按钮变短", en: "Guides page re-laid out, sign-in button shortened" }, points: [
+        { zh: "列表左照片、中名字与擅长、右圆形箭头按钮", en: "Photo left, name and specialities centre, round arrow button right" },
+        { zh: "详情弹层加了拖拽指示条与带电话图标的「拨打电话」", en: "The detail sheet gains a drag handle and a “Call” button with a phone icon" },
+        { zh: "「手机号登录」改成「登录」两个字", en: "“Sign in with mobile” becomes “Sign in”" },
+        { zh: "接口总数仍为 168 个，本批未新增接口", en: "Still 168 endpoints — no new ones in this batch" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-03",
+    version: APP_VERSION,
     title: { zh: "授权手机号失败看得见原因，还多一条能走通的老路", en: "Phone-number authorisation failures now say why, with a fallback that still works" },
     summary: { zh: "会员手机上点「授权手机号并登录」还是报错，而且两种说法都名不副实：「你取消了手机号授权」（会员根本没取消）、「没有拿到手机号授权，请升级微信后重试」（微信版本也不旧）。真实原因被笼统的提示盖住了，场馆只能靠会员口述复现。这一批把它挖出来并做实：微信返回的原始提示现在原样显示在屏幕上，按「未开通手机号快速验证组件」「隐私保护指引没同意」「会员自己拒绝」「验证次数用尽」「微信服务异常」五类分别给出中文说法与下一步——会员自己拒绝时还会告诉他可以在微信「我 → 设置 → 小程序 → 权限管理」里重置手机号授权。隐私保护指引没同意时，小程序会自动调起微信的隐私授权弹窗，同意后再点一次按钮就能登录。另外补上一条兜底：有些基础库不返回手机号授权码，只给加密包（encryptedData + iv），以前小程序会当成「没拿到授权」直接报错，现在由后端用该次登录的 session_key 在服务端解密出手机号，照样绑定并登录——session_key 只留在服务端进程内，不下发到小程序、不进票据、不入库。旧版本小程序里那句笼统提示还会把整个授权面板收起来，看着像「点了没反应」，新版本面板一直留着，可以直接重试。", en: "Tapping “Authorise number and sign in” on a member’s phone still failed, and both messages were misleading: “Authorisation cancelled” — the member had not cancelled anything — and “No mobile number authorisation received — please update WeChat” — WeChat was not out of date. A vague message was hiding the real reason, leaving the venue to reconstruct it from members’ descriptions. This batch digs it out and makes it actionable: WeChat’s raw error now appears on screen as-is, and is sorted into five cases — phone-number verification not enabled, privacy consent missing, member declined, verification quota used up, WeChat unavailable — each with its own Chinese wording and next step. When a member declined, they are told how to reset the permission in WeChat (Me → Settings → Mini Programs → Permissions). When the privacy declaration is the blocker, the mini program now raises WeChat’s privacy authorisation sheet automatically, and one more tap signs them in. A fallback was added as well: some base libraries return no phone-number code, only an encrypted blob (encryptedData + iv). The mini program used to treat that as “no authorisation” and give up; now the backend decrypts the phone number with that login’s session_key and completes the binding — the session_key stays inside the server process and is never sent to the mini program, put in the ticket, or stored in the database. The old vague message also collapsed the whole authorisation panel, which looked like the button did nothing; the panel now stays put so the member can simply try again." },
     groups: [

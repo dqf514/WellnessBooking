@@ -1,23 +1,43 @@
-.teacher { display: flex; align-items: center; padding: 22rpx 0; border-bottom: 1rpx solid var(--line); }
+/* 引导者列表：左边照片，中间名字与擅长，右边一个圆形详情按钮。 */
+.guide-card { padding-bottom: 6rpx; }
+
+.teacher {
+  display: flex;
+  align-items: center;
+  padding: 26rpx 0;
+  border-bottom: 1rpx solid var(--line);
+}
 .teacher:last-of-type { border-bottom: none; }
 
-.teacher-photo { width: 96rpx; height: 96rpx; border-radius: 50%; background: var(--sage-100); }
+.teacher-photo { flex: 0 0 auto; width: 104rpx; height: 104rpx; border-radius: 50%; background: var(--sage-100); }
 .teacher-photo-empty {
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--muted);
-  font-size: 24rpx;
+  font-size: 26rpx;
 }
 
-.teacher-main { flex: 1; min-width: 0; margin-left: 22rpx; }
+.teacher-main { flex: 1; min-width: 0; margin: 0 18rpx; }
 .teacher-name { display: block; font-size: 30rpx; font-weight: 600; color: var(--ink); }
-.teacher-tags { display: flex; flex-wrap: wrap; margin-top: 8rpx; }
+.teacher-tags { display: flex; flex-wrap: wrap; margin-top: 10rpx; }
 .teacher-tags .tag { margin: 0 10rpx 6rpx 0; }
+/* 简介只留一行，完整的在详情里看。 */
+.teacher-bio {
+  display: block;
+  margin-top: 10rpx;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 24rpx;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
-.tip-line { display: block; margin-bottom: 12rpx; color: var(--muted); font-size: 25rpx; }
+.teacher-side { flex: 0 0 auto; }
 
-/* 详情面板：点「详情」后从底部弹出 */
+.tip-line { display: block; margin-bottom: 20rpx; color: var(--ink); font-size: 26rpx; line-height: 1.7; }
+
+/* 详情面板：点开后从底部弹出 */
 .guide-mask {
   position: fixed;
   top: 0;
@@ -34,25 +54,25 @@
   width: 100%;
   max-height: 80vh;
   overflow: auto;
-  padding: 30rpx 28rpx 44rpx;
-  border-radius: 26rpx 26rpx 0 0;
+  padding: 14rpx 30rpx 44rpx;
+  border-radius: 28rpx 28rpx 0 0;
   background: #fff;
 }
 
-.guide-sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18rpx; }
-.guide-sheet-name { font-size: 34rpx; font-weight: 600; color: var(--pine-900); }
-.guide-sheet-close {
-  margin: 0;
-  padding: 0 22rpx;
-  border: 1rpx solid var(--line);
-  border-radius: 999rpx;
-  background: #fff;
+/* 顶部的小横条，暗示这个面板可以往下拉走。 */
+.sheet-handle { width: 72rpx; height: 8rpx; margin: 0 auto 24rpx; border-radius: 999rpx; background: var(--line); }
+
+.guide-head { display: flex; align-items: center; margin-bottom: 22rpx; }
+.guide-photo { flex: 0 0 auto; width: 140rpx; height: 140rpx; border-radius: 24rpx; background: var(--sage-100); }
+.guide-photo-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   color: var(--muted);
-  font-size: 24rpx;
-  line-height: 2.2;
+  font-size: 30rpx;
 }
-.guide-sheet-close::after { border: none; }
+.guide-head-main { flex: 1; min-width: 0; margin-left: 24rpx; }
+.guide-name { display: block; font-size: 36rpx; font-weight: 600; color: var(--pine-900); }
+.guide-head-main .teacher-tags { margin-top: 12rpx; }
 
-.guide-sheet-photo { width: 168rpx; height: 168rpx; margin-bottom: 18rpx; border-radius: 16rpx; background: var(--sage-100); }
-.guide-sheet .teacher-tags { margin: 0 0 16rpx; }
-.guide-sheet .btn-block { margin-top: 12rpx; }
+.guide-close-btn { margin-top: 16rpx; }

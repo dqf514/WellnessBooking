@@ -1,5 +1,17 @@
 .login-wrap { padding-top: 60rpx; }
 .login-brand { margin-bottom: 40rpx; }
+/* 品牌标记：一块深绿圆角块，避免登录页从标题直接开始太空。 */
+.login-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 92rpx;
+  height: 92rpx;
+  margin-bottom: 22rpx;
+  border-radius: 26rpx;
+  background: var(--pine-900);
+}
+.login-mark-text { color: #fff; font-size: 44rpx; font-weight: 600; }
 .login-logo { display: block; font-size: 46rpx; font-weight: 600; color: var(--pine-900); letter-spacing: .04em; }
 .login-sub { display: block; margin-top: 12rpx; font-size: 26rpx; color: var(--muted); }
 .code-row { display: flex; align-items: center; }
@@ -17,3 +29,6 @@
 .wechat-raw { display: block; margin-top: 8rpx; color: var(--muted); font-size: 21rpx; line-height: 1.6; word-break: break-all; }
 .login-divider { display: flex; align-items: center; gap: 16rpx; margin: 28rpx 0 24rpx; color: var(--muted); font-size: 23rpx; }
 .login-divider::before, .login-divider::after { flex: 1; height: 1rpx; background: var(--line); content: ""; }
+/* 底部的隐私保护指引入口 */
+.login-privacy { margin-top: 26rpx; text-align: center; }
+.login-privacy-link { color: var(--muted); font-size: 23rpx; text-decoration: underline; }

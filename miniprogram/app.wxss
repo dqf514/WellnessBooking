@@ -55,16 +55,19 @@ view, text, button, input, textarea, image { box-sizing: border-box; }
   color: var(--muted);
 }
 
+/* 按钮：全站统一成胶囊形 + 同一套高度与字号，各页不再各画各的。 */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 84rpx;
-  padding: 0 30rpx;
+  gap: 12rpx;
+  min-height: 88rpx;
+  padding: 0 34rpx;
   border: 1rpx solid transparent;
-  border-radius: 12rpx;
+  border-radius: 999rpx;
   font-size: 28rpx;
   font-weight: 500;
+  letter-spacing: .02em;
   line-height: 1.2;
   vertical-align: middle;
 }
@@ -75,10 +78,24 @@ view, text, button, input, textarea, image { box-sizing: border-box; }
 .btn-outline { border-color: var(--line); background: #fff; color: var(--pine-900); }
 .btn-ghost { background: var(--sage-100); color: var(--pine-900); }
 .btn-danger { border-color: var(--red); background: #fff; color: var(--red); }
-.btn-sm { min-height: 60rpx; padding: 0 20rpx; font-size: 24rpx; border-radius: 10rpx; }
+.btn-sm { min-height: 60rpx; padding: 0 24rpx; font-size: 24rpx; border-radius: 999rpx; }
 /* 需要撑满一整行的按钮仍然保持块级，其余按钮一律按文字宽度收缩 */
 .btn-block { display: flex; width: 100%; }
 .btn[disabled] { opacity: .5; }
+
+/* 按钮里的图标：只占一个固定的小方块，文字与图标一起居中。 */
+.btn-ico { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.btn-ico .ico { font-size: 30rpx; }
+.btn-sm .btn-ico .ico { font-size: 24rpx; }
+/* 圆形图标按钮：只放一个图标，比如列表右侧的「详情」。 */
+.btn-round {
+  width: 68rpx;
+  min-height: 68rpx;
+  height: 68rpx;
+  padding: 0;
+  border-radius: 50%;
+}
+.btn-round .ico { font-size: 28rpx; }
 
 .btn-row { display: flex; flex-wrap: wrap; }
 .btn-row .btn { margin: 0 12rpx 12rpx 0; }
@@ -143,3 +160,90 @@ view, text, button, input, textarea, image { box-sizing: border-box; }
 .notice-ok { background: var(--sage-100); color: var(--pine-700); }
 
 .loading { padding: 60rpx 0; color: var(--muted); font-size: 26rpx; text-align: center; }
+
+/* ------------------------------------------------------------------
+   全局线条图标：一套图标到处用，颜色跟着文字走（currentColor）。
+   尺寸跟着 font-size 走，调用方改 .ico 的 font-size 即可放大缩小。
+   ------------------------------------------------------------------ */
+.ico {
+  position: relative;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  font-size: 34rpx;
+  color: inherit;
+  vertical-align: middle;
+}
+.ico > view { position: absolute; box-sizing: border-box; }
+.ico-lg { font-size: 44rpx; }
+.ico-sm { font-size: 26rpx; }
+
+/* 人像 */
+.ico-user-head { top: 0; left: 50%; width: .44em; height: .44em; margin-left: -.22em; border: .1em solid currentColor; border-radius: 50%; }
+.ico-user-body { bottom: 0; left: 50%; width: .78em; height: .4em; margin-left: -.39em; border: .1em solid currentColor; border-bottom: none; border-radius: .4em .4em 0 0; }
+
+/* 扫码框 */
+.ico-scan-frame { inset: 0; border: .1em solid currentColor; border-radius: .2em; }
+.ico-scan-dot { width: .22em; height: .22em; border-radius: .05em; background: currentColor; }
+.ico-scan-a { top: .16em; left: .16em; }
+.ico-scan-b { top: .16em; right: .16em; }
+.ico-scan-c { bottom: .16em; left: .16em; }
+
+/* 手机 */
+.ico-phone-body { top: .04em; left: 50%; width: .54em; height: .92em; margin-left: -.27em; border: .1em solid currentColor; border-radius: .14em; }
+.ico-phone-bar { bottom: .16em; left: 50%; width: .2em; height: .07em; margin-left: -.1em; border-radius: .04em; background: currentColor; }
+
+/* 锁（隐私保护指引） */
+.ico-lock-shackle { top: .02em; left: 50%; width: .5em; height: .42em; margin-left: -.25em; border: .1em solid currentColor; border-bottom: none; border-radius: .25em .25em 0 0; }
+.ico-lock-body { bottom: 0; left: 50%; width: .7em; height: .52em; margin-left: -.35em; border: .1em solid currentColor; border-radius: .14em; }
+.ico-lock-key { bottom: .18em; left: 50%; width: .1em; height: .2em; margin-left: -.05em; border-radius: .05em; background: currentColor; }
+
+/* 相机 */
+.ico-camera-body { bottom: 0; left: 0; width: 1em; height: .72em; border: .1em solid currentColor; border-radius: .16em; }
+.ico-camera-top { top: .14em; left: .2em; width: .3em; height: .18em; border: .1em solid currentColor; border-bottom: none; border-radius: .12em .12em 0 0; }
+.ico-camera-lens { top: .26em; left: 50%; width: .4em; height: .4em; margin-left: -.2em; border: .1em solid currentColor; border-radius: 50%; }
+
+/* 会员卡 */
+.ico-card-body { inset: .08em 0 0; border: .1em solid currentColor; border-radius: .14em; }
+.ico-card-strip { top: .14em; left: .04em; width: .92em; height: .16em; border-radius: .04em; background: currentColor; }
+
+/* 右箭头 */
+.ico-arrow-line { top: 50%; left: .1em; width: .56em; height: .1em; margin-top: -.05em; border-radius: .05em; background: currentColor; }
+.ico-arrow-head { top: 50%; left: .5em; width: .32em; height: .32em; margin-top: -.16em; border-top: .1em solid currentColor; border-right: .1em solid currentColor; transform: rotate(45deg); }
+
+/* 对勾 */
+.ico-check-short { top: .54em; left: .12em; width: .34em; height: .1em; border-radius: .05em; background: currentColor; transform: rotate(45deg); }
+.ico-check-long { top: .36em; left: .36em; width: .62em; height: .1em; border-radius: .05em; background: currentColor; transform: rotate(-45deg); }
+
+/* 日历 */
+.ico-calendar-body { inset: .04em .02em 0; border: .1em solid currentColor; border-radius: .16em; }
+.ico-calendar-line { top: .22em; left: .06em; width: .88em; height: .1em; background: currentColor; }
+.ico-calendar-hook-l { top: 0; left: .26em; width: .1em; height: .2em; border-radius: .04em; background: currentColor; }
+.ico-calendar-hook-r { top: 0; right: .26em; width: .1em; height: .2em; border-radius: .04em; background: currentColor; }
+
+/* 设置（齿轮） */
+.ico-gear-ring { inset: .06em; border: .1em solid currentColor; border-radius: 50%; }
+.ico-gear-core { top: 50%; left: 50%; width: .3em; height: .3em; margin: -.15em 0 0 -.15em; border: .1em solid currentColor; border-radius: 50%; }
+
+/* 房子 */
+.ico-home-roof-l { top: .2em; left: .1em; width: .52em; height: .1em; border-radius: .05em; background: currentColor; transform: rotate(-33deg); transform-origin: right center; }
+.ico-home-roof-r { top: .2em; right: .1em; width: .52em; height: .1em; border-radius: .05em; background: currentColor; transform: rotate(33deg); transform-origin: left center; }
+.ico-home-body { bottom: 0; left: .18em; width: .64em; height: .48em; border: .1em solid currentColor; border-radius: .08em; }
+.ico-home-door { bottom: 0; left: 50%; width: .22em; height: .28em; margin-left: -.11em; border: .08em solid currentColor; border-bottom: none; }
+
+/* 指南针（引导者） */
+.ico-compass-ring { inset: 0; border: .1em solid currentColor; border-radius: 50%; }
+.ico-compass-needle { top: 50%; left: 50%; width: .26em; height: .26em; margin: -.13em 0 0 -.13em; border-radius: .05em; background: currentColor; transform: rotate(45deg); }
+
+/* 退出登录 */
+.ico-exit-frame { top: .1em; left: 0; width: .5em; height: .8em; border: .1em solid currentColor; border-right: none; border-radius: .16em 0 0 .16em; }
+.ico-exit-arrow { top: .34em; left: .48em; width: .3em; height: .3em; border-top: .1em solid currentColor; border-right: .1em solid currentColor; transform: rotate(45deg); }
+.ico-exit-bar { top: .46em; left: .44em; width: .46em; height: .1em; border-radius: .05em; background: currentColor; }
+
+/* 微信（登录按钮） */
+.ico-wechat-body { inset: .12em .04em .22em .04em; border: .1em solid currentColor; border-radius: .34em; }
+.ico-wechat-tail { bottom: .06em; left: .2em; width: 0; height: 0; border-left: .15em solid transparent; border-right: .15em solid transparent; border-top: .2em solid currentColor; }
+
+/* 定位（场馆地址） */
+.ico-pin-ring { top: .14em; left: 50%; width: .72em; height: .72em; margin-left: -.36em; border: .1em solid currentColor; border-radius: 50%; }
+.ico-pin-core { top: .38em; left: 50%; width: .24em; height: .24em; margin-left: -.12em; border-radius: 50%; background: currentColor; }

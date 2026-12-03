@@ -7,6 +7,10 @@
 }
 .setting-row:last-child { border-bottom: none; }
 .setting-label { flex: 0 0 110rpx; color: var(--muted); font-size: 25rpx; }
+/* 带图标的标签：图标 + 文字排在一起 */
+.setting-label-wrap { display: flex; flex: 0 0 auto; align-items: center; gap: 12rpx; margin-right: 20rpx; }
+.setting-label-text { color: var(--muted); font-size: 25rpx; }
+.setting-note { display: block; margin-bottom: 6rpx; color: var(--muted); font-size: 24rpx; line-height: 1.7; }
 .setting-value { display: flex; align-items: center; flex: 1; min-width: 0; justify-content: flex-end; }
 .setting-text { flex: 1; min-width: 0; color: var(--ink); font-size: 26rpx; text-align: right; word-break: break-word; }
 /* 可点的行（导航 / 拨号）用主色标出，末尾加一个小箭头。 */
@@ -31,7 +35,7 @@
   margin-right: 16rpx;
   padding: 20rpx 24rpx;
   border: 1rpx solid var(--line);
-  border-radius: 12rpx;
+  border-radius: 999rpx;
   background: #fff;
   color: var(--ink);
   font-size: 28rpx;

@@ -5,22 +5,44 @@
   <view class="card">
     <view class="card-head"><text class="card-title">{{t.setVenueInfo}}</text></view>
     <view class="setting-row" bindtap="openMap">
-      <text class="setting-label">{{t.address}}</text>
+      <view class="setting-label-wrap">
+        <view class="btn-ico"><view class="ico ico-sm ico-pin"><view class="ico-pin-ring"></view><view class="ico-pin-core"></view><view class="ico-pin-tail"></view></view></view>
+        <text class="setting-label-text">{{t.address}}</text>
+      </view>
       <view class="setting-value">
         <text class="setting-text">{{venueAddress || t.notSet}}</text>
         <text class="setting-action">{{t.navigate}}</text>
       </view>
     </view>
     <view class="setting-row" bindtap="callVenue">
-      <text class="setting-label">{{t.setPhoneLabel}}</text>
+      <view class="setting-label-wrap">
+        <view class="btn-ico"><view class="ico ico-sm ico-phone"><view class="ico-phone-body"></view><view class="ico-phone-bar"></view></view></view>
+        <text class="setting-label-text">{{t.setPhoneLabel}}</text>
+      </view>
       <view class="setting-value">
         <text class="setting-text">{{venue.phone || t.notSet}}</text>
         <text class="setting-action">{{t.call}}</text>
       </view>
     </view>
     <view class="setting-row">
-      <text class="setting-label">{{t.venue}}</text>
+      <view class="setting-label-wrap">
+        <view class="btn-ico"><view class="ico ico-sm ico-home"><view class="ico-home-roof-l"></view><view class="ico-home-roof-r"></view><view class="ico-home-body"></view><view class="ico-home-door"></view></view></view>
+        <text class="setting-label-text">{{t.venue}}</text>
+      </view>
       <text class="setting-text">{{venueName || t.notSet}}</text>
+    </view>
+  </view>
+
+  <!-- 隐私保护指引：相册、相机、手机号都要靠它，单独给一个能点的地方 -->
+  <view class="card">
+    <view class="card-head"><text class="card-title">{{t.privacyTitle}}</text></view>
+    <text class="setting-note">{{t.privacyCardText}}</text>
+    <view class="setting-row" bindtap="openPrivacy">
+      <view class="setting-label-wrap">
+        <view class="btn-ico"><view class="ico ico-sm ico-lock"><view class="ico-lock-shackle"></view><view class="ico-lock-body"></view><view class="ico-lock-key"></view></view></view>
+        <text class="setting-label-text">{{t.privacyView}}</text>
+      </view>
+      <text class="setting-action">{{t.privacyOpen}}</text>
     </view>
   </view>
 
@@ -46,6 +68,12 @@
     </view>
   </view>
 
-  <button wx:if="{{logged}}" class="btn btn-danger btn-block" bindtap="logout">{{t.meSignOut}}</button>
-  <button wx:else class="btn btn-primary btn-block" bindtap="goLogin">{{t.signInPhone}}</button>
+  <button wx:if="{{logged}}" class="btn btn-danger btn-block" bindtap="logout">
+    <view class="btn-ico"><view class="ico ico-exit"><view class="ico-exit-frame"></view><view class="ico-exit-arrow"></view><view class="ico-exit-bar"></view></view></view>
+    {{t.meSignOut}}
+  </button>
+  <button wx:else class="btn btn-primary btn-block" bindtap="goLogin">
+    <view class="btn-ico"><view class="ico ico-user"><view class="ico-user-head"></view><view class="ico-user-body"></view></view></view>
+    {{t.signInPhone}}
+  </button>
 </view>
