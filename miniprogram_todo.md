@@ -45,6 +45,22 @@
 - [x] 自检：`curl https://wb.tsaopc.cn/api/public/app-config`
       返回 `"wechat_login": true`
       *（为 `false` 时小程序照常可用，只是没有「微信一键登录」入口）*
+- [ ] **更新后端到第 58 批（2026-12-03，提交 `400b04e`）**
+      *（第 58 批新增了 `POST /api/public/auth/wechat/report`，线上目前该接口返回 405 = 尚未部署；
+      微信登录的成败也改为写进操作日志的 `wechat` 分类，场馆要看失败原因就靠它）*
+      ```bash
+      cd <服务器上的仓库目录>
+      git pull
+      npm ci && npm run build          # 重建 dist：后台「更新日志」页与 public 下的图文说明页
+      systemctl restart wellnessbooking
+      ```
+      验证：
+      ```bash
+      curl -X POST https://wb.tsaopc.cn/api/public/auth/wechat/report            -H "Content-Type: application/json" -d '{"stage":"probe","message":"probe"}'
+      # 应返回 {"ok":true}
+      ```
+      *（服务器我没有 SSH 权限，这一步需要你在服务器上执行；只更新后端也可以，
+      前面那句 `npm ci && npm run build` 是为了让后台更新日志页与 public 下的说明页显示第 58 批。）*
 
 ## 3. 上传代码
 
@@ -52,6 +68,13 @@
 - [ ] 详情 → 本地设置 → 勾选「不校验合法域名、TLS 版本以及 HTTPS 证书」（本机开发用）
 - [ ] 编译自检（开发版连本机后端 `127.0.0.1:38734`）
 - [x] 上传：2026-12-03 20:34 已上传 1.0.0（96.4 KB，开发者「庆丰」）
+- [ ] **上传 1.0.1（含第 58 批修复，2026-12-03 提交 `400b04e`）**
+      *（手机上的体验版 1.0.0 是 20:34 上传的，在这一批修复之前：微信入口不会在首屏出现、
+      授权失败没有分类提示与日志上报、点头像上传照片被拦下时没有反应。必须重新上传一次。）*
+      ```
+      "C:\Program Files (x86)\Tencent\微信web开发者工具\cli.bat" upload         --project "D:\AI\WellnessBooking\miniprogram" -v 1.0.1 -d "会员端小程序 1.0.1：微信登录首屏可见、授权失败分类提示与日志上报、头像上传失败提示"
+      ```
+      *（服务器先更新到第 58 批再上传，这样上传后一失败就能在操作日志里看到原因。）*
       命令行方式（服务端口开启且已登录后）：
       ```
       "C:\Program Files (x86)\Tencent\微信web开发者工具\cli.bat" upload \
