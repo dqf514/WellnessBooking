@@ -1,6 +1,6 @@
 // 系统版本与更新日志：后台“系统设置 → 更新日志”展示，按日期为分界列出主要内容。
 export const APP_VERSION = "1.1.0";
-export const APP_RELEASE_DATE = "2026-12-02";
+export const APP_RELEASE_DATE = "2026-12-03";
 export const API_VERSION = "v1.0.0";
 export const API_ENDPOINT_COUNT = 167;
 
@@ -9,6 +9,33 @@ export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] 
 export interface ChangelogRelease { date: string; version: string; title: ChangelogText; summary: ChangelogText; groups: ChangelogGroup[] }
 
 export const changelogReleases: ChangelogRelease[] = [
+  {
+    date: "2026-12-03",
+    version: APP_VERSION,
+    title: { zh: "小程序发布准备，微信一键登录即将上线", en: "Mini program release prep, WeChat sign-in going live" },
+    summary: { zh: "微信登录的功能做完了，接下来是让它真正能被会员用上。这一批把小程序推到可以上传、可以审核、可以发布的状态。第一，接口地址按环境自动切换：小程序原来把地址写死成本机地址，直接发布的话会员手机上一打开就是「网络异常」——手机上根本没有那台电脑；现在开发者工具里的开发版照旧连本机后端，继续联调不受影响，预览版、体验版与正式版一律走线上 https 域名。第二，AppID 按本场馆小程序填好，存放 AppID 与 AppSecret 的本地文件已加入忽略规则，密钥不会被提交进仓库。第三，新增《会员端小程序发布指南》：公众平台登记 request 合法域名、开通「手机号快速验证」组件、隐私保护指引与类目资质，到服务器配置 WX_APPID 与 WX_SECRET、上传代码、提交审核、发布，再到发版后的逐项检查清单与常见卡点对照表，一步一步写清。服务器配好后，/api/public/app-config 返回的 wechat_login 会变成 true，小程序登录页的「微信一键登录」按钮随之出现在会员手机上；没配则照常使用手机号验证码登录。", en: "The WeChat sign-in is built; now it has to reach members. This release takes the mini program to the point where it can be uploaded, reviewed and published. First, the API address now switches by environment: it used to be hard-coded to a loopback address, which would have left every phone on “network error” the moment the build was published — there is no such computer on a phone. The DevTools build still talks to the local backend so day-to-day work is unaffected, while preview, trial and production builds all use the live https domain. Second, the AppID is set to this venue’s mini program and the local file holding the AppID and AppSecret is ignored by git, so the secret never enters the repository. Third, a new release guide walks through the whole procedure: registering the request domain on the WeChat console, enabling the phone-number verification component, the privacy declaration and the service category, configuring WX_APPID and WX_SECRET on the server, uploading the code, submitting it for review, publishing, and finally a per-item post-release checklist with a table of common snags. Once the server is configured, /api/public/app-config reports wechat_login as true and the “Sign in with WeChat” button appears on members’ phones; without it, the verification code still works exactly as before." },
+    groups: [
+      { title: { zh: "接口地址按环境自动切换", en: "The API address follows the environment" }, points: [
+        { zh: "开发者工具里的开发版连本机后端，继续联调不受影响", en: "The DevTools build keeps talking to the local backend" },
+        { zh: "预览版、体验版、正式版一律走线上 https 域名", en: "Preview, trial and production builds use the live https domain" },
+        { zh: "按微信的环境标识判定，基础库过旧时按正式环境处理", en: "Switching keys off WeChat’s environment flag, with a safe fallback" },
+      ] },
+      { title: { zh: "AppID 与密钥", en: "AppID and the secret" }, points: [
+        { zh: "AppID 已按本场馆小程序填好", en: "The AppID is set to this venue’s mini program" },
+        { zh: "存放 AppID 与 AppSecret 的本地文件已加入忽略规则，不入库", en: "The local credential file is ignored by git" },
+      ] },
+      { title: { zh: "《会员端小程序发布指南》", en: "A release guide for the mini program" }, points: [
+        { zh: "一次性准备：登记合法域名、开通手机号验证组件、隐私指引、类目资质", en: "One-off setup: domain, phone verification, privacy, category" },
+        { zh: "服务器配置 WX_APPID 与 WX_SECRET，并用接口自检是否生效", en: "Configure the credentials on the server and verify via the API" },
+        { zh: "上传代码、提交审核、发布，再按清单逐项检查", en: "Upload, submit for review, publish, then work through the checklist" },
+        { zh: "附常见卡点对照表：真机报错、按钮不出现、审核被拒等", en: "A table of common snags: device errors, missing button, rejections" },
+      ] },
+      { title: { zh: "操作指南补两条常见问题", en: "Two new FAQ entries" }, points: [
+        { zh: "小程序改了功能，怎么发布上线", en: "How to publish an updated mini program" },
+        { zh: "登录页没有「微信一键登录」按钮怎么办", en: "Why the WeChat button is missing" },
+      ] },
+    ],
+  },
   {
     date: "2026-12-02",
     version: APP_VERSION,

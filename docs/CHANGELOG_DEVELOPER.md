@@ -2600,3 +2600,29 @@
 - 后端重启后 `GET /api/public/app-config` 返回 `"wechat_login": false`（本机未配置 AppID）；`POST /api/public/auth/wechat/login` 返回中文提示「微信登录尚未开通，请使用手机号验证码登录」；`POST /api/public/auth/wechat/bind-phone` 用无效 ticket 返回「微信登录凭证无效或已过期，请重新发起微信登录」。
 - 本地 mock 微信接口（`.shot/wx_mock.py`）+ 独立测试库（`DATABASE_URL` 指向临时文件，不碰本机正式库）跑通全流程：首次登录返回 `need_phone: true` 与 ticket → 绑定手机号后拿到会员令牌且 `wx_bound = true` → 再次微信登录直接发令牌；同一手机号换微信绑定返回 `409`「该手机号已绑定其他微信，请改用手机号验证码登录」；改用短信验证码登录同一手机号落到同一份会员档案。
 - 小程序逻辑在 Node 桩环境（`.shot/mp_wx_harness.cjs`）跑真实页面 js：微信入口显示、进入授权步骤、拒绝授权的中文提示、授权后登录并保存令牌与手机号、会员资料 `wx_bound = true`，共 10 项断言全部通过。
+
+## 六十八、小程序发布准备（2026-12-03）
+
+### 1. 环境切换与 AppID
+
+- **`miniprogram/config.js` 改为按环境取地址**：新增 `PROD_API_BASE = "https://wb.tsaopc.cn"` 与 `DEV_API_BASE = "http://127.0.0.1:38734"`，`resolveApiBase()` 用 `wx.getAccountInfoSync().miniProgram.envVersion` 判定——`develop`（开发者工具里的开发版）走本机，其余（`trial` / `release`，即预览版、体验版、正式版）走线上域名；`wx` 不可用或基础库过旧时按正式环境处理。导出 `API_BASE` / `PROD_API_BASE` / `DEV_API_BASE` 三个常量。
+  - 原先 `API_BASE` 写死本机地址，直接发布会导致真机请求全部失败（手机上没有 `127.0.0.1`）。
+- **`miniprogram/project.config.json` 的 `appid`** 更新为本场馆小程序 AppID（与 `miniprogram.txt` 中的 AppSecret 配对；该文件里的旧 AppID 是此前导入工具时写入的另一个值）。
+- **`.gitignore` 增加 `/miniprogram.txt`**：AppID / AppSecret 只留在本机，不入库、不外发。
+
+### 2. 发布指南
+
+- **新增 `docs/MINIPROGRAM_RELEASE.md`**：一次性准备（公众平台 request 合法域名、手机号快速验证组件、隐私保护指引、类目资质、开发者成员）→ 服务器配置 `WX_APPID` / `WX_SECRET` 与自检 → 仓库侧改动说明 → 上传代码（工具点上传 / `cli.bat upload` 命令行）→ 提交审核与发布 → 发版后检查清单 → 常见卡点对照表。
+
+### 3. 操作指南与更新日志
+
+- `public/help.html`：常见问题里新增「小程序改了功能，怎么发布上线」与「小程序登录页没有『微信一键登录』按钮」两条。
+- `public/changelog-details.html`：新增 BATCH 56 章节、概览块与 hero 段落，批次计数 55 → 56；接口总数仍为 167。
+- `docs/CHANGELOG_CLIENT.md`：新增置顶条目。
+- `src/lib/changelog.ts`：新增 BATCH 56 条目。
+
+### 4. 验证
+
+- `node` 验证 `config.js` 四种取值：`develop` → `http://127.0.0.1:38734`，`trial` / `release` / 无 `wx` → `https://wb.tsaopc.cn`。
+- `curl https://wb.tsaopc.cn/api/public/app-config` 返回 `{"demo_login":false,"captcha":true,"wechat_login":false}` —— 线上服务器尚未配置 `WX_APPID` / `WX_SECRET`，配好后该值变 `true`，小程序微信入口随之出现。
+- 本机微信开发者工具 CLI 可用（`cli.bat upload --project … -v … -d …`），但需在「工具 → 设置 → 安全设置」里手动打开服务端口；CLI 报「工具的服务端口已关闭」即为此项未开。
