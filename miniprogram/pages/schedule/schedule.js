@@ -22,6 +22,9 @@ Page({
   onShow() {
     this.setData({ t: i18n.dict() });
     i18n.applyChrome("nav_schedule");
+    // 自定义底部导航：告诉它现在选中第几个。
+    const bar = typeof this.getTabBar === "function" ? this.getTabBar() : null;
+    if (bar) bar.setData({ selected: 1, t: i18n.dict() });
     this.setData({ logged: !!getToken() });
     if (!this.data.date) this.setData({ date: format.today() });
     this.load();

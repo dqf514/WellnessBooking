@@ -21,9 +21,11 @@
         <text wx:if="{{item.bioLabel}}" class="teacher-bio">{{item.bioLabel}}</text>
       </view>
       <view class="teacher-side">
-        <button class="btn btn-outline btn-round" data-id="{{item.id}}" catchtap="pick">
-          <view class="ico ico-sm ico-arrow"><view class="ico-arrow-line"></view><view class="ico-arrow-head"></view></view>
-        </button>
+        <!-- 详情入口：微信原生 button 会被撑成整行，改用 view 走同一套按钮样式 -->
+        <view class="btn btn-outline btn-sm teacher-detail" data-id="{{item.id}}" catchtap="pick">
+          <view class="btn-ico"><view class="ico ico-sm ico-arrow"><view class="ico-arrow-line"></view><view class="ico-arrow-head"></view></view></view>
+          <text class="teacher-detail-label">{{t.guidesDetail}}</text>
+        </view>
       </view>
     </view>
   </view>

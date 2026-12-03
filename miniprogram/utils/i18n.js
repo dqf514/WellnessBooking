@@ -556,12 +556,12 @@ const EN = {
 
 const DICT = { zh: ZH, en: EN };
 
-// 标签栏四项：顺序与 app.json 里的 tabBar.list 一致。
+// 标签栏四项：顺序与 app.json 里的 tabBar.list 一致。icon 是自定义导航用的图标名。
 const TAB_BAR = [
-  { index: 0, key: "tab_home", pagePath: "pages/home/home" },
-  { index: 1, key: "tab_schedule", pagePath: "pages/schedule/schedule" },
-  { index: 2, key: "tab_me", pagePath: "pages/me/me" },
-  { index: 3, key: "tab_settings", pagePath: "pages/settings/settings" },
+  { index: 0, key: "tab_home", icon: "home", pagePath: "pages/home/home" },
+  { index: 1, key: "tab_schedule", icon: "calendar", pagePath: "pages/schedule/schedule" },
+  { index: 2, key: "tab_me", icon: "user", pagePath: "pages/me/me" },
+  { index: 3, key: "tab_settings", icon: "gear", pagePath: "pages/settings/settings" },
 ];
 
 /** 首次启动按微信系统语言判断：en 开头算英文，其余一律中文。 */
@@ -654,6 +654,7 @@ module.exports = {
   LANG_KEY,
   ZH,
   EN,
+  TAB_BAR,
   getLang,
   setLang,
   isEnglish,

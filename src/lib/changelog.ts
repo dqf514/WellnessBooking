@@ -12,6 +12,27 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-12-03",
     version: APP_VERSION,
+    title: { zh: "引导者「详情」按钮统一，底部导航不再贴着屏幕边缘", en: "The Guides “Details” button matches the rest, and the tab bar no longer hugs the screen edge" },
+    summary: { zh: "会员又挑了两处细节：一是引导者页右侧那个看详情的按钮，和全站其它按钮不像一家；二是底部四个导航的文字直接贴到了屏幕最下边，换成没有手势条的机型几乎粘在屏幕上。这一批只动界面，不改业务逻辑。引导者列表右侧的圆形箭头改成和其它页面一样的胶囊小按钮——箭头图标加「详情」两个字，白底浅边、深绿字；擅长标签收成一行，中间被挤扁的姓名与简介重新有了位置；点按钮和点整行都还是弹出同一个详情面板。底部导航改成自己绘制，四个图标沿用全站同一套线条画法，文字与屏幕边缘之间留出一小段缝隙，有手势条的手机自动避开系统横条；首页、课表、我的、设置四页的内容底部预留了导航高度，最后一条信息不会被压住；切换语言时导航文字也跟着一起换。", en: "Members picked out two more details: the “view details” button on the Guides page did not look like the rest of the buttons, and the four tab labels sat flush against the very bottom of the screen — on a phone without a gesture bar they looked almost glued on. This batch changes the interface only, with no behaviour change. The round arrow on the guides list is now the same small capsule button used elsewhere — an arrow icon plus the word “Details”, white with a light border and deep green text; the speciality tags stay on one line, so the squeezed name and biography get their space back; tapping the button or the whole row still opens the same detail sheet. The tab bar is now drawn by the app itself, its four icons use the same line-art style as everywhere else, and the labels sit a little way above the screen edge, automatically clearing the system gesture bar where there is one. Home, Schedule, Me and Settings all leave room at the bottom so the last line of content is not covered, and the tab labels switch language along with the rest of the app." },
+    groups: [
+      { title: { zh: "「详情」按钮和全站按钮是同一套", en: "The “Details” button now matches every other button" }, points: [
+        { zh: "圆形箭头按钮改成带「详情」文字的胶囊小按钮", en: "The round arrow becomes a small capsule button labelled “Details”" },
+        { zh: "擅长标签收成一行，中间那列不再被挤成窄柱", en: "Speciality tags stay on one line and the middle column is no longer squeezed" },
+        { zh: "微信原生 button 在行里会被撑成整行宽，改用容器承载点击", en: "A native button is forced to the full row width, so a plain container carries the tap" },
+        { zh: "整行仍然可点，弹出的详情面板与从前一致", en: "The whole row is still tappable and opens the same detail sheet" },
+      ] },
+      { title: { zh: "底部导航不再贴着屏幕边缘", en: "The tab bar no longer hugs the bottom edge" }, points: [
+        { zh: "导航改成自己绘制，标签文字下方留出一小段缝隙", en: "The bar is drawn by the app, leaving a small gap below the labels" },
+        { zh: "四个图标用全站同一套线条画法，不再是位图", en: "The four icons use the app’s line-art style instead of bitmaps" },
+        { zh: "有手势条的机型自动避开系统横条", en: "Phones with a gesture bar are cleared automatically" },
+        { zh: "四个页面底部预留导航高度，切换语言时导航文字跟着换", en: "The four pages leave room at the bottom, and the labels switch language" },
+        { zh: "接口总数仍为 168 个，本批未新增接口", en: "Still 168 endpoints — no new ones in this batch" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-03",
+    version: APP_VERSION,
     title: { zh: "小程序界面重做：按钮统一带图标，隐私保护指引终于找得到", en: "Mini program reworked: unified buttons, and a place to agree to the privacy notice" },
     summary: { zh: "会员提了两件事。一是头像上传：微信说还没同意隐私保护指引时，屏幕上只有一句提示，会员根本找不到在哪里同意——因为失败分支只写了一句错误文案，页面上没有任何能点的东西。现在页面会直接给出「同意并继续」按钮，点一下调起微信的授权弹窗，同意后接着选照片上传；旁边还有「查看隐私保护指引」可以直接读协议，「设置」页与登录页底部各留了一个常驻入口。二是整体观感：底部标签栏只有四个字没有图标、各页按钮各画各的、「引导者」页排版乱、登录按钮写着「手机号登录」太长。这一批把这些逐条改掉：底部四个标签（首页、课表、我的、设置）配上了房子、日历、人像、齿轮四个线性图标，未选中灰、选中深绿；全站按钮统一成胶囊形，高度、字号、圆角一致，并新建了一套随文字变色的线条图标，主要按钮都带上图标；引导者列表改成左照片、中名字与擅长、右圆形箭头按钮，详情弹层加了拖拽指示条与带电话图标的「拨打电话」；登录按钮改成「登录」两个字。", en: "Members raised two things. First, avatar upload: when WeChat said the privacy notice had not been agreed to, the screen showed one line of text and nothing to tap — the failure branch only wrote an error message. The page now offers an “Agree and continue” button that raises WeChat’s authorisation sheet and then carries on with the photo picker, plus a “View privacy notice” button that opens the platform’s policy page, with standing entries on the Settings page and at the bottom of the login page. Second, the overall look: the bottom tab bar had text but no icons, every page drew its own buttons, the “Guides” page was a mess, and the sign-in button read “Sign in with mobile”, which is too long. All of that is fixed here: the four tabs (Home, Schedule, Me, Settings) now carry line icons — a house, a calendar, a person and a gear — grey when idle and deep green when selected; every button is now the same capsule shape with the same height, type size and radius, backed by a new set of line icons that take the colour of the text around them, with icons on the primary buttons; the guides list is now a photo on the left, name and specialities in the middle and a round arrow button on the right, and the detail sheet has a drag handle and a “Call” button with a phone icon; the sign-in button is now just “Sign in”." },
     groups: [

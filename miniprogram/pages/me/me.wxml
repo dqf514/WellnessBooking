@@ -1,4 +1,4 @@
-<view class="wrap">
+<view class="wrap wrap-tab">
   <view wx:if="{{!logged}}" class="card">
     <view class="empty">{{t.meNotLogged}}</view>
     <button class="btn btn-primary btn-block" bindtap="goLogin">

@@ -47,6 +47,9 @@ Page({
       ],
     });
     i18n.applyChrome("nav_me");
+    // 自定义底部导航：告诉它现在选中第几个。
+    const bar = typeof this.getTabBar === "function" ? this.getTabBar() : null;
+    if (bar) bar.setData({ selected: 2, t });
     if (this.data.logged) this.load();
   },
 

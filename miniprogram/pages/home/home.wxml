@@ -1,4 +1,4 @@
-<view class="wrap">
+<view class="wrap wrap-tab">
   <text wx:if="{{error}}" class="notice notice-error">{{error}}</text>
 
   <view class="card quick-card">

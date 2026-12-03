@@ -1,4 +1,4 @@
-/* 引导者列表：左边照片，中间名字与擅长，右边一个圆形详情按钮。 */
+/* 引导者列表：左边照片，中间名字与擅长，右边一个详情按钮。 */
 .guide-card { padding-bottom: 6rpx; }
 
 .teacher {
@@ -20,8 +20,9 @@
 
 .teacher-main { flex: 1; min-width: 0; margin: 0 18rpx; }
 .teacher-name { display: block; font-size: 30rpx; font-weight: 600; color: var(--ink); }
-.teacher-tags { display: flex; flex-wrap: wrap; margin-top: 10rpx; }
-.teacher-tags .tag { margin: 0 10rpx 6rpx 0; }
+/* 擅长标签只排一行，多出来的截断，免得把右边的详情按钮挤扁。 */
+.teacher-tags { display: flex; flex-wrap: nowrap; overflow: hidden; margin-top: 10rpx; }
+.teacher-tags .tag { flex: 0 0 auto; margin: 0 10rpx 0 0; white-space: nowrap; }
 /* 简介只留一行，完整的在详情里看。 */
 .teacher-bio {
   display: block;
@@ -34,6 +35,9 @@
 }
 
 .teacher-side { flex: 0 0 auto; }
+/* 详情按钮：和其它页面的胶囊按钮同款，只是小一号。 */
+.teacher-detail { gap: 8rpx; }
+.teacher-detail-label { font-size: 24rpx; }
 
 .tip-line { display: block; margin-bottom: 20rpx; color: var(--ink); font-size: 26rpx; line-height: 1.7; }
 
@@ -73,6 +77,6 @@
 }
 .guide-head-main { flex: 1; min-width: 0; margin-left: 24rpx; }
 .guide-name { display: block; font-size: 36rpx; font-weight: 600; color: var(--pine-900); }
-.guide-head-main .teacher-tags { margin-top: 12rpx; }
+.guide-head-main .teacher-tags { flex-wrap: wrap; margin-top: 12rpx; }
 
 .guide-close-btn { margin-top: 16rpx; }

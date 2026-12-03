@@ -1,4 +1,4 @@
-<view class="wrap" bindtouchstart="onTouchStart" bindtouchend="onTouchEnd">
+<view class="wrap wrap-tab" bindtouchstart="onTouchStart" bindtouchend="onTouchEnd">
   <view class="toolbar">
     <view class="view-switch">
       <text class="view-option {{view === 'day' ? 'active' : ''}}" data-view="day" bindtap="switchView">{{t.schDay}}</text>

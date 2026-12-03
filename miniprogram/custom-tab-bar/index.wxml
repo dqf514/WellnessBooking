@@ -1,0 +1,29 @@
+<view class="tb-bar">
+  <view class="tb-item {{selected === index ? 'tb-on' : ''}}" wx:for="{{list}}" wx:key="key" data-index="{{index}}" bindtap="switchTab">
+    <view wx:if="{{item.icon === 'home'}}" class="ico tb-ico">
+      <view class="tb-roof-l"></view>
+      <view class="tb-roof-r"></view>
+      <view class="tb-house"></view>
+      <view class="tb-door"></view>
+    </view>
+    <view wx:elif="{{item.icon === 'calendar'}}" class="ico tb-ico">
+      <view class="tb-cal-body"></view>
+      <view class="tb-cal-line"></view>
+      <view class="tb-cal-hook-l"></view>
+      <view class="tb-cal-hook-r"></view>
+    </view>
+    <view wx:elif="{{item.icon === 'user'}}" class="ico tb-ico">
+      <view class="tb-user-head"></view>
+      <view class="tb-user-body"></view>
+    </view>
+    <view wx:else class="ico tb-ico">
+      <view class="tb-slide-1"></view>
+      <view class="tb-slide-2"></view>
+      <view class="tb-slide-3"></view>
+      <view class="tb-knob-1"></view>
+      <view class="tb-knob-2"></view>
+      <view class="tb-knob-3"></view>
+    </view>
+    <text class="tb-text">{{t[item.key]}}</text>
+  </view>
+</view>

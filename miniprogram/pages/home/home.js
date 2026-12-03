@@ -17,6 +17,9 @@ Page({
   onShow() {
     this.setData({ t: i18n.dict() });
     i18n.applyChrome("nav_home");
+    // 自定义底部导航：告诉它现在选中第几个。
+    const bar = typeof this.getTabBar === "function" ? this.getTabBar() : null;
+    if (bar) bar.setData({ selected: 0, t: i18n.dict() });
     this.load();
   },
 

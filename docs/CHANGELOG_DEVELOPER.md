@@ -2803,3 +2803,39 @@
 - `docs/CHANGELOG_CLIENT.md`：新增置顶条目；截图数量 183 → 188。
 - `src/lib/changelog.ts`：新增 BATCH 60 条目。
 - `public/help.html`：补「头像上传提示要同意隐私保护指引怎么办」等条目。
+
+## 七十三、小程序按钮与底部导航统一（2026-12-03）
+
+这一批只动会员端的界面，不涉及后端接口（接口总数仍为 168）。
+
+### 1. 底部导航改成自绘（`miniprogram/custom-tab-bar/`）
+
+- `app.json` 的 `tabBar` 加 `"custom": true`，四项去掉 `iconPath` / `selectedIconPath`；`miniprogram/images/tab-*.png` 共 8 张位图一并删除（原生标签栏不再使用）。
+- 新增组件 `miniprogram/custom-tab-bar/index.{js,json,wxml,wxss}`：
+  - 四个图标（房子、日历、人像、调节钮）用 `.ico` 同一套画法在组件里重写一份（组件样式隔离下也能生效），不再用位图。
+  - 导航条 `padding-bottom: calc(10rpx + env(safe-area-inset-bottom))`：**标签文字与屏幕边缘之间留出缝隙**，有手势条的机型自动避开系统横条。
+  - `switchTab` 点击时按 `data-index` 取路径调用 `wx.switchTab`。
+- 四个标签页（首页 / 课表 / 我的 / 设置）的 `onShow` 里调 `this.getTabBar().setData({ selected: N, t: i18n.dict() })`，把选中态与中英文标签同步过去；`settings.js` 的 `changeLang` 也会刷新导航文字。
+- `miniprogram/utils/i18n.js` 的 `TAB_BAR` 补 `icon` 字段并导出，导航条与 `applyChrome` 共用同一份顺序，避免两处对不上；`applyChrome` 里的 `wx.setTabBarItem` 保留（自绘导航下无效但无害）。
+- `app.wxss` 新增 `.wrap-tab`（`padding-bottom: 210rpx`），四个标签页根节点由 `.wrap` 改为 `.wrap wrap-tab`，内容不再被固定导航压住。
+
+### 2. 引导者「详情」按钮统一（`miniprogram/pages/guides/`）
+
+- `guides.wxml` 列表行右侧的 `btn-round` 圆形箭头按钮改成 `btn btn-outline btn-sm teacher-detail`（箭头图标 + 「详情」文字），与预约、取消等按钮同一套样式。
+- 这里用的是 `view` 而不是微信原生 `button`：**原生 button 在这种行布局里会被撑成整行宽**（实测 184px，把中间的姓名与简介挤成 81px 的窄柱），改用容器承载点击后按钮宽度才按内容走（实测 66px）。
+- `guides.wxss`：`.teacher-tags` 改成不换行（`flex-wrap: nowrap; overflow: hidden`）并让标签本身不压缩，多出来的从右侧截断；详情弹层里的标签仍可换行。
+- `app.wxss`：`.btn` 补 `width: auto; max-width: 100%; flex: 0 0 auto`，让 `.btn` 用在 `view` 上时按内容收缩（`.btn-block` 仍撑满）；`.btn-round` 随旧圆形按钮一起移除。
+
+### 3. 验证
+
+- 微信开发者工具自动化（`miniprogram-automator`，9421 端口）实机截图核对：四个标签页的图标、选中态与底部缝隙；引导者列表的「详情」按钮宽度 66px、中间列 198px。
+- `.shot/mp_guides_harness.cjs` 10 项断言全部通过（详情能弹出、面板能关闭、面板内点击不会误关）。
+- `.shot/mp_harness.cjs`：登录、首页、课表、我的、签到码、选卡、引导者、预约/取消/购卡、退出登录各段通过；仅余 2 项与第 60 批前的旧断言不符（「场馆信息已加载」——场馆信息已挪到设置页；「上传照片前先取得隐私授权」——第 60 批改成先查 `needAuthorization` 再调授权），回退到第 60 批的提交同样复现，非本批引入。
+- `.shot/smoke_miniprogram_i18n.cjs` 中英文取词全部正常。
+
+### 4. 文档
+
+- `public/changelog-details.html`：新增 BATCH 61 章节与概览块；批次计数 60 → 61，修复项 60 → 61，接口总数仍为 168；新增图 189（引导者列表）、图 190（底部导航缝隙）。
+- `docs/CHANGELOG_CLIENT.md`：新增置顶条目；截图数量 188 → 190。
+- `src/lib/changelog.ts`：新增 BATCH 61 条目。
+- `public/help.html`：补底部导航与引导者「详情」按钮的说明。

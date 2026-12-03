@@ -24,6 +24,8 @@ page {
 view, text, button, input, textarea, image { box-sizing: border-box; }
 
 .wrap { padding: 24rpx 28rpx 60rpx; }
+/* 底部导航是自定义的（fixed 定位），这几个页面要给它留出高度，内容不被压住。 */
+.wrap-tab { padding-bottom: 210rpx; }
 
 .card {
   margin-bottom: 22rpx;
@@ -61,6 +63,10 @@ view, text, button, input, textarea, image { box-sizing: border-box; }
   align-items: center;
   justify-content: center;
   gap: 12rpx;
+  /* 按钮按内容收缩：view 默认是块级会铺满整行，这里改回按文字宽度（.btn-block 仍可撑满）。 */
+  width: auto;
+  max-width: 100%;
+  flex: 0 0 auto;
   min-height: 88rpx;
   padding: 0 34rpx;
   border: 1rpx solid transparent;
@@ -87,15 +93,6 @@ view, text, button, input, textarea, image { box-sizing: border-box; }
 .btn-ico { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
 .btn-ico .ico { font-size: 30rpx; }
 .btn-sm .btn-ico .ico { font-size: 24rpx; }
-/* 圆形图标按钮：只放一个图标，比如列表右侧的「详情」。 */
-.btn-round {
-  width: 68rpx;
-  min-height: 68rpx;
-  height: 68rpx;
-  padding: 0;
-  border-radius: 50%;
-}
-.btn-round .ico { font-size: 28rpx; }
 
 .btn-row { display: flex; flex-wrap: wrap; }
 .btn-row .btn { margin: 0 12rpx 12rpx 0; }

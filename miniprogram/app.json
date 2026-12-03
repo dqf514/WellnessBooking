@@ -17,6 +17,7 @@
     "backgroundColor": "#f6f7f2"
   },
   "tabBar": {
+    "custom": true,
     "color": "#8a958f",
     "selectedColor": "#173f35",
     "backgroundColor": "#ffffff",
@@ -24,27 +25,19 @@
     "list": [
       {
         "pagePath": "pages/home/home",
-        "text": "首页",
-        "iconPath": "images/tab-home-normal.png",
-        "selectedIconPath": "images/tab-home-active.png"
+        "text": "首页"
       },
       {
         "pagePath": "pages/schedule/schedule",
-        "text": "课表",
-        "iconPath": "images/tab-schedule-normal.png",
-        "selectedIconPath": "images/tab-schedule-active.png"
+        "text": "课表"
       },
       {
         "pagePath": "pages/me/me",
-        "text": "我的",
-        "iconPath": "images/tab-me-normal.png",
-        "selectedIconPath": "images/tab-me-active.png"
+        "text": "我的"
       },
       {
         "pagePath": "pages/settings/settings",
-        "text": "设置",
-        "iconPath": "images/tab-settings-normal.png",
-        "selectedIconPath": "images/tab-settings-active.png"
+        "text": "设置"
       }
     ]
   },

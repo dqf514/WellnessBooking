@@ -20,6 +20,9 @@ Page({
     const t = i18n.dict();
     this.setData({ t, lang: i18n.getLang(), logged: !!getToken() });
     i18n.applyChrome("nav_settings");
+    // 自定义底部导航：告诉它现在选中第几个。
+    const bar = typeof this.getTabBar === "function" ? this.getTabBar() : null;
+    if (bar) bar.setData({ selected: 3, t });
     this.loadVenue();
     this.loadVersion();
   },
@@ -64,6 +67,9 @@ Page({
     const t = i18n.dict();
     this.setData({ t, lang, venueName: this.venueName(this.data.venue), venueAddress: this.venueAddress(this.data.venue) });
     i18n.applyChrome("nav_settings");
+    // 底部导航是自定义的，标签文字也要跟着语言换。
+    const bar = typeof this.getTabBar === "function" ? this.getTabBar() : null;
+    if (bar) bar.setData({ t });
     this.loadVersion();
     wx.showToast({ title: lang === "en" ? "English" : "中文", icon: "none" });
   },

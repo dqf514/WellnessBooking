@@ -1,0 +1,71 @@
+/* 底部导航：自己画的，底部特意留一点缝隙，标签文字不再贴着屏幕边缘。 */
+.tb-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 50;
+  display: flex;
+  padding: 10rpx 0 10rpx;
+  padding-bottom: calc(10rpx + env(safe-area-inset-bottom));
+  border-top: 1rpx solid #dfe4dc;
+  background: #fff;
+}
+
+.tb-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #8a958f;
+}
+
+.tb-on { color: #173f35; }
+
+.tb-text {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  line-height: 1.2;
+}
+
+.tb-on .tb-text { font-weight: 600; }
+
+/* 图标：与全站 .ico 同一套画法（em 尺寸 + currentColor），
+   这里自带一份，组件样式隔离时也能正常显示。 */
+.ico {
+  position: relative;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  font-size: 44rpx;
+  color: inherit;
+  vertical-align: middle;
+}
+
+.ico > view { position: absolute; box-sizing: border-box; }
+
+.tb-ico { font-size: 44rpx; }
+
+/* 房子 */
+.tb-roof-l { top: .22em; left: .08em; width: .5em; height: .1em; border-radius: .05em; background: currentColor; transform: rotate(-33deg); transform-origin: right center; }
+.tb-roof-r { top: .22em; right: .08em; width: .5em; height: .1em; border-radius: .05em; background: currentColor; transform: rotate(33deg); transform-origin: left center; }
+.tb-house { bottom: 0; left: .18em; width: .64em; height: .46em; border: .1em solid currentColor; border-radius: .08em; }
+.tb-door { bottom: 0; left: 50%; width: .22em; height: .26em; margin-left: -.11em; border: .08em solid currentColor; border-bottom: none; }
+
+/* 日历 */
+.tb-cal-body { inset: .04em .02em 0; border: .1em solid currentColor; border-radius: .16em; }
+.tb-cal-line { top: .22em; left: .06em; width: .88em; height: .1em; background: currentColor; }
+.tb-cal-hook-l { top: 0; left: .26em; width: .1em; height: .2em; border-radius: .04em; background: currentColor; }
+.tb-cal-hook-r { top: 0; right: .26em; width: .1em; height: .2em; border-radius: .04em; background: currentColor; }
+
+/* 人像 */
+.tb-user-head { top: 0; left: 50%; width: .44em; height: .44em; margin-left: -.22em; border: .1em solid currentColor; border-radius: 50%; }
+.tb-user-body { bottom: 0; left: 50%; width: .78em; height: .38em; margin-left: -.39em; border: .1em solid currentColor; border-bottom: none; border-radius: .4em .4em 0 0; }
+
+/* 设置：三条带旋钮的横线 */
+.tb-slide-1 { top: .18em; left: .05em; width: .9em; height: .1em; border-radius: .05em; background: currentColor; }
+.tb-slide-2 { top: .47em; left: .05em; width: .9em; height: .1em; border-radius: .05em; background: currentColor; }
+.tb-slide-3 { top: .76em; left: .05em; width: .9em; height: .1em; border-radius: .05em; background: currentColor; }
+.tb-knob-1 { top: .09em; left: .56em; width: .28em; height: .28em; border: .1em solid currentColor; border-radius: 50%; background: #fff; }
+.tb-knob-2 { top: .38em; left: .2em; width: .28em; height: .28em; border: .1em solid currentColor; border-radius: 50%; background: #fff; }
+.tb-knob-3 { top: .67em; left: .42em; width: .28em; height: .28em; border: .1em solid currentColor; border-radius: 50%; background: #fff; }
