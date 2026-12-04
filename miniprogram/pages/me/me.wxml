@@ -45,7 +45,6 @@
           <text class="privacy-text">{{t.privacyNeedText}}</text>
           <view class="privacy-actions">
             <button class="btn btn-primary btn-sm" bindtap="agreePrivacy">{{t.privacyAgree}}</button>
-            <button class="btn btn-outline btn-sm" bindtap="openPrivacy">{{t.privacyView}}</button>
           </view>
         </view>
         <!-- 快捷入口：横向图标，参考首页四个入口的画法 -->
@@ -94,16 +93,6 @@
           </view>
           <view class="list-item-side"><text class="tag">{{item.typeLabel}}</text></view>
         </view>
-      </view>
-
-      <!-- 隐私保护指引：相册、相机这类接口都要靠它，单独给一个常驻入口 -->
-      <view class="card">
-        <view class="card-head"><text class="card-title">{{t.privacyTitle}}</text></view>
-        <text class="privacy-text">{{t.privacyCardText}}</text>
-        <button class="btn btn-outline btn-block" bindtap="openPrivacy">
-          <view class="btn-ico"><view class="ico ico-sm ico-lock"><view class="ico-lock-shackle"></view><view class="ico-lock-body"></view><view class="ico-lock-key"></view></view></view>
-          {{t.privacyView}}
-        </button>
       </view>
     </block>
 
@@ -161,7 +150,7 @@
       </view>
     </block>
 
-    <!-- 购卡申请 -->
+    <!-- 卡预约 -->
     <block wx:if="{{tab === 'orders'}}">
       <view class="card">
         <view class="card-head"><text class="card-title">{{t.meOrders}}</text><text class="card-sub">{{orders.length}} {{t.meOrderUnit}}</text></view>

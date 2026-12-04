@@ -24,7 +24,7 @@
       </view>
       <view class="product-desc" wx:if="{{item.descriptionLabel}}">{{item.descriptionLabel}}</view>
       <view class="benefit" wx:for="{{item.benefitList}}" wx:for-item="benefit" wx:key="*this">· {{benefit}}</view>
-      <button class="btn btn-primary btn-sm" data-id="{{item.id}}" bindtap="buy">{{t.cardsApply}}</button>
+      <button class="btn btn-primary btn-sm" data-id="{{item.id}}" bindtap="reserve">{{t.cardsApply}}</button>
     </view>
   </view>
 

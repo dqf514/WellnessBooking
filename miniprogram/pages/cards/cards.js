@@ -40,7 +40,7 @@ Page({
   },
 
   /** 线上只收 5000 元以内的卡，超过的提示联系前台。 */
-  async buy(event) {
+  async reserve(event) {
     if (!getToken()) {
       wx.navigateTo({ url: "/pages/login/login?redirect=pages/cards/cards" });
       return;

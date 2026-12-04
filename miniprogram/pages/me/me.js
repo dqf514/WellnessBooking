@@ -205,11 +205,6 @@ Page({
     );
   },
 
-  /** 「查看隐私保护指引」：打开平台的隐私协议页。 */
-  openPrivacy() {
-    privacy.openContract(() => wx.showToast({ title: this.data.t.privacyContractFailed, icon: "none" }));
-  },
-
   /** 换手机号：先验原号码，再验新号码。 */
   openPhonePanel() {
     this.setData({ phonePanel: true, phoneStep: 1, currentCode: "", newPhone: "", newCode: "", codeSent: false, error: "" });

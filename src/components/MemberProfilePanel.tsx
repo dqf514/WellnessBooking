@@ -14,8 +14,7 @@ export function MemberProfilePanel({ member, onUpdated }: { member: Member; onUp
   const [newPhone, setNewPhone] = useState("");
   const [currentCode, setCurrentCode] = useState("");
   const [newCode, setNewCode] = useState("");
-  const [currentDev, setCurrentDev] = useState("");
-  const [newDev, setNewDev] = useState("");
+  const [devHint, setDevHint] = useState("");
   const [cooldown, setCooldown] = useState(0);
   const [newCooldown, setNewCooldown] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -33,8 +32,10 @@ export function MemberProfilePanel({ member, onUpdated }: { member: Member; onUp
   async function sendCode(purpose: "current" | "new") {
     setBusy(true); setError("");
     try {
-      const result = await apiFetch<{ dev_code?: string }>("/api/public/me/phone/code", { method: "POST", json: { phone: purpose === "current" ? member.phone : newPhone, purpose }, tokenKind: "member" });
-      if (purpose === "current") { setCurrentDev(result.dev_code ?? ""); setCooldown(60); } else { setNewDev(result.dev_code ?? ""); setNewCooldown(60); }
+      const result = await apiFetch<{ dev_mode?: boolean }>("/api/public/me/phone/code", { method: "POST", json: { phone: purpose === "current" ? member.phone : newPhone, purpose }, tokenKind: "member" });
+      // 验证码不再由接口回显：开发模式下它写在后端本地日志里。
+      setDevHint(result.dev_mode ? local("短信通道未启用，验证码已写入后端本地日志 backend/data/dev-sms.log", "SMS gateway is off; the code was written to backend/data/dev-sms.log") : "");
+      if (purpose === "current") { setCooldown(60); } else { setNewCooldown(60); }
     } catch (err) { setError(err instanceof Error ? err.message : local("验证码发送失败，请稍后重试", "Failed to send the code. Please try again later.")); }
     finally { setBusy(false); }
   }
@@ -69,7 +70,7 @@ export function MemberProfilePanel({ member, onUpdated }: { member: Member; onUp
     try {
       await apiFetch("/api/public/me/phone", { method: "POST", json: { new_phone: newPhone, current_code: currentCode, new_code: newCode }, tokenKind: "member" });
       setMessage(local("手机号已更新，下次请使用新号码登录", "Mobile updated. Sign in with the new number next time."));
-      setNewPhone(""); setCurrentCode(""); setNewCode(""); setCurrentDev(""); setNewDev("");
+      setNewPhone(""); setCurrentCode(""); setNewCode(""); setDevHint("");
       await onUpdated();
     } catch (err) { setError(err instanceof Error ? err.message : local("手机号修改失败，请稍后重试", "Could not update the mobile number. Please try again later.")); }
     finally { setBusy(false); }
@@ -105,8 +106,7 @@ export function MemberProfilePanel({ member, onUpdated }: { member: Member; onUp
         <label>{local("新手机号", "New mobile number")}<input required pattern="1[0-9]{10}" inputMode="numeric" placeholder="1XXXXXXXXXX" value={newPhone} onChange={(event) => setNewPhone(event.target.value)}/></label>
         <label>{local("原手机号验证码", "Code sent to the current number")}<div className="code-input"><input required inputMode="numeric" maxLength={6} value={currentCode} onChange={(event) => setCurrentCode(event.target.value)}/><button className="button button-outline" type="button" disabled={busy || cooldown > 0} onClick={() => void sendCode("current")}>{cooldown > 0 ? `${cooldown}s` : local("获取验证码", "Send code")}</button></div></label>
         <label>{local("新手机号验证码", "Code sent to the new number")}<div className="code-input"><input required inputMode="numeric" maxLength={6} value={newCode} onChange={(event) => setNewCode(event.target.value)}/><button className="button button-outline" type="button" disabled={busy || newCooldown > 0} onClick={() => void sendCode("new")}>{newCooldown > 0 ? `${newCooldown}s` : local("获取验证码", "Send code")}</button></div></label>
-        {currentDev && <p className="dev-code">{local("演示验证码", "Demo code")}: <strong>{currentDev}</strong></p>}
-        {newDev && <p className="dev-code">{local("演示验证码", "Demo code")}: <strong>{newDev}</strong></p>}
+        {devHint && <p className="dev-code">{devHint}</p>}
         <button className="button button-primary button-full" disabled={busy} type="button" onClick={() => void savePhone()}><Icon name="phone" size={17}/>{busy ? local("提交中…", "Submitting…") : local("保存新手机号", "Save new number")}</button>
       </div>
     </section>

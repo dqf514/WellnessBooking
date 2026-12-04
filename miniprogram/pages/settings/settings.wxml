@@ -33,19 +33,6 @@
     </view>
   </view>
 
-  <!-- 隐私保护指引：相册、相机、手机号都要靠它，单独给一个能点的地方 -->
-  <view class="card">
-    <view class="card-head"><text class="card-title">{{t.privacyTitle}}</text></view>
-    <text class="setting-note">{{t.privacyCardText}}</text>
-    <view class="setting-row" bindtap="openPrivacy">
-      <view class="setting-label-wrap">
-        <view class="btn-ico"><view class="ico ico-sm ico-lock"><view class="ico-lock-shackle"></view><view class="ico-lock-body"></view><view class="ico-lock-key"></view></view></view>
-        <text class="setting-label-text">{{t.privacyView}}</text>
-      </view>
-      <text class="setting-action">{{t.privacyOpen}}</text>
-    </view>
-  </view>
-
   <!-- 语言：中文 / English 切换，切换后标签栏与导航标题一起改写 -->
   <view class="card">
     <view class="card-head"><text class="card-title">{{t.language}}</text></view>

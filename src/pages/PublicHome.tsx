@@ -55,7 +55,7 @@ export function PublicHome() {
   const [me, setMe] = useState<MemberMe | null>(null);
   const [phone, setPhone] = useState(() => localStorage.getItem(PHONE_KEY) ?? "");
   const [code, setCode] = useState("");
-  const [devCode, setDevCode] = useState("");
+  const [devHint, setDevHint] = useState("");
   const [cooldown, setCooldown] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -242,8 +242,10 @@ export function PublicHome() {
   async function sendCode() {
     setError(""); setBusy(true);
     try {
-      const result = await apiFetch<{ dev_code?: string }>("/api/public/auth/send-code", { method: "POST", json: { phone } });
-      setDevCode(result.dev_code ?? ""); if (result.dev_code) setCode(result.dev_code); setCooldown(60); codeSent.current = phone;
+      const result = await apiFetch<{ dev_mode?: boolean }>("/api/public/auth/send-code", { method: "POST", json: { phone } });
+      // 验证码不再由接口回显：开发模式下它写在后端本地日志里，这里只提示去哪看。
+      setDevHint(result.dev_mode ? local("短信通道未启用，验证码已写入后端本地日志 backend/data/dev-sms.log", "SMS gateway is off; the code was written to backend/data/dev-sms.log") : "");
+      setCooldown(60); codeSent.current = phone;
     } catch (err) { setError(err instanceof Error ? err.message : t("error")); }
     finally { setBusy(false); }
   }
@@ -413,7 +415,7 @@ export function PublicHome() {
 
     {guideTeacher && <Modal title={local(guideTeacher.name, guideTeacher.name_en)} onClose={() => setGuideTeacher(null)}><div className="guide-detail">{guideTeacher.image_url && <img className="guide-detail-photo" src={guideTeacher.image_url} alt={local(guideTeacher.name, guideTeacher.name_en)}/>}<div className="guide-detail-body">{guideTeacher.specialties && <p className="teacher-specialty">{local(guideTeacher.specialties, guideTeacher.specialties_en)}</p>}<p>{local(guideTeacher.bio, guideTeacher.bio_en)}</p>{guideTeacher.name_en && <small>{guideTeacher.name_en}</small>}</div></div></Modal>}
 
-    {loginOpen && <Modal title={t("login")} onClose={() => { setLoginOpen(false); setPendingSession(null); setPendingProduct(null); }}><form className="auth-form" onSubmit={login}><p>{local("首次登录会自动建立会员档案，验证码已自动发送。", "Your membership profile is created automatically on first sign-in. The verification code is sent automatically.")}</p><label>{t("phone")}<input required pattern="1[0-9]{10}" inputMode="numeric" value={phone} onChange={(event) => setPhone(event.target.value)}/></label><label>{t("code")}<div className="code-input"><input required inputMode="numeric" maxLength={6} value={code} onChange={(event) => setCode(event.target.value)}/><button className="button button-outline" type="button" disabled={busy || cooldown > 0} onClick={() => void sendCode()}>{cooldown > 0 ? `${cooldown}s` : t("sendCode")}</button></div></label>{devCode && <p className="dev-code">{t("devCode")}: <strong>{devCode}</strong></p>}<button className="button button-primary button-full" disabled={busy} type="submit">{busy ? t("loading") : t("submit")}</button></form></Modal>}
+    {loginOpen && <Modal title={t("login")} onClose={() => { setLoginOpen(false); setPendingSession(null); setPendingProduct(null); }}><form className="auth-form" onSubmit={login}><p>{local("首次登录会自动建立会员档案，验证码已自动发送。", "Your membership profile is created automatically on first sign-in. The verification code is sent automatically.")}</p><label>{t("phone")}<input required pattern="1[0-9]{10}" inputMode="numeric" value={phone} onChange={(event) => setPhone(event.target.value)}/></label><label>{t("code")}<div className="code-input"><input required inputMode="numeric" maxLength={6} value={code} onChange={(event) => setCode(event.target.value)}/><button className="button button-outline" type="button" disabled={busy || cooldown > 0} onClick={() => void sendCode()}>{cooldown > 0 ? `${cooldown}s` : t("sendCode")}</button></div></label>{devHint && <p className="dev-code">{devHint}</p>}<button className="button button-primary button-full" disabled={busy} type="submit">{busy ? t("loading") : t("submit")}</button></form></Modal>}
 
     {meOpen && <Modal title={`${local("你好", "Hello")}，${me?.member.name ?? ""}`} wide onClose={() => setMeOpen(false)}>{mePanel()}</Modal>}
     {confirmProduct && <Modal title={local("确认购卡申请", "Confirm card request")} onClose={() => { if (!busy) setConfirmProduct(null); }}><div className="logout-confirmation order-confirmation"><span className="logout-confirmation-icon"><Icon name="card" size={26}/></span><h3>{local(confirmProduct.name, confirmProduct.name_en)}</h3><div className="order-confirmation-details"><span>{money(confirmProduct.price)}</span><span>{confirmProduct.total_sessions ? local(`${confirmProduct.total_sessions} 次`, `${confirmProduct.total_sessions} sessions`) : local("不限次", "Unlimited")} · {local(`${confirmProduct.validity_days} 天有效`, `${confirmProduct.validity_days} days validity`)}</span></div><p>{local("提交后将生成待核销电子码。请到店支付并出示电子码，核销成功后会员卡才会开通；未核销前可取消申请。", "A pending redemption code will be generated. Pay in store and present the code; your card activates only after redemption. You may cancel before then.")}</p><div className="logout-confirmation-actions"><button className="button button-outline" type="button" disabled={busy} onClick={() => setConfirmProduct(null)}>{local("再想想", "Not now")}</button><button className="button button-primary" type="button" disabled={busy} onClick={() => void completeOrder(confirmProduct.id)}><Icon name="check" size={17}/>{busy ? local("提交中…", "Submitting…") : local("确认申请", "Confirm request")}</button></div></div></Modal>}

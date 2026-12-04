@@ -978,8 +978,8 @@ export const changelogReleases: ChangelogRelease[] = [
       ] },
       { title: { zh: "一键清除数据", en: "One-click data wipe" }, points: [
         { zh: "后台“系统设置 → 数据清除”可一键清空全部业务数据，重新导入一套干净资料", en: "“Settings → Data wipe” clears all business data so a clean set of records can be imported again" },
-        { zh: "清除码只通过短信发送到内置手机号 18602113774，界面和接口都不会显示清除码", en: "The wipe code is sent by SMS only to the built-in number 18602113774; neither the screen nor the API shows it" },
-        { zh: "清除后只保留当前管理员账号（密码重置为 Tpc@2026），场馆名称、Logo、备份计划与短信通道等设置原样保留", en: "Only the current admin account is kept (password reset to Tpc@2026); venue name, logo, backup plan and SMS settings stay as they are" },
+        { zh: "清除码只通过短信发送到内置手机号，界面和接口都不会显示清除码", en: "The wipe code is sent by SMS only to the built-in mobile number; neither the screen nor the API shows it" },
+        { zh: "清除后只保留当前管理员账号（密码重置为一次性随机口令），场馆名称、Logo、备份计划与短信通道等设置原样保留", en: "Only the current admin account is kept (password reset to a one-time random value); venue name, logo, backup plan and SMS settings stay as they are" },
         { zh: "清除后不再自动写入演示数据，重启后台也不会冒出示例会员", en: "Demo data is no longer written automatically after a wipe, so restarting the backend will not bring back sample members" },
       ] },
     ],

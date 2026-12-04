@@ -29,6 +29,3 @@
 .wechat-raw { display: block; margin-top: 8rpx; color: var(--muted); font-size: 21rpx; line-height: 1.6; word-break: break-all; }
 .login-divider { display: flex; align-items: center; gap: 16rpx; margin: 28rpx 0 24rpx; color: var(--muted); font-size: 23rpx; }
 .login-divider::before, .login-divider::after { flex: 1; height: 1rpx; background: var(--line); content: ""; }
-/* 底部的隐私保护指引入口 */
-.login-privacy { margin-top: 26rpx; text-align: center; }
-.login-privacy-link { color: var(--muted); font-size: 23rpx; text-decoration: underline; }

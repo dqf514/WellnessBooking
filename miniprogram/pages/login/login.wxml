@@ -44,9 +44,4 @@
     </button>
     <text class="login-tip">{{t.loginTip}}</text>
   </view>
-
-  <!-- 隐私保护指引：登录时也要用它，底部留一个能点的地方 -->
-  <view class="login-privacy">
-    <text class="login-privacy-link" bindtap="openPrivacy">{{t.privacyTitle}}</text>
-  </view>
 </view>

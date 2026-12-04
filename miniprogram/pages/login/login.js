@@ -1,6 +1,5 @@
 const { request, setToken, setPhone, getPhone, getToken, getAppConfig } = require("../../utils/api");
 const i18n = require("../../utils/i18n");
-const privacy = require("../../utils/privacy");
 
 const TAB_ROUTES = ["pages/home/home", "pages/schedule/schedule", "pages/me/me"];
 
@@ -29,7 +28,6 @@ Page({
     cooldown: 0,
     error: "",
     message: "",
-    devCode: "",
     devCodeText: "",
     redirect: "",
     wechatAvailable: false,
@@ -81,15 +79,13 @@ Page({
       this.setData({ error: this.data.t.loginErrorPhone });
       return;
     }
-    this.setData({ sending: true, error: "", message: "", devCode: "", devCodeText: "" });
+    this.setData({ sending: true, error: "", message: "", devCodeText: "" });
     try {
       const result = await request({ url: "/api/public/auth/send-code", method: "POST", data: { phone } });
-      // 后台未接短信通道时，验证码会直接回传（开发模式），这里如实显示出来，方便测试。
-      const devCode = result.dev_code || "";
+      // 验证码不再由接口回显：开发模式下它写在后端本地日志里，这里只提示去哪看。
       this.setData({
         message: this.data.t.loginCodeSent,
-        devCode,
-        devCodeText: devCode ? `${this.data.t.loginDevCode}${devCode}${this.data.t.loginDevCodeEnd}` : "",
+        devCodeText: result.dev_mode ? this.data.t.loginDevLogHint : "",
       });
       this.startCooldown();
     } catch (err) {
@@ -115,7 +111,7 @@ Page({
   /** 微信一键登录：已绑过手机号的直接登录，没绑的引导授权手机号。 */
   async wechatLogin() {
     if (this.data.submitting) return;
-    this.setData({ submitting: true, error: "", message: "", devCode: "", devCodeText: "", wechatRaw: "", wechatHint: "" });
+    this.setData({ submitting: true, error: "", message: "", devCodeText: "", wechatRaw: "", wechatHint: "" });
     try {
       const code = await wxLoginCode();
       const result = await request({ url: "/api/public/auth/wechat/login", method: "POST", data: { code } });
@@ -190,11 +186,6 @@ Page({
     if (/deny|cancel/i.test(msg)) return { text: t.loginWechatDenied, hint: t.loginWechatDeniedHint };
     if (/system error/i.test(msg)) return { text: t.loginWechatSystemError, hint: "" };
     return { text: t.loginWechatNoCode, hint: "" };
-  },
-
-  /** 页面底部的「隐私保护指引」：打开平台的隐私协议页。 */
-  openPrivacy() {
-    privacy.openContract(() => wx.showToast({ title: this.data.t.privacyContractFailed, icon: "none" }));
   },
 
   /** 把客户端看到的原始报错报给后台，场馆可以在操作日志里查到。 */
