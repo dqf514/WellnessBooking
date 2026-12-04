@@ -125,9 +125,27 @@ Page({
     this.shiftBy(dx < 0 ? 1 : -1);
   },
 
+  /** 在日视图与周视图里按 id 找课节，用来在确认框里回显课程与时间。 */
+  findSession(id) {
+    const inDay = (this.data.sessions || []).find((item) => item.id === id);
+    if (inDay) return inDay;
+    for (const day of this.data.days || []) {
+      const hit = (day.sessions || []).find((item) => item.id === id);
+      if (hit) return hit;
+    }
+    return null;
+  },
+
   async book(event) {
     const sessionId = Number(event.currentTarget.dataset.id);
     if (!requireLogin("pages/schedule/schedule")) return;
+    // 先弹提醒让会员确认，避免手滑点错：框里回显课程与时间，并说明签到与取消规则。
+    const item = this.findSession(sessionId);
+    const summary = item ? `${item.courseName}\n${format.dateLabel(item.session_date)} ${item.start_time}–${item.end_time}\n\n${this.data.t.bookingTips}` : this.data.t.bookingTips;
+    const confirmed = await new Promise((resolve) => {
+      wx.showModal({ title: this.data.t.modalConfirmBooking, content: summary, success: (res) => resolve(res.confirm) });
+    });
+    if (!confirmed) return;
     try {
       await request({ url: "/api/public/bookings", method: "POST", data: { session_id: sessionId }, auth: true });
       wx.showToast({ title: this.data.t.toastBooked, icon: "success" });

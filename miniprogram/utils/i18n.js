@@ -102,6 +102,8 @@ const ZH = {
 
   // 预约与取消
   toastBooked: "预约成功",
+  modalConfirmBooking: "确认预约",
+  bookingTips: "请按时到现场签到（开课前 30 分钟起可签到）。\n可在「我的预约」中查看，开课前可随时取消。",
   modalBookFailed: "预约失败",
   modalCancelBooking: "取消预约",
   modalCancelBookingBody: "确定要取消这节课吗？取消后席位会释放给其他会员。",
@@ -372,6 +374,8 @@ const EN = {
   homeMyBookings: "My bookings",
 
   toastBooked: "Booked",
+  modalConfirmBooking: "Confirm booking",
+  bookingTips: "Please check in at the venue (check-in opens 30 minutes before the class).\nYou can find it under “Me · Bookings”; cancel any time before the class starts.",
   modalBookFailed: "Booking failed",
   modalCancelBooking: "Cancel booking",
   modalCancelBookingBody: "Cancel this class? The seat will be released to other members.",
