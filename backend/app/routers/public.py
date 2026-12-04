@@ -382,12 +382,12 @@ def create_order(payload: dict = Body(...), db: Session = Depends(get_db), membe
     if not product or not product.active:
         raise HTTPException(404, "卡课产品不存在")
     if not product.online_sale or product.price > 5000:
-        raise HTTPException(400, "该产品请联前台购买")
+        raise HTTPException(400, "该产品请联系前台预约")
     code = _unique_redemption_code(db)
     from ..finance_service import resolve_purchase_revenue_mode
 
     mode = resolve_purchase_revenue_mode(db, product)
-    row = Transaction(member_id=member.id, product_id=product.id, category=product.category, tax_rate=category_tax_rate(product.category), kind="purchase", amount=product.price, payment_method="offline_verify", status="pending", revenue_mode=mode, revenue_start_on=today() if mode == "amortized" else "", revenue_days=product.validity_days if mode == "amortized" else 0, note=f"线上申请 {product.name}，到店核验后开卡", redemption_code=code)
+    row = Transaction(member_id=member.id, product_id=product.id, category=product.category, tax_rate=category_tax_rate(product.category), kind="purchase", amount=product.price, payment_method="offline_verify", status="pending", revenue_mode=mode, revenue_start_on=today() if mode == "amortized" else "", revenue_days=product.validity_days if mode == "amortized" else 0, note=f"线上预约 {product.name}，到店现场支付后开卡", redemption_code=code)
     db.add(row)
     db.flush()
     audit(db, None, "finance", "create_order", "transaction", row.id, {"member_id": member.id, "product_id": product.id, "method": "member_self_service"})
@@ -400,9 +400,9 @@ def create_order(payload: dict = Body(...), db: Session = Depends(get_db), membe
 def cancel_order(order_id: int, db: Session = Depends(get_db), member: Member = Depends(get_current_member)):
     order = db.query(Transaction).filter(Transaction.id == order_id, Transaction.member_id == member.id, Transaction.deleted_at.is_(None)).first()
     if not order:
-        raise HTTPException(404, "购卡申请不存在")
+        raise HTTPException(404, "卡预约不存在")
     if order.status != "pending":
-        raise HTTPException(400, "仅待核销的购卡申请可以取消")
+        raise HTTPException(400, "仅待支付的卡预约可以取消")
     now = datetime.now()
     claimed = db.query(Transaction).filter(Transaction.id == order.id, Transaction.member_id == member.id, Transaction.status == "pending").update({"status": "cancelled", "cancelled_at": now, "cancelled_by": "会员自主取消"}, synchronize_session=False)
     if claimed != 1:

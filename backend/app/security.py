@@ -2,7 +2,8 @@ import hashlib
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
-from jose import JWTError, jwt
+import jwt
+from jwt import PyJWTError
 
 from .config import ACCESS_TOKEN_EXPIRE_MINUTES, JWT_ALGORITHM, JWT_SECRET
 
@@ -26,7 +27,7 @@ def create_access_token(subject: str, role: str) -> str:
 def decode_token(token: str) -> dict | None:
     try:
         return jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-    except JWTError:
+    except PyJWTError:
         return None
 
 
@@ -40,7 +41,7 @@ def read_wechat_ticket(token: str) -> dict | None:
     """校验微信登录票据；不是本系统签发的票据返回 None。"""
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-    except JWTError:
+    except PyJWTError:
         return None
     if not str(payload.get("sub", "")).startswith("wx:"):
         return None

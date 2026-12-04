@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from .config import SMS_DEV_CODE, SMS_DEV_MODE
+from .config import SMS_DEV_CODE, SMS_DEV_LOG, SMS_DEV_MODE
 from .log_util import sms_log
 from .models import AppSettings, Booking, ClassSession, SmsOtpCode, SmsSendLog, SmsSettings
 from .security import hash_otp
@@ -74,24 +74,48 @@ def deliver(db: Session, *, purpose: str, phone: str, content: str, booking_id: 
         return {"sent": False, "reason": "exception", "error": str(exc)}
 
 
+def _write_dev_code(phone: str, purpose: str, code: str) -> None:
+    """开发模式下把验证码落到本地文件，替代「在接口响应里回显」。
+
+    回显验证码等于把登录凭据交给任何能访问接口的人；本地文件只有运维看得到，
+    位置在 backend/data/dev-sms.log（该目录已 gitignore）。
+    """
+    try:
+        SMS_DEV_LOG.parent.mkdir(parents=True, exist_ok=True)
+        with SMS_DEV_LOG.open("a", encoding="utf-8") as handle:
+            handle.write(f"{datetime.now().isoformat(timespec='seconds')}\t{purpose}\t{phone}\t{code}\n")
+    except OSError:
+        pass
+
+
 def send_otp(db: Session, *, phone: str, purpose: str) -> dict:
+    settings = get_settings(db)
     now = datetime.now()
     latest = db.query(SmsOtpCode).filter(SmsOtpCode.phone == phone, SmsOtpCode.purpose == purpose).order_by(SmsOtpCode.id.desc()).first()
     if latest and (now - latest.created_at).total_seconds() < 60:
         wait = max(1, int(60 - (now - latest.created_at).total_seconds()))
         raise HTTPException(429, f"发送过于频繁，请 {wait} 秒后再试")
-    code = SMS_DEV_CODE if SMS_DEV_MODE and not get_settings(db).enabled else "".join(random.choice("0123456789") for _ in range(6))
-    content = f"{get_settings(db).signature_prefix}验证码：{code}，5分钟内有效。如非本人操作请忽略。"
+    dev_mode = not settings.enabled and SMS_DEV_MODE
+    if not settings.enabled and not dev_mode:
+        # 短信没接通又没开开发模式：验证码无处可送，直接关掉这条登录通道，
+        # 而不是用一个固定验证码把「凭手机号登录」变成免验证登录。
+        raise HTTPException(503, "短信通道未启用，无法发送验证码。请联系管理员在「短信通知」里配置服务商账号（开发环境可设置 SMS_DEV_MODE=true）")
+    code = SMS_DEV_CODE if dev_mode else "".join(random.choice("0123456789") for _ in range(6))
+    content = f"{settings.signature_prefix}验证码：{code}，5分钟内有效。如非本人操作请忽略。"
     result = deliver(db, purpose=purpose, phone=phone, content=content)
-    if get_settings(db).enabled and not result["sent"]:
+    if settings.enabled and not result["sent"]:
         raise HTTPException(502, "验证码发送失败，请检查短信配置或稍后重试")
     db.query(SmsOtpCode).filter(SmsOtpCode.phone == phone, SmsOtpCode.purpose == purpose, SmsOtpCode.used_at.is_(None)).update({"used_at": now})
     db.add(SmsOtpCode(phone=phone, purpose=purpose, code_hash=hash_otp(code), expires_at=now + timedelta(minutes=5), created_at=now))
     db.commit()
-    response = {"ok": True, "message": "验证码已发送" if get_settings(db).enabled else "本地演示验证码已生成", "dev_mode": not get_settings(db).enabled and SMS_DEV_MODE}
-    if response["dev_mode"]:
-        response["dev_code"] = code
-    return response
+    if dev_mode:
+        _write_dev_code(phone, purpose, code)
+    # 响应里永远不带验证码本身；dev_mode 只是告诉前端「验证码在本地日志里」。
+    return {
+        "ok": True,
+        "message": "验证码已发送" if settings.enabled else f"短信通道未启用，验证码已写入本地开发日志 {SMS_DEV_LOG.name}（仅开发模式）",
+        "dev_mode": dev_mode,
+    }
 
 
 def verify_otp(db: Session, *, phone: str, purpose: str, code: str) -> None:

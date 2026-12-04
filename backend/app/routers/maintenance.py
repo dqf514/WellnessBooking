@@ -10,15 +10,25 @@ from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy.orm import Session
 
 from ..config import BACKUP_DIR, DATABASE_URL, DATA_DIR
+from ..category_service import load_cache as load_category_cache
 from ..database import SessionLocal, engine, get_db
 from ..deps import get_current_user, require_interactive_admin, require_settings_write, required_api_key_scope
 from ..log_util import audit
 from ..models import BackupPlanSettings, Booking, Member, Transaction, User
-from ..permissions import has_capability
+from ..permissions import has_capability, load_overrides
+from ..scheduler import pause_scheduler, resume_scheduler
 from ..utils import dt, valid_phone
 from ..wipe_service import WIPE_PHONE_MASKED, request_wipe_code, wipe_data
 
 router = APIRouter(prefix="/api/admin/maintenance", tags=["maintenance"])
+
+# 恢复数据库的二次确认口令：与「一键清除」同理，必须原样输入才会执行。
+RESTORE_CONFIRM_TEXT = "恢复数据库"
+
+
+def _assert_restore_confirmed(confirm: str) -> None:
+    if str(confirm or "").strip() != RESTORE_CONFIRM_TEXT:
+        raise HTTPException(400, f"请原样输入确认口令「{RESTORE_CONFIRM_TEXT}」")
 
 # 各类 CSV 导出所需的能力：会员名单、预约名单、财务流水各自对应一项读取能力。
 EXPORT_CAPABILITIES = {"members": "members.view", "bookings": "bookings.view", "transactions": "finance.view"}
@@ -135,21 +145,30 @@ def _restore(path: Path, actor: User) -> str:
     _validate_sqlite(path)
     before = create_backup()
     target = _database_path()
-    engine.dispose()
-    for suffix in ("-wal", "-shm"):
-        Path(f"{target}{suffix}").unlink(missing_ok=True)
-    shutil.copy2(path, target)
-    db = SessionLocal()
+    # 换库期间停掉计划任务：调度线程继续跑会往正在被替换的库文件里写数据。
+    pause_scheduler()
     try:
-        audit(db, actor, "maintenance", "restore_db", "database", detail={"source": path.name, "before_backup": before.name})
-        db.commit()
+        engine.dispose()
+        for suffix in ("-wal", "-shm"):
+            Path(f"{target}{suffix}").unlink(missing_ok=True)
+        shutil.copy2(path, target)
+        db = SessionLocal()
+        try:
+            audit(db, actor, "maintenance", "restore_db", "database", detail={"source": path.name, "before_backup": before.name})
+            db.commit()
+            # 权限覆盖与类别词典是进程内缓存，换库后必须重载，否则会按旧库的权限继续放行。
+            load_overrides(db)
+            load_category_cache(db)
+        finally:
+            db.close()
     finally:
-        db.close()
+        resume_scheduler()
     return before.name
 
 
 @router.post("/restore-db/from-backup")
-def restore_backup(filename: str = Query(...), db: Session = Depends(get_db), user: User = Depends(require_settings_write)):
+def restore_backup(filename: str = Query(...), confirm: str = Query(""), db: Session = Depends(get_db), user: User = Depends(require_interactive_admin)):
+    _assert_restore_confirmed(confirm)
     if Path(filename).name != filename or not filename.endswith(".db"):
         raise HTTPException(400, "文件名不合法")
     path = BACKUP_DIR / filename
@@ -161,7 +180,8 @@ def restore_backup(filename: str = Query(...), db: Session = Depends(get_db), us
 
 
 @router.post("/restore-db/upload")
-def restore_upload(file: UploadFile = File(...), db: Session = Depends(get_db), user: User = Depends(require_settings_write)):
+def restore_upload(file: UploadFile = File(...), confirm: str = Query(""), db: Session = Depends(get_db), user: User = Depends(require_interactive_admin)):
+    _assert_restore_confirmed(confirm)
     if not file.filename or not file.filename.lower().endswith(".db"):
         raise HTTPException(400, "请上传 .db 文件")
     raw = file.file.read(101 * 1024 * 1024)

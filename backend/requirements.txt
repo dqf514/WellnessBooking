@@ -1,10 +1,33 @@
-fastapi
-uvicorn[standard]
-sqlalchemy
-bcrypt
-python-jose[cryptography]
-cryptography
-python-multipart
-reportlab
-openpyxl
-pillow
+# 直接依赖（版本按 backend/.venv 里实际安装的版本锁定）
+fastapi==0.162.2
+uvicorn[standard]==0.54.0
+sqlalchemy==2.1.8
+bcrypt==5.0.0
+# 令牌签发用 PyJWT：python-jose 已停止维护（3.5.0 之后不再更新），换掉以减少供应链风险。
+PyJWT==2.15.1
+cryptography==50.0.2
+python-multipart==0.0.33
+reportlab==5.1.0
+openpyxl==3.1.5
+pillow==13.0.0
+
+# 传递依赖（同样锁定，保证换机器装出来的环境一致）
+annotated-types==0.8.0
+anyio==4.16.0
+cffi==2.1.1
+charset-normalizer==3.5.2
+click==8.5.1
+et-xmlfile==2.0.0
+h11==0.16.0
+httptools==0.9.0
+idna==3.20
+pycparser==3.12
+pydantic==2.14.3
+pydantic-core==2.50.4
+python-dotenv==1.2.4
+PyYAML==6.0.3
+starlette==1.10.0
+typing-extensions==4.16.0
+typing-inspection==0.4.5
+watchfiles==1.3.0
+websockets==17.4

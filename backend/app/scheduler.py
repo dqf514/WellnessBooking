@@ -9,10 +9,26 @@ from .sms_service import send_due_reminders
 
 logger = logging.getLogger(__name__)
 
+# 恢复数据库期间暂停：调度线程在换库过程中继续跑，会往正在被替换的库文件里写东西。
+_paused = threading.Event()
+
+
+def pause_scheduler() -> None:
+    """暂停计划任务（恢复数据库前调用）。"""
+    _paused.set()
+
+
+def resume_scheduler() -> None:
+    """恢复计划任务（恢复数据库完成后调用）。"""
+    _paused.clear()
+
 
 def start_scheduler(stop_event: threading.Event) -> threading.Thread:
     def loop():
         while not stop_event.is_set():
+            if _paused.is_set():
+                stop_event.wait(5)
+                continue
             db = SessionLocal()
             try:
                 plan = db.get(BackupPlanSettings, 1)

@@ -1,14 +1,23 @@
 import json
+import logging
+import secrets
 from datetime import datetime
 
 from .booking_service import create_booking, transition_booking
 from .card_service import issue_card
-from .config import SEED_DEMO_DATA
+from .config import IS_PRODUCTION, SEED_DEMO_DATA
 from .database import SessionLocal
 from .models import AppSettings, BackupPlanSettings, Booking, CardProduct, ClassSession, Course, Member, Room, SmsSettings, Teacher, User
 from .security import hash_password
 from .sms_service import DEFAULT_BOOKING, DEFAULT_CANCEL, DEFAULT_REMINDER
 from .utils import add_days, today
+
+logger = logging.getLogger(__name__)
+
+
+def _initial_password(username: str) -> str:
+    """初始口令：开发环境是「用户名 + 123」，生产环境是随机串。"""
+    return secrets.token_urlsafe(12) if IS_PRODUCTION else f"{username}123"
 
 
 def run_seed() -> None:
@@ -21,13 +30,20 @@ def run_seed() -> None:
         if not db.get(BackupPlanSettings, 1):
             db.add(BackupPlanSettings(id=1))
         if db.query(User).count() == 0:
-            db.add_all([
-                User(username="admin", password_hash=hash_password("admin123"), full_name="系统管理员", phone="13800000001", role="admin"),
-                User(username="frontdesk", password_hash=hash_password("frontdesk123"), full_name="前台小屿", phone="13800000002", role="frontdesk"),
-                User(username="finance", password_hash=hash_password("finance123"), full_name="财务清禾", phone="13800000003", role="finance"),
-                User(username="teacher", password_hash=hash_password("teacher123"), full_name="程天澜", phone="13800000004", role="teacher"),
-                User(username="viewer", password_hash=hash_password("viewer123"), full_name="访客查看", role="viewer"),
-            ])
+            # 开发环境沿用「用户名 + 123」方便测试；生产环境给随机初始口令并只打印一次，
+            # 避免线上出现 admin/admin123 这种人人皆知的入口。
+            accounts = [
+                ("admin", "系统管理员", "13800000001", "admin"),
+                ("frontdesk", "前台小屿", "13800000002", "frontdesk"),
+                ("finance", "财务清禾", "13800000003", "finance"),
+                ("teacher", "程天澜", "13800000004", "teacher"),
+                ("viewer", "访客查看", "", "viewer"),
+            ]
+            for username, full_name, phone, role in accounts:
+                password = _initial_password(username)
+                db.add(User(username=username, password_hash=hash_password(password), full_name=full_name, phone=phone or None, role=role))
+                if IS_PRODUCTION:
+                    logger.warning("已创建初始账号 %s，初始口令：%s（仅此一次显示，请立即登录修改）", username, password)
         db.commit()
         if not SEED_DEMO_DATA:
             return

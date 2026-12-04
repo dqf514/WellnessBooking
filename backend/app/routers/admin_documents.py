@@ -16,6 +16,47 @@ from ..utils import dt
 
 router = APIRouter(prefix="/api/admin", tags=["member-documents"])
 ALLOWED_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".doc", ".docx", ".xls", ".xlsx", ".csv"}
+# 扩展名 → 固定 MIME：不信客户端传来的 content_type。
+# 否则把 HTML 塞进 .png 里上传，再以 inline 返回，就能在后台同源执行脚本、偷走员工令牌。
+EXTENSION_MIME = {
+    ".pdf": "application/pdf",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".doc": "application/msword",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".xls": "application/vnd.ms-excel",
+    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ".csv": "text/csv",
+}
+# 只有这些类型允许在浏览器里直接预览，其余一律强制下载。
+INLINE_MIME = {"application/pdf", "image/png", "image/jpeg", "image/webp"}
+# 允许预览的类型必须同时通过魔数校验，防止「扩展名是图片、内容是网页」。
+MAGIC_PREFIXES = {
+    ".pdf": (b"%PDF",),
+    ".png": (b"\x89PNG\r\n\x1a\n",),
+    ".jpg": (b"\xff\xd8\xff",),
+    ".jpeg": (b"\xff\xd8\xff",),
+    ".webp": (b"RIFF",),
+}
+
+
+def _validate_content(extension: str, raw: bytes) -> None:
+    """内容与扩展名是否相符：可预览类型查魔数，其余类型至少不能是网页或脚本。"""
+    prefixes = MAGIC_PREFIXES.get(extension)
+    if prefixes:
+        if not raw.startswith(prefixes) or (extension == ".webp" and b"WEBP" not in raw[:16]):
+            raise HTTPException(400, "文件内容与扩展名不符")
+        return
+    head = raw[:2048].lstrip().lower()
+    if head.startswith((b"<!doctype html", b"<html", b"<script", b"<?xml")) or b"<script" in head:
+        raise HTTPException(400, "文件内容与扩展名不符")
+
+
+def _safe_mime(row: MemberDocument) -> str:
+    """按存储文件名（而不是入库时客户端给的内容类型）决定 MIME，历史数据同样受保护。"""
+    return EXTENSION_MIME.get(Path(row.stored_name).suffix.lower(), "application/octet-stream")
 
 
 def document_dict(row: MemberDocument) -> dict:
@@ -49,9 +90,10 @@ def upload_document(member_id: int, file: UploadFile = File(...), category: str 
         raise HTTPException(400, "单个文件不能超过 12MB")
     if not raw:
         raise HTTPException(400, "文件不能为空")
+    _validate_content(extension, raw)
     stored_name = f"member-{member_id}-{uuid.uuid4().hex}{extension}"
     (DOCUMENT_DIR / stored_name).write_bytes(raw)
-    row = MemberDocument(member_id=member_id, category=category, original_name=original_name, stored_name=stored_name, content_type=file.content_type or "application/octet-stream", size_bytes=len(raw), uploaded_by=user.username)
+    row = MemberDocument(member_id=member_id, category=category, original_name=original_name, stored_name=stored_name, content_type=EXTENSION_MIME[extension], size_bytes=len(raw), uploaded_by=user.username)
     db.add(row)
     db.flush()
     audit(db, user, "member_document", "upload", "member_document", row.id, {"member_id": member_id, "category": category, "original_name": original_name, "size_bytes": len(raw)})
@@ -99,7 +141,9 @@ def view_document(document_id: int, db: Session = Depends(get_db), _: User = Dep
     path = document_path(row.stored_name)
     if not path.exists():
         raise HTTPException(404, "文件已被移除")
-    return FileResponse(path, media_type=row.content_type, filename=row.original_name, content_disposition_type="inline")
+    media_type = _safe_mime(row)
+    disposition = "inline" if media_type in INLINE_MIME else "attachment"
+    return FileResponse(path, media_type=media_type, filename=row.original_name, content_disposition_type=disposition)
 
 
 @router.get("/documents/{document_id}/download")
@@ -110,4 +154,4 @@ def download_document(document_id: int, db: Session = Depends(get_db), _: User =
     path = document_path(row.stored_name)
     if not path.exists():
         raise HTTPException(404, "文件已被移除")
-    return FileResponse(path, media_type=row.content_type, filename=row.original_name)
+    return FileResponse(path, media_type=_safe_mime(row), filename=row.original_name)

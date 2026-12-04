@@ -55,12 +55,10 @@ def _start_mfa(db: Session, user: User) -> dict:
     phone = (user.phone or "").strip()
     if not phone:
         raise HTTPException(400, "该账号未绑定手机号，无法完成二次验证，请联系管理员")
-    result = send_otp(db, phone=phone, purpose="staff_mfa")
+    send_otp(db, phone=phone, purpose="staff_mfa")
     token = create_challenge(user.id, phone)
-    response = {"mfa_required": True, "mfa_token": token, "phone_masked": mask_phone(phone)}
-    if result.get("dev_code"):
-        response["dev_code"] = result["dev_code"]
-    return response
+    # 验证码只走短信（或开发模式下的本地日志），接口响应里不回显。
+    return {"mfa_required": True, "mfa_token": token, "phone_masked": mask_phone(phone)}
 
 
 @router.post("/login-mfa")

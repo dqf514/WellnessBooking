@@ -11,8 +11,8 @@ from .models import ApiKey, ApiKeyUsageLog
 from .utils import json_loads
 
 API_KEY_SCOPES = {
-    "read": "读取后台业务数据、报表与日志",
-    "members:write": "新建和修改会员、会员卡、会员记录及合同文件",
+    "read": "读取后台业务数据与报表（不含备份、附件、整包导出、系统设置与日志）",
+    "members:write": "新建和修改会员、会员卡、会员记录及合同文件（含查看与下载附件）",
     "bookings:write": "后台添加预约、签到、取消签到、完成、取消和爽约",
     "schedule:write": "新建和修改排课、复制课表及管理教室占用",
     "catalog:write": "维护课程、教室和教练基础资料",

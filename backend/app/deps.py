@@ -56,12 +56,34 @@ def get_current_member(creds: HTTPAuthorizationCredentials | None = Depends(bear
     return member
 
 
+# 一次性吐出大量敏感数据或凭据的只读接口：不能只靠 read 范围，必须带对应的写范围。
+# 以前所有 GET 一律算 read，于是只读密钥可以下载整库备份、会员合同附件与整包会员名单。
+SENSITIVE_GET_SCOPES: tuple[tuple[str, str], ...] = (
+    (r"/api/admin/maintenance/backups.*", "maintenance:write"),
+    (r"/api/admin/maintenance/backup-plan", "maintenance:write"),
+    (r"/api/admin/maintenance/export/.*", "maintenance:write"),
+    (r"/api/admin/documents/\d+/(view|download)", "members:write"),
+    (r"/api/admin/members/\d+/documents", "members:write"),
+    (r"/api/admin/export/members\.xlsx", "members:write"),
+    (r"/api/admin/members/\d+/export\.xlsx", "members:write"),
+    (r"/api/admin/export/transactions\.pdf", "finance:write"),
+    (r"/api/admin/transactions/\d+/receipt\.pdf", "finance:write"),
+    (r"/api/admin/export/rooms/overview\.pdf", "schedule:write"),
+    (r"/api/admin/settings/receipt-preview\.pdf", "settings:write"),
+    (r"/api/admin/(settings|users|logs|api-keys|api-key-logs)", "settings:write"),
+    (r"/api/admin/sms-settings(/balance)?", "settings:write"),
+)
+
+
 def required_api_key_scope(request: Request) -> str | None:
     path = request.url.path
     # 权限矩阵属于管理端内部信息，即使只读也不对外暴露。
     if path == "/api/admin/role-permissions":
         return "settings:write"
     if request.method in {"GET", "HEAD", "OPTIONS"}:
+        for pattern, scope in SENSITIVE_GET_SCOPES:
+            if re.fullmatch(pattern, path):
+                return scope
         return "read"
     # 记收入账与会员卡升额属于财务动作，优先于通用的 bookings / members 前缀判断。
     if re.fullmatch(r"/api/admin/bookings/\d+/revenue", path) or re.fullmatch(r"/api/admin/cards/\d+/upgrade", path):

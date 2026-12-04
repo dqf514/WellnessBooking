@@ -5,6 +5,7 @@
 """
 
 import random
+import secrets
 import shutil
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -29,10 +30,18 @@ WIPE_CODE_RESEND_SECONDS = 60
 WIPE_CODE_MAX_ATTEMPTS = 5
 # 二次确认口令：必须原样输入才会执行清除。
 WIPE_CONFIRM_TEXT = "清除全部数据"
-# 清除后当前管理员重置成的密码。
-WIPE_ADMIN_PASSWORD = "Tpc@2026"
 # 与业务无关的系统设置，清除时保留。
-PRESERVED_TABLES = ("app_settings", "sms_settings", "backup_plan_settings", "api_keys")
+# api_keys 故意不在保留名单里：清除会连带作废所有 API Key，避免旧凭据在清库后继续可用。
+# 操作日志与密钥调用日志保留，作为这次清除本身的留痕与事后追溯依据。
+PRESERVED_TABLES = ("app_settings", "sms_settings", "backup_plan_settings", "api_key_usage_logs", "operation_logs")
+
+
+def _new_admin_password() -> str:
+    """清除后管理员的新口令：随机生成，只在本次响应里返回一次。
+
+    固定口令（Tpc@2026）等于把管理员入口写进源码和前端文案里，任何人拿到仓库就能登进来。
+    """
+    return f"Wb-{secrets.token_urlsafe(9)}"
 
 
 def request_wipe_code(db: Session, actor: User) -> dict:
@@ -154,7 +163,8 @@ def wipe_data(db: Session, actor: User, *, code: str, confirm: str) -> dict:
     db.commit()
     stats = _delete_tables(actor.id)
     db.expire_all()
-    actor.password_hash = hash_password(WIPE_ADMIN_PASSWORD)
+    new_password = _new_admin_password()
+    actor.password_hash = hash_password(new_password)
     actor.deleted_at = None
     actor.deleted_by = ""
     actor.deleted_state_json = "{}"
@@ -173,13 +183,14 @@ def wipe_data(db: Session, actor: User, *, code: str, confirm: str) -> dict:
         "removed_files": removed_files,
         "kept_user": actor.username,
         "password_reset": True,
+        "api_keys_revoked": True,
     })
     db.commit()
     return {
         "ok": True,
-        "message": "数据已全部清除，仅保留当前管理员账号与系统设置，请使用新密码重新登录",
+        "message": "数据已全部清除，仅保留当前管理员账号与系统设置；所有 API Key 已作废，请用新密码重新登录",
         "deleted_tables": stats,
         "removed_files": removed_files,
         "kept_username": actor.username,
-        "new_password": WIPE_ADMIN_PASSWORD,
+        "new_password": new_password,
     }

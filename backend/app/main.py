@@ -14,9 +14,10 @@ from starlette.types import Scope
 from .api_key_service import record_api_key_usage
 from .booking_service import reconcile_booking_inventory
 from .category_service import backfill_tax_rates, load_cache as load_category_cache
-from .config import PUBLIC_UPLOAD_FOLDERS, UPLOAD_DIR
+from .config import CSP_POLICY, CSP_REPORT_ONLY, PUBLIC_UPLOAD_FOLDERS, UPLOAD_DIR
 from .database import Base, SessionLocal, engine, ensure_constraints, ensure_schema
 from .permissions import load_overrides
+from .production_guard import assert_production_ready
 from .routers import admin_api_keys, admin_core, admin_documents, admin_exports, admin_finance, admin_import, admin_membership, admin_notices, admin_recycle, admin_reports, admin_schedule, admin_settings, auth, checkin, maintenance, public
 from .scheduler import start_scheduler
 from .seed import run_seed
@@ -38,6 +39,9 @@ async def lifespan(_: FastAPI):
         # 入账类别词典：先播种默认类别，再给历史流水补上当时该用的税率，最后载入内存缓存。
         load_category_cache(db)
         backfill_tax_rates(db)
+    with SessionLocal() as db:
+        # 生产模式自检：开发短信、演示账号、演示数据、随机 JWT 密钥、初始口令只要有一项不合规就拒绝启动。
+        assert_production_ready(db)
     stop_event = threading.Event()
     start_scheduler(stop_event)
     yield
@@ -56,6 +60,40 @@ app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6, exclude_c
     "audio/*", "font/woff", "font/woff2", "image/avif", "image/gif", "image/jpeg",
     "image/png", "image/webp", "text/event-stream", "video/*",
 ))
+
+
+# 安全响应头：CSP 需要放行内联脚本（public/ 下的静态说明页与 Vite 开发服务器都用了内联脚本），
+# 真正防住附件 XSS 的是 admin_documents 里的 MIME 强制映射 + nosniff，这里是纵深防御。
+DEFAULT_CSP = (
+    "default-src 'self'; "
+    "img-src 'self' data: blob: https:; "
+    "style-src 'self' 'unsafe-inline'; "
+    "script-src 'self' 'unsafe-inline'; "
+    "font-src 'self' data:; "
+    "connect-src 'self'; "
+    "worker-src 'self' blob:; "
+    "object-src 'none'; "
+    "base-uri 'self'; "
+    "form-action 'self'; "
+    "frame-ancestors 'none'"
+)
+
+
+@app.middleware("http")
+async def security_headers_middleware(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    # 扫码签到要摄像头，其余一律不给。
+    response.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(), geolocation=()")
+    if not request.url.path.startswith("/api/"):
+        policy = CSP_POLICY or DEFAULT_CSP
+        response.headers.setdefault("Content-Security-Policy-Report-Only" if CSP_REPORT_ONLY else "Content-Security-Policy", policy)
+    # HSTS 只在 HTTPS 下有意义（浏览器会忽略明文 HTTP 上的 HSTS）；反向代理终止 TLS 时看 X-Forwarded-Proto。
+    if request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").lower() == "https":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    return response
 
 
 @app.middleware("http")
