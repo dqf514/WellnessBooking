@@ -97,18 +97,19 @@ X-API-Key: <完整 API Key>
 - 无效、停用、过期或已删除密钥返回 `401`；角色或 scope 不足返回 `403`。写操作不会因为有 `read` 而自动获得权限。
 - API Key 仅用于 `/api/admin` 业务接口，不能访问会员个人接口、查询员工身份、修改密码，也不能管理 API Key；密钥管理只接受管理员 JWT 登录会话。
 - `GET /api/admin/role-permissions` 属于系统内部权限信息，即使只读 scope 也不返回，需 `settings:write`。
+- **敏感只读接口不走 `read`**：备份列表与下载、CSV 导出、会员附件查看与下载、会员整包导出、流水/小票 PDF、教室总览 PDF、系统设置、员工账号、操作日志、短信设置、API Key 列表与调用日志这些 `GET`，必须带对应的写 scope（见下表）。只读密钥调用它们返回 `403`。
 - 每次携带 `yyk_` 前缀密钥的请求都会记录方法、路径、状态码、IP、User-Agent 和时间，日志不记录完整密钥或 Query String。
 
 | scope | 权限范围 |
 | --- | --- |
-| `read` | 后台业务数据、报表与普通操作/短信日志读取 |
-| `members:write` | 会员、会员卡、会员记录（含 `PATCH /api/admin/records/{id}`）、爽约限制、合同文件与会员群发通知写入 |
+| `read` | 后台业务数据与报表读取（**不含**备份、附件、整包导出、系统设置、员工账号、日志与 API Key 列表） |
+| `members:write` | 会员、会员卡、会员记录（含 `PATCH /api/admin/records/{id}`）、爽约限制、合同文件与会员群发通知写入；**含附件查看与下载、会员整包导出** |
 | `bookings:write` | 后台添加预约、签到、取消签到、完成、取消和爽约 |
 | `schedule:write` | 排课、复制周课表、教室占用与 Outlook 日历导入写入 |
 | `catalog:write` | 课程、教室和教练基础资料写入 |
 | `finance:write` | 产品、手工入账、退款、电子码核销、会员卡升额与私教消课营收入账 |
 | `settings:write` | 场馆、品牌、员工账号、短信设置与入账类别词典写入 |
-| `maintenance:write` | 数据导入导出、备份和恢复 |
+| `maintenance:write` | 数据导入导出、备份（含列表与下载）和恢复 |
 
 ```bash
 curl "$API/api/admin/dashboard" -H "X-API-Key: $WELLNESS_API_KEY"
@@ -301,7 +302,7 @@ FastAPI 参数校验错误格式：
 - **Body**：`username`（string，必填）、`password`（string，必填）、`captcha_id`（string，启用图片验证码时必填）、`captcha_text`（string，启用图片验证码时必填，4 位）。
 - **响应**：
   - 正常登录：`{ access_token, user }`，`user` 为 User。
-  - 开启二次验证（MFA）时：`{ mfa_required: true, mfa_token, phone_masked }`，短信通道关闭的本地演示环境额外返回 `dev_code`；此时不返回 `access_token`。
+  - 开启二次验证（MFA）时：`{ mfa_required: true, mfa_token, phone_masked }`；此时不返回 `access_token`。**验证码不会出现在任何响应里**。
 - 用户不存在、密码错误或账号停用均返回 `400 用户名或密码错误`；验证码错误返回 `400 图片验证码错误或已过期，请点击图片刷新`。
 - 开启二次验证后，账号未绑定手机号返回 `400 该账号未绑定手机号，无法完成二次验证，请联系管理员`。
 
@@ -325,7 +326,7 @@ curl -X POST "$API/api/auth/login" \
 
 - **权限**：公开；**Body**：`phone`。
 - 手机号必须匹配已启用的员工账号，否则 `400`。
-- **响应**：`{ ok, message, dev_mode }`；本地演示且短信关闭时额外返回 `dev_code`。
+- **响应**：`{ ok, message, dev_mode }`。**不返回验证码**：`dev_mode` 为 `true` 表示短信通道未启用且后端开了 `SMS_DEV_MODE`，验证码写在后端本地日志 `backend/data/dev-sms.log`；短信通道未启用且未开 `SMS_DEV_MODE` 时返回 `503 短信通道未启用，无法发送验证码…`（等于关闭验证码登录）。
 - 验证码 5 分钟有效，60 秒内不可重发，最多尝试 5 次；新验证码会使旧验证码失效。
 
 ### 3.6 员工短信登录
@@ -393,7 +394,7 @@ curl -X POST "$API/api/auth/login" \
 #### POST /api/public/auth/send-code
 
 - **权限**：公开；**Body**：`phone`。
-- **响应及限制**：同员工验证码，但用途为 `member_login`，不要求手机号已建档。
+- **响应及限制**：同员工验证码（`{ ok, message, dev_mode }`，不返回验证码；短信通道不可用时 `503`），但用途为 `member_login`，不要求手机号已建档。
 
 ### 4.4 会员登录或自动注册
 
@@ -494,7 +495,7 @@ curl -X POST "$API/api/auth/login" \
 #### POST /api/public/me/phone/code
 
 - **权限**：会员；**Body**：`{ phone, purpose }`，`purpose` 取 `current`（原手机号）或 `new`（新手机号）。
-- **响应**：与登录验证码一致 `{ ok, message, dev_mode, dev_code? }`，`dev_code` 仅在本地演示模式返回。
+- **响应**：与登录验证码一致 `{ ok, message, dev_mode }`，**不返回验证码**；短信通道不可用时的行为同员工验证码（`503`）。
 - 原手机号必须与当前绑定号码一致；新手机号不得与当前号码相同，也不得已被其他会员占用，否则返回 `400`。
 - 验证码用途分别为 `member_phone_current` 与 `member_phone_new`，有效期 5 分钟，60 秒内不可重复发送。
 
@@ -889,8 +890,9 @@ curl -H "Authorization: Bearer <会员令牌>" \
 
 #### GET /api/admin/documents/{document_id}/view
 
-- **权限**：只读；**响应**：原始文件流，`Content-Disposition: inline`。
-- 用于浏览器直接预览 PDF 和图片；Office、CSV 等格式是否可直接显示由浏览器决定。鉴权方式与下载接口相同。
+- **权限**：只读（API Key 需 `members:write`）；**响应**：原始文件流。
+- `Content-Type` 按**存储文件扩展名**强制映射，不使用上传时客户端声明的类型；响应带 `X-Content-Type-Options: nosniff`。
+- 仅 PDF 与图片（PNG / JPEG / WebP）返回 `Content-Disposition: inline` 供浏览器预览，其余类型（Office、CSV 等）一律 `attachment` 强制下载。上传时会校验内容与扩展名是否相符，不符返回 `400 文件内容与扩展名不符`。
 
 ## 8. 排课、预约、教室与目录（33）
 
@@ -1608,15 +1610,17 @@ ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提�
 
 #### POST /api/admin/maintenance/restore-db/from-backup
 
-- **Query**：`filename`；**Body**：无。
+- **权限**：**仅管理员 JWT 登录会话**（`require_interactive_admin`），API Key 不可用。
+- **Query**：`filename`（必填）、`confirm`（必填，必须原样为 `恢复数据库`，否则 `400`）。
 - **响应**：`{ ok, before_backup, message }`。
-- 校验 SQLite 文件头、完整性和 `members` 表，恢复前自动备份当前库；成功后需重新登录并重启后端。
+- 校验 SQLite 文件头、完整性和 `members` 表，恢复前自动备份当前库；恢复期间暂停后台计划任务，完成后重载权限与类别缓存；成功后需重新登录并重启后端。
 
 ### 13.5 上传数据库并恢复
 
 #### POST /api/admin/maintenance/restore-db/upload
 
-- **multipart**：`file`，必须为 `.db`，最大 100 MiB。
+- **权限**：**仅管理员 JWT 登录会话**，API Key 不可用。
+- **multipart**：`file`，必须为 `.db`，最大 100 MiB；**Query**：`confirm`（必填，必须原样为 `恢复数据库`）。
 - **响应与规则**：同从已有备份恢复。
 - 上传副本保留在备份目录。恢复是高风险全量覆盖操作，不可当作普通导入重复调用。
 

@@ -1,0 +1,19 @@
+# 统一行尾：仓库里一律存 LF。
+# 之前工作区文件是 CRLF、索引里是 LF，导致 git status 常年显示几十个「已修改」，
+# 但 diff 增删行数完全相等——加了这个文件后这类假改动就不再出现。
+* text=auto eol=lf
+
+# 二进制文件不做行尾转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.docx binary
+*.xlsx binary
+*.zip binary
+*.db binary
+*.woff binary
+*.woff2 binary

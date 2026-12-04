@@ -139,18 +139,18 @@
 <h3 id="1-5-api-key-接入鉴权">1.5 API Key 接入鉴权<a class="anchor" href="#1-5-api-key-接入鉴权" aria-label="链接到此节">#</a></h3>
 <p>系统对接可在“系统设置 → API 密钥”创建独立凭证，调用后台接口时发送：</p>
 <div class="code-block"><button class="copy-code" type="button">复制</button><pre><code class="language-http">X-API-Key: &lt;完整 API Key&gt;</code></pre></div>
-<ul><li>密钥以 <code>yyk_</code> 开头，服务端只保存 SHA-256 哈希；完整明文仅在创建或轮换响应中返回一次，之后只能查看 <code>前缀…后四位</code>。</li><li>不要把密钥放在 URL、前端代码或公开仓库中。<code>Authorization: Bearer</code> 与 <code>X-API-Key</code> 不能同时使用，否则返回 <code>400</code>。</li><li>API Key 复用创建人的员工身份，实际权限是“创建人当前角色允许范围”和“密钥 scopes”的交集。创建人停用后密钥立即不可用，角色降级也会进一步受限。</li><li>无效、停用、过期或已删除密钥返回 <code>401</code>；角色或 scope 不足返回 <code>403</code>。写操作不会因为有 <code>read</code> 而自动获得权限。</li><li>API Key 仅用于 <code>/api/admin</code> 业务接口，不能访问会员个人接口、查询员工身份、修改密码，也不能管理 API Key；密钥管理只接受管理员 JWT 登录会话。</li><li><code>GET /api/admin/role-permissions</code> 属于系统内部权限信息，即使只读 scope 也不返回，需 <code>settings:write</code>。</li><li>每次携带 <code>yyk_</code> 前缀密钥的请求都会记录方法、路径、状态码、IP、User-Agent 和时间，日志不记录完整密钥或 Query String。</li></ul>
+<ul><li>密钥以 <code>yyk_</code> 开头，服务端只保存 SHA-256 哈希；完整明文仅在创建或轮换响应中返回一次，之后只能查看 <code>前缀…后四位</code>。</li><li>不要把密钥放在 URL、前端代码或公开仓库中。<code>Authorization: Bearer</code> 与 <code>X-API-Key</code> 不能同时使用，否则返回 <code>400</code>。</li><li>API Key 复用创建人的员工身份，实际权限是“创建人当前角色允许范围”和“密钥 scopes”的交集。创建人停用后密钥立即不可用，角色降级也会进一步受限。</li><li>无效、停用、过期或已删除密钥返回 <code>401</code>；角色或 scope 不足返回 <code>403</code>。写操作不会因为有 <code>read</code> 而自动获得权限。</li><li>API Key 仅用于 <code>/api/admin</code> 业务接口，不能访问会员个人接口、查询员工身份、修改密码，也不能管理 API Key；密钥管理只接受管理员 JWT 登录会话。</li><li><code>GET /api/admin/role-permissions</code> 属于系统内部权限信息，即使只读 scope 也不返回，需 <code>settings:write</code>。</li><li><strong>敏感只读接口不走 <code>read</code></strong>：备份列表与下载、CSV 导出、会员附件查看与下载、会员整包导出、流水/小票 PDF、教室总览 PDF、系统设置、员工账号、操作日志、短信设置、API Key 列表与调用日志这些 <code>GET</code>，必须带对应的写 scope（见下表）。只读密钥调用它们返回 <code>403</code>。</li><li>每次携带 <code>yyk_</code> 前缀密钥的请求都会记录方法、路径、状态码、IP、User-Agent 和时间，日志不记录完整密钥或 Query String。</li></ul>
 <div class="table-wrap"><table>
 <thead><tr><th>scope</th><th>权限范围</th></tr></thead>
 <tbody>
-<tr><td><code>read</code></td><td>后台业务数据、报表与普通操作/短信日志读取</td></tr>
-<tr><td><code>members:write</code></td><td>会员、会员卡、会员记录（含 <code>PATCH /api/admin/records/{id}</code>）、爽约限制、合同文件与会员群发通知写入</td></tr>
+<tr><td><code>read</code></td><td>后台业务数据与报表读取（<strong>不含</strong>备份、附件、整包导出、系统设置、员工账号、日志与 API Key 列表）</td></tr>
+<tr><td><code>members:write</code></td><td>会员、会员卡、会员记录（含 <code>PATCH /api/admin/records/{id}</code>）、爽约限制、合同文件与会员群发通知写入；<strong>含附件查看与下载、会员整包导出</strong></td></tr>
 <tr><td><code>bookings:write</code></td><td>后台添加预约、签到、取消签到、完成、取消和爽约</td></tr>
 <tr><td><code>schedule:write</code></td><td>排课、复制周课表、教室占用与 Outlook 日历导入写入</td></tr>
 <tr><td><code>catalog:write</code></td><td>课程、教室和教练基础资料写入</td></tr>
 <tr><td><code>finance:write</code></td><td>产品、手工入账、退款、电子码核销、会员卡升额与私教消课营收入账</td></tr>
 <tr><td><code>settings:write</code></td><td>场馆、品牌、员工账号、短信设置与入账类别词典写入</td></tr>
-<tr><td><code>maintenance:write</code></td><td>数据导入导出、备份和恢复</td></tr>
+<tr><td><code>maintenance:write</code></td><td>数据导入导出、备份（含列表与下载）和恢复</td></tr>
 </tbody>
 </table></div>
 <div class="code-block"><button class="copy-code" type="button">复制</button><pre><code class="language-bash">curl &quot;$API/api/admin/dashboard&quot; -H &quot;X-API-Key: $WELLNESS_API_KEY&quot;</code></pre></div>
@@ -299,7 +299,7 @@
 <h3 id="3-3-员工账号密码登录">3.3 员工账号密码登录<a class="anchor" href="#3-3-员工账号密码登录" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/auth/login">
 <h4 id="post-api-auth-login"><span class="method method-post">POST</span><a href="#post-api-auth-login" class="route">/api/auth/login</a></h4>
-<ul><li><strong>权限</strong>：公开。</li><li><strong>Body</strong>：<code>username</code>（string，必填）、<code>password</code>（string，必填）、<code>captcha_id</code>（string，启用图片验证码时必填）、<code>captcha_text</code>（string，启用图片验证码时必填，4 位）。</li><li><strong>响应</strong>：</li><li>正常登录：<code>{ access_token, user }</code>，<code>user</code> 为 User。</li><li>开启二次验证（MFA）时：<code>{ mfa_required: true, mfa_token, phone_masked }</code>，短信通道关闭的本地演示环境额外返回 <code>dev_code</code>；此时不返回 <code>access_token</code>。</li><li>用户不存在、密码错误或账号停用均返回 <code>400 用户名或密码错误</code>；验证码错误返回 <code>400 图片验证码错误或已过期，请点击图片刷新</code>。</li><li>开启二次验证后，账号未绑定手机号返回 <code>400 该账号未绑定手机号，无法完成二次验证，请联系管理员</code>。</li></ul>
+<ul><li><strong>权限</strong>：公开。</li><li><strong>Body</strong>：<code>username</code>（string，必填）、<code>password</code>（string，必填）、<code>captcha_id</code>（string，启用图片验证码时必填）、<code>captcha_text</code>（string，启用图片验证码时必填，4 位）。</li><li><strong>响应</strong>：</li><li>正常登录：<code>{ access_token, user }</code>，<code>user</code> 为 User。</li><li>开启二次验证（MFA）时：<code>{ mfa_required: true, mfa_token, phone_masked }</code>；此时不返回 <code>access_token</code>。<strong>验证码不会出现在任何响应里</strong>。</li><li>用户不存在、密码错误或账号停用均返回 <code>400 用户名或密码错误</code>；验证码错误返回 <code>400 图片验证码错误或已过期，请点击图片刷新</code>。</li><li>开启二次验证后，账号未绑定手机号返回 <code>400 该账号未绑定手机号，无法完成二次验证，请联系管理员</code>。</li></ul>
 </section>
 <div class="code-block"><button class="copy-code" type="button">复制</button><pre><code class="language-bash">curl -X POST &quot;$API/api/auth/login&quot; \
   -H &#x27;Content-Type: application/json&#x27; \
@@ -312,7 +312,7 @@
 <h3 id="3-5-员工短信验证码">3.5 员工短信验证码<a class="anchor" href="#3-5-员工短信验证码" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/auth/sms/send-code">
 <h4 id="post-api-auth-sms-send-code"><span class="method method-post">POST</span><a href="#post-api-auth-sms-send-code" class="route">/api/auth/sms/send-code</a></h4>
-<ul><li><strong>权限</strong>：公开；<strong>Body</strong>：<code>phone</code>。</li><li>手机号必须匹配已启用的员工账号，否则 <code>400</code>。</li><li><strong>响应</strong>：<code>{ ok, message, dev_mode }</code>；本地演示且短信关闭时额外返回 <code>dev_code</code>。</li><li>验证码 5 分钟有效，60 秒内不可重发，最多尝试 5 次；新验证码会使旧验证码失效。</li></ul>
+<ul><li><strong>权限</strong>：公开；<strong>Body</strong>：<code>phone</code>。</li><li>手机号必须匹配已启用的员工账号，否则 <code>400</code>。</li><li><strong>响应</strong>：<code>{ ok, message, dev_mode }</code>。<strong>不返回验证码</strong>：<code>dev_mode</code> 为 <code>true</code> 表示短信通道未启用且后端开了 <code>SMS_DEV_MODE</code>，验证码写在后端本地日志 <code>backend/data/dev-sms.log</code>；短信通道未启用且未开 <code>SMS_DEV_MODE</code> 时返回 <code>503 短信通道未启用，无法发送验证码…</code>（等于关闭验证码登录）。</li><li>验证码 5 分钟有效，60 秒内不可重发，最多尝试 5 次；新验证码会使旧验证码失效。</li></ul>
 </section>
 <h3 id="3-6-员工短信登录">3.6 员工短信登录<a class="anchor" href="#3-6-员工短信登录" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/auth/login-sms">
@@ -352,7 +352,7 @@
 <h3 id="4-3-发送会员登录验证码">4.3 发送会员登录验证码<a class="anchor" href="#4-3-发送会员登录验证码" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/public/auth/send-code">
 <h4 id="post-api-public-auth-send-code"><span class="method method-post">POST</span><a href="#post-api-public-auth-send-code" class="route">/api/public/auth/send-code</a></h4>
-<ul><li><strong>权限</strong>：公开；<strong>Body</strong>：<code>phone</code>。</li><li><strong>响应及限制</strong>：同员工验证码，但用途为 <code>member_login</code>，不要求手机号已建档。</li></ul>
+<ul><li><strong>权限</strong>：公开；<strong>Body</strong>：<code>phone</code>。</li><li><strong>响应及限制</strong>：同员工验证码（<code>{ ok, message, dev_mode }</code>，不返回验证码；短信通道不可用时 <code>503</code>），但用途为 <code>member_login</code>，不要求手机号已建档。</li></ul>
 </section>
 <h3 id="4-4-会员登录或自动注册">4.4 会员登录或自动注册<a class="anchor" href="#4-4-会员登录或自动注册" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/public/auth/login">
@@ -408,7 +408,7 @@
 <h3 id="4-14-发送换号验证码">4.14 发送换号验证码<a class="anchor" href="#4-14-发送换号验证码" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/public/me/phone/code">
 <h4 id="post-api-public-me-phone-code"><span class="method method-post">POST</span><a href="#post-api-public-me-phone-code" class="route">/api/public/me/phone/code</a></h4>
-<ul><li><strong>权限</strong>：会员；<strong>Body</strong>：<code>{ phone, purpose }</code>，<code>purpose</code> 取 <code>current</code>（原手机号）或 <code>new</code>（新手机号）。</li><li><strong>响应</strong>：与登录验证码一致 <code>{ ok, message, dev_mode, dev_code? }</code>，<code>dev_code</code> 仅在本地演示模式返回。</li><li>原手机号必须与当前绑定号码一致；新手机号不得与当前号码相同，也不得已被其他会员占用，否则返回 <code>400</code>。</li><li>验证码用途分别为 <code>member_phone_current</code> 与 <code>member_phone_new</code>，有效期 5 分钟，60 秒内不可重复发送。</li></ul>
+<ul><li><strong>权限</strong>：会员；<strong>Body</strong>：<code>{ phone, purpose }</code>，<code>purpose</code> 取 <code>current</code>（原手机号）或 <code>new</code>（新手机号）。</li><li><strong>响应</strong>：与登录验证码一致 <code>{ ok, message, dev_mode }</code>，<strong>不返回验证码</strong>；短信通道不可用时的行为同员工验证码（<code>503</code>）。</li><li>原手机号必须与当前绑定号码一致；新手机号不得与当前号码相同，也不得已被其他会员占用，否则返回 <code>400</code>。</li><li>验证码用途分别为 <code>member_phone_current</code> 与 <code>member_phone_new</code>，有效期 5 分钟，60 秒内不可重复发送。</li></ul>
 </section>
 <h3 id="4-15-会员更换手机号">4.15 会员更换手机号<a class="anchor" href="#4-15-会员更换手机号" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/public/me/phone">
@@ -647,7 +647,7 @@
 <h3 id="7-7-在线查看文件">7.7 在线查看文件<a class="anchor" href="#7-7-在线查看文件" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/documents/{document_id}/view">
 <h4 id="get-api-admin-documents-document-id-view"><span class="method method-get">GET</span><a href="#get-api-admin-documents-document-id-view" class="route">/api/admin/documents/{document_id}/view</a></h4>
-<ul><li><strong>权限</strong>：只读；<strong>响应</strong>：原始文件流，<code>Content-Disposition: inline</code>。</li><li>用于浏览器直接预览 PDF 和图片；Office、CSV 等格式是否可直接显示由浏览器决定。鉴权方式与下载接口相同。</li></ul>
+<ul><li><strong>权限</strong>：只读（API Key 需 <code>members:write</code>）；<strong>响应</strong>：原始文件流。</li><li><code>Content-Type</code> 按<strong>存储文件扩展名</strong>强制映射，不使用上传时客户端声明的类型；响应带 <code>X-Content-Type-Options: nosniff</code>。</li><li>仅 PDF 与图片（PNG / JPEG / WebP）返回 <code>Content-Disposition: inline</code> 供浏览器预览，其余类型（Office、CSV 等）一律 <code>attachment</code> 强制下载。上传时会校验内容与扩展名是否相符，不符返回 <code>400 文件内容与扩展名不符</code>。</li></ul>
 </section>
 <h2 id="8-排课-预约-教室与目录-33">8. 排课、预约、教室与目录（33）<a class="anchor" href="#8-排课-预约-教室与目录-33" aria-label="链接到此节">#</a></h2>
 <h3 id="8-1-查询后台排课">8.1 查询后台排课<a class="anchor" href="#8-1-查询后台排课" aria-label="链接到此节">#</a></h3>
@@ -1074,12 +1074,12 @@
 <h3 id="13-4-从已有备份恢复">13.4 从已有备份恢复<a class="anchor" href="#13-4-从已有备份恢复" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/maintenance/restore-db/from-backup">
 <h4 id="post-api-admin-maintenance-restore-db-from-backup"><span class="method method-post">POST</span><a href="#post-api-admin-maintenance-restore-db-from-backup" class="route">/api/admin/maintenance/restore-db/from-backup</a></h4>
-<ul><li><strong>Query</strong>：<code>filename</code>；<strong>Body</strong>：无。</li><li><strong>响应</strong>：<code>{ ok, before_backup, message }</code>。</li><li>校验 SQLite 文件头、完整性和 <code>members</code> 表，恢复前自动备份当前库；成功后需重新登录并重启后端。</li></ul>
+<ul><li><strong>权限</strong>：<strong>仅管理员 JWT 登录会话</strong>（<code>require_interactive_admin</code>），API Key 不可用。</li><li><strong>Query</strong>：<code>filename</code>（必填）、<code>confirm</code>（必填，必须原样为 <code>恢复数据库</code>，否则 <code>400</code>）。</li><li><strong>响应</strong>：<code>{ ok, before_backup, message }</code>。</li><li>校验 SQLite 文件头、完整性和 <code>members</code> 表，恢复前自动备份当前库；恢复期间暂停后台计划任务，完成后重载权限与类别缓存；成功后需重新登录并重启后端。</li></ul>
 </section>
 <h3 id="13-5-上传数据库并恢复">13.5 上传数据库并恢复<a class="anchor" href="#13-5-上传数据库并恢复" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/maintenance/restore-db/upload">
 <h4 id="post-api-admin-maintenance-restore-db-upload"><span class="method method-post">POST</span><a href="#post-api-admin-maintenance-restore-db-upload" class="route">/api/admin/maintenance/restore-db/upload</a></h4>
-<ul><li><strong>multipart</strong>：<code>file</code>，必须为 <code>.db</code>，最大 100 MiB。</li><li><strong>响应与规则</strong>：同从已有备份恢复。</li><li>上传副本保留在备份目录。恢复是高风险全量覆盖操作，不可当作普通导入重复调用。</li></ul>
+<ul><li><strong>权限</strong>：<strong>仅管理员 JWT 登录会话</strong>，API Key 不可用。</li><li><strong>multipart</strong>：<code>file</code>，必须为 <code>.db</code>，最大 100 MiB；<strong>Query</strong>：<code>confirm</code>（必填，必须原样为 <code>恢复数据库</code>）。</li><li><strong>响应与规则</strong>：同从已有备份恢复。</li><li>上传副本保留在备份目录。恢复是高风险全量覆盖操作，不可当作普通导入重复调用。</li></ul>
 </section>
 <h3 id="13-6-读取自动备份计划">13.6 读取自动备份计划<a class="anchor" href="#13-6-读取自动备份计划" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/maintenance/backup-plan">
