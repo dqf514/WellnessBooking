@@ -128,6 +128,16 @@
       npm run build          # 重建 dist：更新日志页与图文说明页
       systemctl restart wellnessbooking
       ```
+- [ ] **服务器上再 pull + build 一次（第 63 批只改了小程序与文档，后端代码没动，不用重启）**
+      *（第 63 批改了小程序登录页品牌 Logo 与预约确认框，并把第 62/63 批写进更新日志页与图文说明页；
+      后端接口与数据库都没变，服务器上 `git pull` + `npm run build` 即可，dist 由后端直接伺服，
+      不重启也生效——要稳妥就顺手 `systemctl restart wellnessbooking`。）*
+      ```bash
+      cd <服务器上的仓库目录>
+      git fetch origin && git merge --no-edit origin/main
+      npm run build
+      systemctl restart wellnessbooking
+      ```
 - [ ] **提交审核（用 1.0.7）**
 - [ ] 审核信息：服务类目（体育 > 体育场馆服务）、功能页面（登录页 / 首页 / 课表页 / 我的页）
 - [ ] 审核说明可直接粘贴：

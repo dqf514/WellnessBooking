@@ -1,6 +1,6 @@
 // 系统版本与更新日志：后台“系统设置 → 更新日志”展示，按日期为分界列出主要内容。
 export const APP_VERSION = "1.1.0";
-export const APP_RELEASE_DATE = "2026-12-03";
+export const APP_RELEASE_DATE = "2026-12-04";
 export const API_VERSION = "v1.0.0";
 export const API_ENDPOINT_COUNT = 168;
 
@@ -9,6 +9,55 @@ export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] 
 export interface ChangelogRelease { date: string; version: string; title: ChangelogText; summary: ChangelogText; groups: ChangelogGroup[] }
 
 export const changelogReleases: ChangelogRelease[] = [
+  {
+    date: "2026-12-04",
+    version: APP_VERSION,
+    title: { zh: "小程序登录页认品牌 Logo，预约前先弹确认框", en: "The mini program shows the venue logo, and asks before booking" },
+    summary: { zh: "两处小改动，都是为了「别点错、别认错」。登录页以前只有一个写「音」的方块，会员看不出是哪家场馆；现在左上角显示品牌 Logo——优先用后台上传的「品牌图标」，取不到或加载失败时自动退回小程序包内那张，不会开天窗，换场馆也不用重新做小程序。点「预约」以前一下就订上了，手滑点错没法反悔；现在先弹一个确认框，回显课程名、日期与时间段，并写明开课前 30 分钟起可签到、可在「我的预约」里查看、开课前可随时取消，认准了点「确定」才占席位，点「取消」什么也不会发生。首页与课表页走的是同一套。", en: "Two small changes, both about avoiding mistakes. The login page used to show a square with the character 音 on it, which told members nothing about which venue they were at; it now shows the venue logo — the one uploaded under “Brand icon”, falling back automatically to the copy bundled inside the mini program if it cannot be fetched or fails to load, so the venue can be changed without rebuilding the mini program. Tapping “Reserve” used to book straight away, with no way to undo a mis-tap; it now opens a confirmation box that repeats the class name, the date and the time slot, and explains that check-in opens 30 minutes before the class, that the booking is listed under “Me · Bookings”, and that it can be cancelled any time before the class starts. Only “Confirm” takes the seat, and “Cancel” changes nothing. Home and Schedule share the same flow." },
+    groups: [
+      { title: { zh: "登录页显示品牌 Logo", en: "The login page shows the venue logo" }, points: [
+        { zh: "优先显示后台上传的品牌图标，换场馆不用重新做小程序", en: "The uploaded brand icon comes first — no rebuild needed when the venue changes" },
+        { zh: "取不到或加载失败时退回包内那张，不会开天窗", en: "If it cannot be fetched or fails to load, the bundled copy is used" },
+        { zh: "手机号登录与微信一键登录照旧", en: "Phone sign-in and WeChat sign-in are unchanged" },
+      ] },
+      { title: { zh: "预约前先弹确认框", en: "A confirmation box before booking" }, points: [
+        { zh: "回显课程名、日期与时间段", en: "The class, date and time slot are repeated" },
+        { zh: "写明签到与取消规则，认准了再点「确定」", en: "The check-in and cancellation rules are spelled out before confirming" },
+        { zh: "点「取消」什么也不会发生，席位还在", en: "“Cancel” changes nothing — the seat stays free" },
+        { zh: "首页与课表页行为一致", en: "Home and Schedule behave the same" },
+        { zh: "接口总数仍为 168 个，本批未新增接口", en: "Still 168 endpoints — no new ones in this batch" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-04",
+    version: APP_VERSION,
+    title: { zh: "安全收紧：验证码不再回显，生产环境启动先自检", en: "Hardened: verification codes no longer come back, production refuses to start unconfigured" },
+    summary: { zh: "这一批是给系统上锁，不改任何业务口径。验证码不再出现在任何接口响应里：演示模式的固定码只写进服务器本地日志，页面与接口都拿不到；没开演示模式就直接回「短信通道未启用」，等于把这条登录通道关掉。生产环境启动先自检：没有显式设置密钥、开着短信演示模式、开着演示账号、开着演示数据、还有账号停在初始口令——任何一条不合规，后端拒绝启动并说明是哪一条；密钥不再有兜底默认值，没配时生成随机密钥存在服务器上（重启不掉线，换机器必须显式设置），首次上线后所有员工与会员需要重新登录一次；生产模式下初始账号是随机口令，只在日志里打印一次，忘了用专用脚本重置。高风险操作多一道人工确认：恢复数据库必须原样输入「恢复数据库」，一键清除仍要短信清除码加确认口令。接口密钥的权限也收紧了：备份、附件、整包导出、系统设置、员工账号、操作日志这类一次吐大量敏感数据的只读接口，密钥必须带对应的写范围；密钥不能改密码、不能查自己、不能恢复数据库、不能清数据。安全响应头（内容安全策略、禁止嵌套、禁止嗅探、来源与权限策略）由统一中间件加上。会员端同步把会员卡相关文案统一叫「预约会员卡」，并撤下了真机上打不开的隐私指引入口。", en: "This batch locks the system down without changing any business behaviour. Verification codes no longer come back in any API response: in demo mode the fixed code is written only to a server-side log, so neither the page nor the API can read it, and with demo mode off the API answers “SMS channel not enabled”, which closes that sign-in route altogether. Production now self-checks before it starts: no explicit secret, SMS demo mode still on, demo accounts still on, demo data still on, or an account still on its seeded password — any one of these and the backend refuses to start, saying which. Secrets have no fallback default any more: without one, a random secret is generated and stored on the server (survives restarts, but a new machine must set it explicitly), which means staff and members sign in once more after the first production start. In production the seeded accounts get random passwords printed once in the log, resettable with a dedicated script. Risky operations gained a human check: restoring a database now requires typing “恢复数据库” exactly, and wiping all data still needs the SMS code plus the confirmation phrase. API-key scopes were tightened as well: read-only endpoints that hand out large amounts of sensitive data in one go — backups, member attachments, full exports, system settings, staff accounts, the audit log — now require the matching write scope, and a key cannot change passwords, look itself up, restore the database or wipe data. Security response headers (content security policy, anti-framing, no sniffing, referrer and permissions policies) are applied by one middleware. On the member side, card-related wording is now consistently “reserve a membership card”, and the privacy-guide entries that would not open on a real phone were removed." },
+    groups: [
+      { title: { zh: "验证码不再回显", en: "Verification codes no longer come back" }, points: [
+        { zh: "演示模式的固定码只写进服务器本地日志", en: "In demo mode the fixed code goes only to a server-side log" },
+        { zh: "没开演示模式就回「短信通道未启用」，等于关掉这条通道", en: "Without demo mode the API says the SMS channel is off — the route is closed" },
+        { zh: "网页端与小程序端页面上不再显示验证码", en: "Neither the web page nor the mini program shows the code" },
+      ] },
+      { title: { zh: "生产环境启动先自检", en: "Production checks itself before starting" }, points: [
+        { zh: "不合规就拒绝启动，并说明是哪一条", en: "It refuses to start and says which rule was broken" },
+        { zh: "密钥不再有兜底默认值，没配时生成随机密钥存在服务器上", en: "No fallback secret — a random one is generated and kept on the server" },
+        { zh: "首次上线后所有员工与会员需要重新登录一次", en: "After the first production start, staff and members sign in once more" },
+        { zh: "生产模式初始口令是随机串，只在日志里打印一次", en: "Production passwords are random and printed once in the log" },
+        { zh: "后端依赖全部锁定版本，令牌签发换用 PyJWT", en: "All backend dependencies are pinned; tokens are signed with PyJWT" },
+      ] },
+      { title: { zh: "高风险操作与接口密钥加锁", en: "Risky actions and API keys are locked down" }, points: [
+        { zh: "恢复数据库必须原样输入「恢复数据库」", en: "Restoring a database requires typing “恢复数据库” exactly" },
+        { zh: "一键清除仍要短信清除码加确认口令", en: "Wiping all data still needs the SMS code plus the phrase" },
+        { zh: "敏感只读接口要求密钥带对应的写范围", en: "Sensitive read-only endpoints now need the matching write scope" },
+        { zh: "密钥不能改密码、查自己、恢复数据库与清数据", en: "Keys cannot change passwords, look themselves up, restore or wipe" },
+        { zh: "安全响应头由统一中间件加上", en: "One middleware adds the security response headers" },
+        { zh: "会员端文案统一叫「预约会员卡」，撤下真机打不开的隐私指引入口", en: "Card wording is unified, and privacy entries that would not open were removed" },
+        { zh: "接口总数仍为 168 个，本批未新增接口", en: "Still 168 endpoints — no new ones in this batch" },
+      ] },
+    ],
+  },
   {
     date: "2026-12-03",
     version: APP_VERSION,

@@ -2840,3 +2840,66 @@
 - `docs/CHANGELOG_CLIENT.md`：新增置顶条目；截图数量 188 → 190。
 - `src/lib/changelog.ts`：新增 BATCH 61 条目。
 - `public/help.html`：补底部导航与引导者「详情」按钮的说明。
+
+## 七十四、登录与接口安全收紧、生产启动自检（2026-12-04，第 62 批）
+
+对应提交 `dc0395b`（后端安全收紧）与 `8c7e3b1`（会员端文案与入口），小程序 1.0.6 已上传；接口总数仍为 168（无新增接口）。
+
+### 1. 令牌与密钥
+
+- 令牌签发从手写实现换成 **PyJWT**（`backend/requirements.txt` 锁定 `PyJWT==2.15.1`），后端依赖全部锁定版本，避免重装时装到不一样的版本。
+- `JWT_SECRET` **不再有兜底默认值**：未设置时生成随机密钥存 `backend/data/.jwt_secret`（重启不掉线，换机器必须显式设置），并提示所有员工与会员需要重新登录一次。
+- `backend/app/security.py` 只保留签发与校验，密钥读取集中到 `backend/app/config.py`。
+
+### 2. 生产启动自检（`backend/app/production_guard.py`）
+
+- `WELLNESS_ENV=production` 时，启动阶段跑 `assert_production_ready()`：未显式设置 `JWT_SECRET`、`SMS_DEV_MODE=true`、`LOGIN_DEMO_CREDENTIALS` 不为 `0`、`SEED_DEMO_DATA=true`、仍有账号停在种子口令上——任何一条不合规**拒绝启动**并给出中文原因。
+- 生产模式下 `seed.py` 给初始账号的是随机口令（只在日志里打印一次）；新增 `backend/scripts/reset_admin_password.py` 重置。
+- `dev-start.sh` 显式设置 `SMS_DEV_MODE=true`、`LOGIN_DEMO_CREDENTIALS=1`、`SEED_DEMO_DATA=true`，本地开发不受自检影响。
+
+### 3. 验证码不再回显（`backend/app/sms_service.py`）
+
+- 短信通道未启用时：开了 `SMS_DEV_MODE` 就用固定码并把验证码追加到 `backend/data/dev-sms.log`，**响应里只带 `dev_mode: true`**；没开直接返回 503「短信通道未启用」。
+- 前端（`src/pages/LoginPage.tsx`）与小程序的 `devCodeText` 不再显示验证码，只提示「已写入后端本地日志」。
+
+### 4. 高风险操作与接口密钥
+
+- 恢复数据库（`from-backup` 与 `upload`）必须原样输入确认口令「恢复数据库」（`RESTORE_CONFIRM_TEXT`），前端 `DataSettings.tsx` 用 `window.prompt` 收集并作为 `confirm` 参数传入；一键清除仍需短信清除码加「清除全部数据」。
+- `backend/app/deps.py` 的 `require_interactive_admin`：API Key 不能改密码、查自身信息、恢复数据库与清除数据。
+- `required_api_key_scope` 的 `SENSITIVE_GET_SCOPES`：备份、会员附件、整包导出、系统设置、员工账号、操作日志、API Key 列表这类只读接口要求对应的**写**范围。
+- `backend/app/routers/admin_documents.py` 增加附件上传与下载的校验（类型、大小、路径）。
+
+### 5. 安全响应头与会员端文案
+
+- `main.py` 的 `security_headers_middleware` 统一加 CSP、`X-Frame-Options`、`X-Content-Type-Options`、`Referrer-Policy`、`Permissions-Policy`，HTTPS 下加 HSTS；`CSP_POLICY` 环境变量可覆盖，`CSP_REPORT_ONLY=1` 可先观察不拦截。
+- 会员卡相关文案统一为「预约会员卡」（网页端与小程序端同步改）。
+- 小程序登录页 / 我的页 / 设置页里真机打不开的隐私指引入口撤下（`miniprogram/utils/privacy.js` 相应精简）。
+
+### 6. 文档
+
+- `docs/API.md` 与 `public/api-docs.html` 同步（第 1.4 节能力矩阵与新增的 `require_interactive_admin` 约束），接口总数仍为 168。
+- `docs/ANALYSIS.md` / `docs/ANALYSIS_TODO.md`：全项目分析与按优先级排序的待办清单。
+
+---
+
+## 七十五、小程序品牌 Logo 与预约确认框（2026-12-04，第 63 批）
+
+对应提交 `aa818c5`（登录页品牌 Logo）与 `d168350`（预约确认框），小程序 1.0.7 已上传。
+
+### 1. 登录页品牌 Logo（`miniprogram/pages/login/`）
+
+- 新增 `loadBranding()`：请求 `GET /api/public/branding` 取 `venue.logo_url`，用 `absolute()` 转成绝对地址；**优先用后台上传的品牌图标**。
+- `onLogoError()`：远程图加载失败（域名没登记等）先退回包内那张 `/images/logo.png`；包内那张也失败才整体隐藏（`logoBroken`），不会出现破图。
+- `miniprogram/images/logo.png` 入库作兜底；页面结构由「写『音』的方块 + 标题 + 副标题」改成「Logo 图 + 标题」一行、副标题单独一行。
+
+### 2. 预约前确认框（`miniprogram/pages/home/home.js`、`miniprogram/pages/schedule/schedule.js`）
+
+- `book()` 在 `requireLogin` 之后先 `wx.showModal` 弹确认框：**回显课程名、日期与时间段**，并附 `bookingTips`（开课前 30 分钟起可签到、可在「我的预约」查看、开课前可随时取消）。
+- 课表页新增 `findSession(id)`：日视图与周视图一起找（周视图的课在 `days[].sessions` 里）。
+- 新增 i18n 词条 `modalConfirmBooking` 与 `bookingTips`（中英文各一份）。
+- 确认框沿用系统默认按钮样式（自定义按钮文字有长度上限会被截断）。
+
+### 3. 验证
+
+- 微信开发者工具自动化实测：登录页品牌 Logo、首页「预约卡」新文案、课表、引导者、设置五屏截图；登录后点课程「预约」弹出确认框，回显「芳香音疗 12月4日 周五 08:30–09:30」与签到取消规则。
+- `docs/CHANGELOG_CLIENT.md`、`public/changelog-details.html`（BATCH 62 / 63）、`src/lib/changelog.ts`、`public/help.html` 同步。
