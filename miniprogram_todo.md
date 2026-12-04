@@ -143,7 +143,9 @@
       npm run build
       systemctl restart wellnessbooking
       ```
-- [ ] **更新后端到第 64 批（2026-12-04）**
+- [x] **更新后端到第 64 批（2026-12-04 已完成，服务器 `2197b5f`）**
+      *（上线后已验证：`GET /api/public/carousel` 返回 200（暂无轮播图，返回空列表），
+      `users.board_axes` 与 `app_settings.carousel_json` 两列已自动补上。）*
       *（第 64 批动了后端：**新增 4 个轮播图接口**（`GET /api/public/carousel` 与后台的三个管理接口）、
       `users` 表加一列 `board_axes`（教室总览的坐标轴方向，跟随账号保存）、`app_settings` 加一列 `carousel_json`。
       这两列由启动时的 `ensure_schema()` 自动补上，不用手工改库；后端依赖没变，不用装新包。

@@ -571,16 +571,19 @@ textarea { resize: vertical; line-height: 1.7; }input[readonly] { background: #e
 .room-timeline-swapped { grid-template-columns: 196px minmax(0, 1fr); }
 .room-timeline-swapped .room-axis { border-right: 1px solid var(--line); background: #fff; }
 .room-axis > header { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 11px; border-bottom: 1px solid var(--line); background: #f6f8f3; color: var(--muted); font-size: 11px; }
-.room-axis-item { position: relative; display: grid; align-content: center; gap: 1px; height: 78px; padding: 8px 74px 8px 11px; overflow: hidden; border-bottom: 1px solid var(--line); }
-.room-axis-item strong { display: block; overflow: hidden; font-size: 12px; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
-.room-axis-item span { overflow: hidden; color: var(--muted); font-size: 9px; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
-.room-axis-item .room-header-actions { position: absolute; top: 50%; right: 11px; display: flex; gap: 4px; transform: translateY(-50%); }
-.room-rows { width: max-content; }
-.room-time-head { position: relative; height: 44px; border-bottom: 1px solid var(--line); background: #f6f8f3; }
-.room-time-head > span { position: absolute; top: 13px; color: var(--muted); font-family: var(--font-display); font-size: 11px; white-space: nowrap; transform: translateX(-50%); }
-.room-row { position: relative; height: 78px; border-bottom: 1px solid var(--line); background: #fbfcf9; }
-.room-timeline-swapped .room-slot-button { top: 0; bottom: 0; left: auto; right: auto; width: var(--hour-width, 78px); height: auto; border-right: 1px solid #e9ede5; border-bottom: 0; }
-.room-timeline-swapped .room-block { top: 7px; bottom: 7px; right: auto; left: auto; height: auto; }
+.room-axis-item { position: relative; display: grid; align-content: center; gap: 0; height: 48px; padding: 4px 72px 4px 11px; overflow: hidden; border-bottom: 1px solid var(--line); }
+.room-axis-item strong { display: block; overflow: hidden; font-size: 12px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.room-axis-item span { overflow: hidden; color: var(--muted); font-size: 9px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.room-axis-item .room-header-actions { position: absolute; top: 50%; right: 9px; display: flex; gap: 2px; transform: translateY(-50%); }
+.room-axis-item .room-header-actions .icon-button { width: 24px; height: 24px; }
+/* 横向铺满容器：16 小时平均分，容器太窄时再横向滚动。 */
+.room-rows { width: 100%; min-width: 960px; }
+.room-time-head { position: relative; height: 38px; border-bottom: 1px solid var(--line); background: #f6f8f3; }
+.room-time-head > span { position: absolute; top: 11px; color: var(--muted); font-family: var(--font-display); font-size: 11px; white-space: nowrap; transform: translateX(-50%); }
+.room-row { position: relative; height: 48px; border-bottom: 1px solid var(--line); background: #fbfcf9; }
+.room-timeline-swapped .room-slot-button { top: 0; bottom: 0; left: auto; right: auto; width: 6.25%; height: auto; border-right: 1px solid #e9ede5; border-bottom: 0; }
+.room-timeline-swapped .room-block { top: 4px; bottom: 4px; right: auto; left: auto; height: auto; padding: 1px 5px; }
+.room-timeline-swapped .room-block strong { font-size: 10px; line-height: 1.25; }
 .axes-toggle { flex: 0 0 auto; width: 26px; height: 26px; }
 .room-block { width: auto; border-top: 0; border-right: 0; border-bottom: 0; cursor: pointer; text-align: left; }
 

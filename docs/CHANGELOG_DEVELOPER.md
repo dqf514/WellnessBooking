@@ -2918,7 +2918,9 @@
 
 - 新增 `swapped` 状态：`true` 时渲染「教室名竖排在左、时间横排在顶」的交换视图，`false` 是原来的看法。
 - 交换视图的 DOM：左侧 `.room-axis`（教室名 + 楼层人数 + 排课/预约两个按钮），右侧 `.room-timeline-scroll` 里 `.room-rows`，每间教室一行 `.room-row`，顶行 `.room-time-head` 是小时刻度。
-- 块定位从 `blockStyle()`（`top`/`height`）换成 `blockStyleX()`（`left`/`width`），`HOUR_WIDTH = 78px`、每间教室一行 78px 高。
+- 块定位从 `blockStyle()`（`top`/`height`）换成 `blockStyleX()`（`left`/`width`），改成**百分比**：`left = (开始分钟 - 420) / 960 × 100%`，`width = 时长 / 960 × 100%`，时间刻度同理居中在各自格子上。
+- **横向铺满容器**：`.room-rows` 用 `width: 100%; min-width: 960px`（容器太窄时才横向滚动），16 小时格子宽度自动平均分，右侧不再留空白。
+- **行高压紧**：教室行高从 78px 收到 **48px**，左侧教室名压成两行（中文名 + 「英文名 · 楼层 · 人数」），行距参考客户清单页面的疏密；实测一行 48px、一个小时的格子 67px、块宽正好一格。
 - 左上角（两种视图各在角落）放一个切换按钮 `toggleAxes()`：切换后 `PATCH /api/auth/me` 带 `board_axes`，**跟随登录账号保存**。
 - 后端：`users` 表加一列 `board_axes`（`VARCHAR(16) DEFAULT 'rooms'`），`ensure_schema()` 的 `additions` 一并补上（CLAUDE.md 硬性要求）；`serializers.user_dict()` 带上该字段；`PATCH /api/auth/me` 的 `PROFILE_FIELDS` 加 `board_axes`，取值只能是 `rooms` / `swapped`。
 - PDF 导出与全屏大屏（`RoomScheduleBoard`）保持原样，不跟着换。
