@@ -9,7 +9,7 @@
     <view wx:if="{{loading}}" class="loading">{{t.loading}}</view>
     <view wx:elif="{{!teachers.length}}" class="empty">{{t.guidesEmpty}}</view>
 
-    <!-- 每一行就是一个引导者：照片 + 名字 + 擅长 + 右侧的详情按钮 -->
+    <!-- 每一行就是一个引导者：照片 + 名字 + 擅长 + 右侧的详情按钮（简介只在详情弹层里看） -->
     <view class="teacher" wx:for="{{teachers}}" wx:key="id" data-id="{{item.id}}" bindtap="pick">
       <image wx:if="{{item.photoUrl}}" class="teacher-photo" src="{{item.photoUrl}}" mode="aspectFill"/>
       <view wx:else class="teacher-photo teacher-photo-empty">{{item.teacherName}}</view>
@@ -18,7 +18,6 @@
         <view class="teacher-tags" wx:if="{{item.specialtyList.length}}">
           <text class="tag" wx:for="{{item.specialtyList}}" wx:for-item="specialty" wx:key="*this">{{specialty}}</text>
         </view>
-        <text wx:if="{{item.bioLabel}}" class="teacher-bio">{{item.bioLabel}}</text>
       </view>
       <view class="teacher-side">
         <!-- 详情入口：微信原生 button 会被撑成整行，改用 view 走同一套按钮样式 -->

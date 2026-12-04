@@ -23,16 +23,6 @@
 /* 擅长标签只排一行，多出来的截断，免得把右边的详情按钮挤扁。 */
 .teacher-tags { display: flex; flex-wrap: nowrap; overflow: hidden; margin-top: 10rpx; }
 .teacher-tags .tag { flex: 0 0 auto; margin: 0 10rpx 0 0; white-space: nowrap; }
-/* 简介只留一行，完整的在详情里看。 */
-.teacher-bio {
-  display: block;
-  margin-top: 10rpx;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 24rpx;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 .teacher-side { flex: 0 0 auto; }
 /* 详情按钮：和其它页面的胶囊按钮同款，只是小一号。 */

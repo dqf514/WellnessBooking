@@ -3002,3 +3002,12 @@
 
 - 浏览器实测：1600px 宽的窗口里一行六位，照片宽度从约 380px 降到约 230px，卡片高度整齐；简介段落在页面上不再出现。
 - 图 203（`public/changelog-images/203-public-teachers.jpg`）为会员端教练区的实拍。
+
+## 七十七、小程序引导者列表不再铺教练介绍（2026-12-04，第 67 批）
+
+跟网页版（第 66 批）同步的一处精简，纯小程序改动。
+
+- `miniprogram/pages/guides/guides.wxml`：列表行里那段 `<text wx:if="{{item.bioLabel}}" class="teacher-bio">` 去掉，每行只留照片、姓名与擅长课程；详情弹层（`guide-sheet`）里的简介照旧显示。
+- `miniprogram/pages/guides/guides.wxss`：随之失效的 `.teacher-bio` 样式删除。
+- 验证：微信开发者工具自动化截图确认列表没有介绍文字；点「详情」后弹层简介仍在（例：「用声音与静默建立可持续的放松练习。」）。
+- 小程序已上传 1.0.9（143.2 KB）。

@@ -12,6 +12,20 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-12-04",
     version: APP_VERSION,
+    title: { zh: "小程序引导者列表也不再铺介绍，只留姓名与擅长", en: "The mini program’s guides list drops the biography too" },
+    summary: { zh: "跟网页版同步的一处精简：小程序「引导者」列表里那一行教练介绍也去掉，每行只留照片、姓名与擅长课程，八十多位教练排下来不再那么长，也更好扫读；完整介绍仍在点「详情」后的弹层里——照片、擅长、简介与「拨打电话」一个字没少。", en: "The same tidy-up as the member site: the mini program’s guides list no longer prints each instructor’s biography under the row. Every row now shows just the photo, the name and the specialities, so a list of eighty-odd coaches is far shorter and easier to scan; the full profile is still in the detail sheet, with the photo, specialities, biography and call button unchanged." },
+    groups: [
+      { title: { zh: "列表里只留姓名与擅长", en: "Name and speciality only in the list" }, points: [
+        { zh: "每行不再铺教练介绍", en: "No biography printed under each row" },
+        { zh: "照片、姓名、擅长课程与「详情」按钮", en: "Photo, name, specialities and the “Details” button" },
+        { zh: "完整介绍仍在详情弹层里", en: "The full profile is still in the detail sheet" },
+        { zh: "接口总数仍为 172 个，本批未新增接口", en: "Still 172 endpoints — no new ones in this batch" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-04",
+    version: APP_VERSION,
     title: { zh: "会员端教练区：一行六位，只留姓名与擅长", en: "The member site’s teacher grid: six per row, name and specialty only" },
     summary: { zh: "会员端首页的「身心引导者」这一区，教练照片太大、一行只有四位，页面被拉得很长；卡片下面还直接铺着教练的长介绍，几张卡片长短不一，网格看着也乱。这一批收干净：**一行放六位教练**，照片跟着格子一起变小（平板 4 位、手机 2 位）；**卡片上不再铺教练介绍**，只留姓名与擅长课程——点卡片或「查看教练介绍」仍能看完整介绍。", en: "The “Guides” section of the member home page had oversized photos, only four teachers per row and a very long page; each card also carried the instructor’s full biography inline, so cards of different lengths left the grid ragged. This batch tidies it up: **six teachers per row**, with the photos shrinking to match (four on tablets, two on phones), and **no biography on the card** — only the name and the specialities — while the full profile is still one tap away via the card or “View profile”." },
     groups: [
