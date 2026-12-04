@@ -12,6 +12,23 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-12-04",
     version: APP_VERSION,
+    title: { zh: "会员端教练区：一行六位，只留姓名与擅长", en: "The member site’s teacher grid: six per row, name and specialty only" },
+    summary: { zh: "会员端首页的「身心引导者」这一区，教练照片太大、一行只有四位，页面被拉得很长；卡片下面还直接铺着教练的长介绍，几张卡片长短不一，网格看着也乱。这一批收干净：**一行放六位教练**，照片跟着格子一起变小（平板 4 位、手机 2 位）；**卡片上不再铺教练介绍**，只留姓名与擅长课程——点卡片或「查看教练介绍」仍能看完整介绍。", en: "The “Guides” section of the member home page had oversized photos, only four teachers per row and a very long page; each card also carried the instructor’s full biography inline, so cards of different lengths left the grid ragged. This batch tidies it up: **six teachers per row**, with the photos shrinking to match (four on tablets, two on phones), and **no biography on the card** — only the name and the specialities — while the full profile is still one tap away via the card or “View profile”." },
+    groups: [
+      { title: { zh: "一行六位教练", en: "Six teachers per row" }, points: [
+        { zh: "每行从 4 位改成 6 位，照片跟着变小", en: "Four per row becomes six, and the photos shrink to match" },
+        { zh: "平板 4 位、手机 2 位，宽窄屏都有合适的密度", en: "Four on tablets, two on phones" },
+      ] },
+      { title: { zh: "卡片上不再铺教练介绍", en: "No biography on the card" }, points: [
+        { zh: "只留姓名与擅长课程", en: "Just the name and the specialities" },
+        { zh: "点卡片或「查看教练介绍」仍能看完整介绍", en: "The full profile is still one tap away" },
+        { zh: "接口总数仍为 172 个，本批未新增接口", en: "Still 172 endpoints — no new ones in this batch" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-04",
+    version: APP_VERSION,
     title: { zh: "小程序约课更顺手：已预约可取消、课程名可点开、日期条换新", en: "Easier booking in the mini program: cancel in place, tap a class for details, new date strip" },
     summary: { zh: "按 1204 需求单把会员端小程序收拾了一遍。已预约的团课**当场就能取消**——以前只显示一个点不动的「已预约」，想取消还得去「我的」里翻，现在按钮直接变成「取消」，确认后席位立刻释放；已经上完的课仍然是「已结束」，不会出现取消按钮。**课程名点开就是课程介绍**：课程图、名称、教练与教室、时间与时长、简介，从屏幕底部弹出。**顶部日期条换成大家习惯的那一套**：上排「今天 / 明天 / 后天」加本周周几，下排一排日期能左右滑动，最右边一个日历图标直接挑任意年月日；原来的「周」视图整个去掉，这一页专心看团课。**首页不再挂着过时的预约**，只显示还没上的课并按上课时间排序，过期的连取消按钮都没有——要看全部记录去「我的」里查。第二个快捷入口从「预约卡」改成**「预约」**，点它直接进团课预约；会员卡仍从「我的 → 预约会员卡」进。**首页顶部加了一排轮播图**，纯展示不跳转，图在后台随时换、不用重新发布小程序。", en: "The member mini program was tidied up to match the 1204 request. A booked group class can now be **cancelled right where it is** — it used to show a disabled “Booked”, and cancelling meant hunting through “Me”; the button now reads “Cancel”, and the seat is released as soon as the member confirms. Classes that have already started still read “Finished” and never show a cancel button. **Tapping a class name opens its details**: photo, name, instructor and room, time and duration, and the description, sliding up from the bottom. **The date strip is now the familiar one**: a row of Today / Tomorrow / Day after plus the weekdays of this week, a scrollable row of dates underneath, and a calendar icon at the end for picking any date at all; the week view is gone, so the page is about group classes only. **The home page no longer lists past bookings** — only classes that are still to come, ordered by start time, with no cancel button on anything expired; the full history stays under “Me”. The second shortcut is now **“Reserve”** instead of the membership card, taking members straight to group-class booking; cards are still under “Me · Cards”. **A row of carousel images** now sits at the top of the home page — display only, no links — and the venue can swap the pictures from the admin console without republishing the mini program." },
     groups: [
