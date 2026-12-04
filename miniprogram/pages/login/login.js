@@ -1,4 +1,4 @@
-const { request, setToken, setPhone, getPhone, getToken, getAppConfig } = require("../../utils/api");
+const { request, setToken, setPhone, getPhone, getToken, getAppConfig, absolute } = require("../../utils/api");
 const i18n = require("../../utils/i18n");
 
 const TAB_ROUTES = ["pages/home/home", "pages/schedule/schedule", "pages/me/me"];
@@ -29,6 +29,9 @@ Page({
     error: "",
     message: "",
     devCodeText: "",
+    logoUrl: "",
+    logoLocal: "/images/logo.png",
+    logoBroken: false,
     redirect: "",
     wechatAvailable: false,
     wechatTicket: "",
@@ -43,6 +46,27 @@ Page({
     i18n.applyChrome("nav_login");
     if (getToken()) this.leave();
     this.loadAppConfig();
+    this.loadBranding();
+  },
+
+  /**
+   * 品牌 Logo：优先用网站那一份（后台「系统设置 → 品牌图标」里上传的），
+   * 网站没配或加载失败时退回小程序包内的那张（images/logo.png）。
+   */
+  async loadBranding() {
+    try {
+      const res = await request({ url: "/api/public/branding" });
+      const venue = (res && res.venue) || {};
+      this.setData({ logoUrl: venue.logo_url ? absolute(venue.logo_url) : "" });
+    } catch (err) {
+      // 拿不到品牌信息就用包内那张，不打扰会员。
+    }
+  },
+
+  /** 远程 Logo 加载失败（域名没登记等）先退回包内那张；包内那张也失败才整体收起来。 */
+  onLogoError() {
+    if (this.data.logoUrl) { this.setData({ logoUrl: "" }); return; }
+    this.setData({ logoBroken: true });
   },
 
   onShow() {

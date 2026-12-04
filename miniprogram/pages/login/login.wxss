@@ -1,19 +1,9 @@
 .login-wrap { padding-top: 60rpx; }
-.login-brand { margin-bottom: 40rpx; }
-/* 品牌标记：一块深绿圆角块，避免登录页从标题直接开始太空。 */
-.login-mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 92rpx;
-  height: 92rpx;
-  margin-bottom: 22rpx;
-  border-radius: 26rpx;
-  background: var(--pine-900);
-}
-.login-mark-text { color: #fff; font-size: 44rpx; font-weight: 600; }
-.login-logo { display: block; font-size: 46rpx; font-weight: 600; color: var(--pine-900); letter-spacing: .04em; }
-.login-sub { display: block; margin-top: 12rpx; font-size: 26rpx; color: var(--muted); }
+.login-brand { display: flex; align-items: center; }
+/* 品牌 Logo：透明底的正方形图标，直接放，不加底色和圆角（加底色反而会和蓝色徽标打架）。 */
+.login-mark-img { flex: 0 0 auto; display: block; width: 88rpx; height: 88rpx; margin-right: 22rpx; }
+.login-logo { font-size: 46rpx; font-weight: 600; color: var(--pine-900); letter-spacing: .04em; }
+.login-sub { display: block; margin-top: 14rpx; margin-bottom: 40rpx; font-size: 26rpx; color: var(--muted); }
 .code-row { display: flex; align-items: center; }
 .code-input { flex: 1; }
 .code-btn { flex: 0 0 auto; margin-left: 16rpx; min-height: 88rpx; padding: 0 26rpx; font-size: 26rpx; }

@@ -1,9 +1,9 @@
 <view class="wrap login-wrap">
   <view class="login-brand">
-    <view class="login-mark"><text class="login-mark-text">音</text></view>
+    <image wx:if="{{!logoBroken}}" class="login-mark-img" src="{{logoUrl || logoLocal}}" mode="aspectFit" binderror="onLogoError" />
     <text class="login-logo">音昱 Wellness</text>
-    <text class="login-sub">{{t.loginSub}}</text>
   </view>
+  <text class="login-sub">{{t.loginSub}}</text>
 
   <view class="card">
     <block wx:if="{{wechatAvailable}}">
