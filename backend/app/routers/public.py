@@ -76,6 +76,18 @@ def branding(db: Session = Depends(get_db)):
     return {"venue": {"name": settings.venue_name, "name_en": settings.venue_name_en, "address": settings.address, "address_en": settings.address_en, "phone": settings.phone, "venue_latitude": float(settings.venue_latitude or 0), "venue_longitude": float(settings.venue_longitude or 0), "logo_url": settings.logo_url, "favicon_url": settings.favicon_url}}
 
 
+@router.get("/carousel")
+def public_carousel(db: Session = Depends(get_db)):
+    """小程序首页轮播图：后台在「系统设置 → 小程序轮播图」里维护。
+
+    图片在服务器端已压缩成 1080×576，这里只回清单，客户端按需拉图。
+    """
+    from ..carousel_service import public_items
+
+    row = db.get(AppSettings, 1)
+    return {"items": public_items(row) if row else []}
+
+
 @router.get("/app-config")
 def app_config(db: Session = Depends(get_db)):
     """登录页需要的运行期开关（不含任何敏感数据）。"""

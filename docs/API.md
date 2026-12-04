@@ -1,6 +1,6 @@
 # 音昱 Wellness API 对接文档
 
-> 版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 **168 个 HTTP 接口**。
+> 版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 **172 个 HTTP 接口**。
 >
 > 文档更新：2026-11-30 · 功能基线：预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税。
 >
@@ -347,10 +347,11 @@ curl -X POST "$API/api/auth/login" \
 
 #### PATCH /api/auth/me
 
-- **权限**：员工登录会话（API Key 不支持）；**Body**：`full_name`、`phone`、`theme` 任意子集。
+- **权限**：员工登录会话（API Key 不支持）；**Body**：`full_name`、`phone`、`theme`、`board_axes` 任意子集。
 - `full_name` 不能为空；`phone` 需为 11 位手机号，且不能与其他**在职**员工账号重复（`400 该手机号已被 姓名（username）绑定`）。
 - 手机号若只被**回收站**里的账号占用，则自动清空对方的号码完成转移，改绑照常成功，不返回错误。
 - `theme` 为后台主题色键，取值 `pine`（松墨绿）、`mist`（雾霭蓝）、`wine`（醇酒红）、`dusk`（暮山紫）、`klein`（克莱因蓝）、`sunrise`（晨曦橙，明亮）、`sakura`（樱花粉，明亮）；不合法返回 `400 主题色不合法，请重新选择`。主题色跟随账号保存，换设备登录仍是同一套配色。
+- `board_axes` 是教室总览的坐标轴方向：`rooms`（教室名在横轴，默认）/ `swapped`（教室名在纵轴）；不合法返回 `400 坐标轴方向不合法`。同样跟随账号保存，换设备登录仍是同一套看法。
 - **响应**：更新后的 User 对象。任何角色都可以修改自己的姓名、绑定手机号与主题色；登录名、角色与密码需走专门接口。
 
 ### 3.9 修改自己的密码
@@ -361,7 +362,7 @@ curl -X POST "$API/api/auth/login" \
 - 新密码至少 8 位；原密码错误返回 `400`。
 - **响应**：`{ "ok": true }`。只更新当前 Token 对应员工。
 
-## 4. 会员端接口（24）
+## 4. 会员端接口（25）
 
 ### 4.1 会员端初始化数据
 
@@ -378,6 +379,14 @@ curl -X POST "$API/api/auth/login" \
 - **响应**：`{ venue: { name, name_en, address, address_en, phone, venue_latitude, venue_longitude, logo_url, favicon_url } }`。
 - 只含品牌与场馆资料，不带课程、教练与产品。后台每页都要 Logo 与 favicon，用这个接口比拉整包 bootstrap 省几百 KB。
 - 小程序「设置」页用它取场馆地址、电话与坐标：地址可跳转导航（微信 `openLocation` 需要经纬度），电话可跳转拨号。
+
+### 4.1.1 小程序首页轮播图
+
+#### GET /api/public/carousel
+
+- **权限**：公开；**请求**：无。
+- **响应**：`{ items: [{ id, url, caption }] }`，按后台设定的顺序返回；图片已在服务器端压缩成 1080×576 的 JPEG。
+- 没有配置轮播图时返回空数组，小程序首页直接不显示轮播。
 
 ### 4.2 查询会员课表
 
@@ -1360,7 +1369,7 @@ ID 必须覆盖当前全部教练且不能重复，否则返回 `400`「请提�
 
 ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提交完整的产品排序」。列表仍先按类别归拢，同一类别内按 `sort_order` 升序排列。
 
-## 10. 场馆、品牌与账号（10）
+## 10. 场馆、品牌与账号（13）
 
 ### 10.1 读取系统设置
 
@@ -1368,6 +1377,7 @@ ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提�
 
 - **权限**：管理员；**响应**：AppSettings。
 - 字段：`venue_name`、`venue_name_en`、`address`、`address_en`、`phone`、`venue_latitude`、`venue_longitude`、`logo_url`、`favicon_url`、`booking_cutoff_minutes`、`no_show_block_days`、`reminder_hours`、`revenue_mode`、`demo_login_enabled`、`demo_login_locked`、`captcha_enabled`、`mfa_enabled`、`receipt_template`、`receipt_options`、`receipt_templates`。
+- `carousel` 是小程序首页轮播图清单（`{ id, url, caption }[]`），由 10.5 节的轮播图接口维护；只返回服务器上仍然存在的图片。
 - `receipt_template` 是账单小票的版式：`classic`（经典明细）/ `modern`（现代分层）/ `minimal`（极简账目）；`receipt_options` 是该版式的排版开关对象；`receipt_templates` 返回可选版式的清单（`id`、`name`、`description`），供后台下拉与预览使用。
 - `revenue_mode` 是购卡营收口径：`auto`（按卡种自动）/ `immediate`（购卡即全额确认营收）/ `amortized`（按有效期每日均摊确认营收）；私教与评估卡始终在实际消课后确认营收。
 - `demo_login_enabled` 控制登录页是否预填演示账号；`captcha_enabled` 控制账号密码登录是否需要图片验证码；`mfa_enabled` 控制口令通过后是否还要短信二次验证。
@@ -1401,13 +1411,34 @@ ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提�
 - **权限**：管理员；**Body**：无。
 - **响应**：AppSettings；清空对应 URL 并恢复默认图标，不物理删除服务器文件。此操作是品牌设置变更，不进入回收站。
 
-### 10.5 员工账号列表
+### 10.5 小程序首页轮播图
+
+#### POST /api/admin/settings/carousel
+
+- **权限**：管理员（`settings.write`）；multipart 字段 `file`（图片）与 `caption`（可选说明文字，最多 40 字）。
+- 上传后**由服务器统一裁切并压缩**：居中裁成 1080×576 的 JPEG（质量 82），原图最多 12 MiB；压完通常几十到一百多 KB，会员手机加载更快。
+- 最多 8 张，超出返回 `400 轮播图最多 8 张，请先删掉一张再上传`；图片损坏或格式不支持返回 `400 图片无法读取，请换一张 JPG 或 PNG`。
+- **响应**：`{ items: [{ id, url, caption }] }`。
+
+#### PUT /api/admin/settings/carousel
+
+- **权限**：管理员；**Body**：`{ items: [{ id, caption }] }`，数组顺序即显示顺序。
+- 只保留仍然存在的图片；没在提交清单里的旧图会从磁盘上删掉。
+- **响应**：`{ items: [{ id, url, caption }] }`。
+
+#### DELETE /api/admin/settings/carousel/{id}
+
+- **权限**：管理员；路径 `id` 为轮播图 ID；**Body**：无。
+- 从清单里移除并删掉服务器上的图片文件；找不到返回 `404 这张轮播图不存在`。
+- **响应**：`{ items: [{ id, url, caption }] }`。
+
+### 10.6 员工账号列表
 
 #### GET /api/admin/users
 
 - **权限**：管理员；**响应**：`{ items: User[] }`，永不返回密码哈希。
 
-### 10.6 新建员工账号
+### 10.7 新建员工账号
 
 #### POST /api/admin/users
 
@@ -1417,7 +1448,7 @@ ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提�
 - `phone` 需为 11 位手机号（`400 手机号格式不正确`）。与在职员工账号重复返回 `400 该手机号已被 姓名（username）绑定`；只被回收站账号占用时自动清空对方号码完成转移，创建照常成功。
 - **响应**：User；初始 `active=true`。
 
-### 10.7 修改员工账号
+### 10.8 修改员工账号
 
 #### PATCH /api/admin/users/{user_id}
 
@@ -1426,14 +1457,14 @@ ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提�
 - `phone` 冲突处理与 10.6 一致：在职账号占用返回 400 提示，回收站账号占用则自动转移号码后保存成功。
 - 修改密码不会在此响应中返回密码，也不会吊销其他已登录 Token。
 
-### 10.8 员工账号移入回收站
+### 10.9 员工账号移入回收站
 
 #### DELETE /api/admin/users/{user_id}
 
 - **权限**：管理员；**响应**：`{ ok, item, message }`。
 - 删除后账号立即不能登录，已签发 Token 也不能继续使用。不能删除当前登录账号或最后一个有效管理员；可由管理员恢复。
 
-### 10.9 角色权限矩阵
+### 10.10 角色权限矩阵
 
 #### GET /api/admin/role-permissions
 

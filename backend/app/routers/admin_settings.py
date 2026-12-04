@@ -9,6 +9,7 @@ from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, Upload
 from sqlalchemy.orm import Session
 
 from ..category_service import DEFAULT_TAX_RATE, RESERVED_CODES, refresh_cache
+from ..carousel_service import MAX_ITEMS, MAX_UPLOAD_BYTES, load_items, public_items, remove_image, save_items, store_image
 from ..config import UPLOAD_DIR
 from ..database import get_db
 from ..deps import require_categories_view, require_settings_view, require_settings_write
@@ -31,7 +32,7 @@ router = APIRouter(prefix="/api/admin", tags=["admin-settings"])
 
 def _settings_dict(row: AppSettings) -> dict:
     receipt = receipt_settings(row)
-    return {"venue_name": row.venue_name, "venue_name_en": row.venue_name_en, "address": row.address, "address_en": row.address_en, "phone": row.phone, "venue_latitude": float(row.venue_latitude or 0), "venue_longitude": float(row.venue_longitude or 0), "logo_url": row.logo_url, "favicon_url": row.favicon_url, "booking_cutoff_minutes": row.booking_cutoff_minutes, "no_show_block_days": row.no_show_block_days, "reminder_hours": row.reminder_hours, "revenue_mode": row.revenue_mode or "auto", "demo_login_enabled": bool(row.demo_login_enabled), "demo_login_locked": demo_login_locked(), "captcha_enabled": bool(row.captcha_enabled), "mfa_enabled": bool(row.mfa_enabled), "receipt_template": receipt["template"], "receipt_options": receipt["options"], "receipt_templates": RECEIPT_TEMPLATES}
+    return {"venue_name": row.venue_name, "venue_name_en": row.venue_name_en, "address": row.address, "address_en": row.address_en, "phone": row.phone, "venue_latitude": float(row.venue_latitude or 0), "venue_longitude": float(row.venue_longitude or 0), "logo_url": row.logo_url, "favicon_url": row.favicon_url, "booking_cutoff_minutes": row.booking_cutoff_minutes, "no_show_block_days": row.no_show_block_days, "reminder_hours": row.reminder_hours, "revenue_mode": row.revenue_mode or "auto", "demo_login_enabled": bool(row.demo_login_enabled), "demo_login_locked": demo_login_locked(), "captcha_enabled": bool(row.captcha_enabled), "mfa_enabled": bool(row.mfa_enabled), "receipt_template": receipt["template"], "receipt_options": receipt["options"], "receipt_templates": RECEIPT_TEMPLATES, "carousel": public_items(row)}
 
 
 @router.get("/settings")
@@ -117,6 +118,77 @@ def reset_branding_image(kind: str, db: Session = Depends(get_db), user: User = 
     audit(db, user, "settings", "reset_branding", "app_settings", 1, {"kind": kind})
     db.commit()
     return _settings_dict(row)
+
+
+@router.post("/settings/carousel")
+def upload_carousel_image(file: UploadFile = File(...), caption: str = Query(default=""), db: Session = Depends(get_db), user: User = Depends(require_settings_write)):
+    """上传一张小程序首页轮播图。
+
+    原图在服务器端裁成 1080×576 的 JPEG 再存盘，避免把几 MB 的原图直接推给会员端。
+    """
+    row = db.get(AppSettings, 1)
+    items = load_items(row)
+    if len(items) >= MAX_ITEMS:
+        raise HTTPException(400, f"轮播图最多 {MAX_ITEMS} 张，请先删掉一张再上传")
+    raw = file.file.read(MAX_UPLOAD_BYTES + 1)
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise HTTPException(400, "图片不能超过 12MB")
+    if not raw:
+        raise HTTPException(400, "没有读到图片内容")
+    try:
+        item = store_image(raw)
+    except Exception:  # noqa: BLE001 - 图片损坏或格式不支持都回一句人话
+        raise HTTPException(400, "图片无法读取，请换一张 JPG 或 PNG")
+    item["caption"] = str(caption or "").strip()[:40]
+    items.append(item)
+    save_items(row, items)
+    audit(db, user, "settings", "upload_carousel", "app_settings", 1, {"url": item["url"], "caption": item["caption"]})
+    db.commit()
+    return {"items": public_items(row)}
+
+
+@router.put("/settings/carousel")
+def update_carousel_images(payload: dict = Body(...), db: Session = Depends(get_db), user: User = Depends(require_settings_write)):
+    """保存轮播图的顺序与说明文字。
+
+    payload.items 按显示顺序排列，每项 {"id", "caption"}；只带 id 的项保持原图。
+    """
+    row = db.get(AppSettings, 1)
+    current = {item["id"]: item for item in load_items(row)}
+    incoming = payload.get("items")
+    if not isinstance(incoming, list):
+        raise HTTPException(400, "轮播图清单格式不正确")
+    items: list[dict] = []
+    for entry in incoming[:MAX_ITEMS]:
+        if not isinstance(entry, dict):
+            continue
+        item = current.get(str(entry.get("id") or ""))
+        if not item:
+            continue
+        items.append({"id": item["id"], "url": item["url"], "caption": str(entry.get("caption") or item.get("caption") or "")[:40]})
+    # 没在提交清单里的旧图直接清掉，避免删了图还留在清单里。
+    for item in current.values():
+        if item["id"] not in {row_item["id"] for row_item in items}:
+            remove_image(item["url"])
+    save_items(row, items)
+    audit(db, user, "settings", "update_carousel", "app_settings", 1, {"count": len(items)})
+    db.commit()
+    return {"items": public_items(row)}
+
+
+@router.delete("/settings/carousel/{item_id}")
+def delete_carousel_image(item_id: str, db: Session = Depends(get_db), user: User = Depends(require_settings_write)):
+    """删掉一张轮播图（文件一并清掉）。"""
+    row = db.get(AppSettings, 1)
+    items = load_items(row)
+    target = next((item for item in items if item["id"] == item_id), None)
+    if not target:
+        raise HTTPException(404, "这张轮播图不存在")
+    save_items(row, [item for item in items if item["id"] != item_id])
+    remove_image(target["url"])
+    audit(db, user, "settings", "delete_carousel", "app_settings", 1, {"url": target["url"]})
+    db.commit()
+    return {"items": public_items(row)}
 
 
 @router.get("/role-permissions")

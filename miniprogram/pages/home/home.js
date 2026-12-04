@@ -1,4 +1,4 @@
-const { request, getToken, requireLogin } = require("../../utils/api");
+const { request, getToken, requireLogin, absolute } = require("../../utils/api");
 const format = require("../../utils/format");
 const i18n = require("../../utils/i18n");
 
@@ -8,6 +8,11 @@ Page({
     todayLabel: "",
     sessions: [],
     bookings: [],
+    bookingMap: {},
+    // 首页轮播图：后台「系统设置 → 小程序轮播图」里维护，这里只管显示。
+    carousel: [],
+    // 点课程名弹出的课程介绍。
+    course: null,
     logged: false,
     loading: true,
     error: "",
@@ -40,29 +45,69 @@ Page({
           teacherName: i18n.pick(item.teacher && item.teacher.name, item.teacher && item.teacher.name_en),
           roomName: i18n.pick(item.room && item.room.name, item.room && item.room.name_en),
           statusLabel: format.sessionStatus(item),
+          past: format.isPast(item),
+          // 课程介绍面板用的字段（接口已经带上完整课程对象）。
+          courseIntro: i18n.pick(item.course && item.course.description, item.course && item.course.description_en),
+          courseDuration: item.course ? item.course.duration_minutes : 0,
+          coursePrice: item.course ? item.course.price : 0,
+          courseImage: item.course && item.course.image_url ? absolute(item.course.image_url) : "",
         })),
         todayLabel: format.dateLabel(today),
       });
+      await this.loadCarousel();
       if (logged) {
         const me = await request({ url: "/api/public/me", auth: true });
-        const bookings = (me.bookings || [])
-          .filter((item) => item.status === "booked")
-          .slice(0, 3)
-          .map((item) => ({
+        // 首页只显示还没上的预约：过期的课程不再出现在下面，也不能再取消。
+        const upcoming = (me.bookings || [])
+          .filter((item) => item.status === "booked" && !format.isPast(item))
+          .sort((a, b) => `${a.session_date} ${a.start_time}`.localeCompare(`${b.session_date} ${b.start_time}`));
+        this.setData({
+          bookings: upcoming.slice(0, 3).map((item) => ({
             ...item,
             courseName: i18n.pick(item.course_name, item.course_name_en),
             teacherName: i18n.pick(item.teacher_name, item.teacher_name_en),
             roomName: i18n.pick(item.room_name, item.room_name_en),
-          }));
-        this.setData({ bookings });
+          })),
+          // 课程行上的「取消」按钮要用预约 ID：按课节 ID 建一张表。
+          bookingMap: upcoming.reduce((acc, item) => {
+            acc[item.session_id] = item.id;
+            return acc;
+          }, {}),
+        });
       } else {
-        this.setData({ bookings: [] });
+        this.setData({ bookings: [], bookingMap: {} });
       }
     } catch (err) {
       this.setData({ error: err.message, logged: !!getToken(), bookings: getToken() ? this.data.bookings : [] });
     } finally {
       this.setData({ loading: false });
     }
+  },
+
+  /** 首页轮播图：取不到就当没有，页面照常用。 */
+  async loadCarousel() {
+    try {
+      const result = await request({ url: "/api/public/carousel" });
+      const items = (result.items || []).map((item) => ({ ...item, url: absolute(item.url) }));
+      this.setData({ carousel: items });
+    } catch (err) {
+      this.setData({ carousel: [] });
+    }
+  },
+
+  /** 弹层里点空白处不要把面板关掉。 */
+  noop() {},
+
+  /** 点课程名：弹出这节课的介绍。 */
+  showCourse(event) {
+    const sessionId = Number(event.currentTarget.dataset.id);
+    const item = (this.data.sessions || []).find((row) => row.id === sessionId);
+    if (!item) return;
+    this.setData({ course: { ...item, title: item.courseName } });
+  },
+
+  closeCourse() {
+    this.setData({ course: null });
   },
 
   async book(event) {
@@ -105,10 +150,6 @@ Page({
 
   openCode() {
     wx.navigateTo({ url: "/pages/code/code" });
-  },
-
-  openCards() {
-    wx.navigateTo({ url: "/pages/cards/cards" });
   },
 
   openGuides() {

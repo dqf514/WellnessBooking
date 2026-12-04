@@ -2,13 +2,64 @@
 export const APP_VERSION = "1.1.0";
 export const APP_RELEASE_DATE = "2026-12-04";
 export const API_VERSION = "v1.0.0";
-export const API_ENDPOINT_COUNT = 168;
+export const API_ENDPOINT_COUNT = 172;
 
 export interface ChangelogText { zh: string; en: string }
 export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] }
 export interface ChangelogRelease { date: string; version: string; title: ChangelogText; summary: ChangelogText; groups: ChangelogGroup[] }
 
 export const changelogReleases: ChangelogRelease[] = [
+  {
+    date: "2026-12-04",
+    version: APP_VERSION,
+    title: { zh: "小程序约课更顺手：已预约可取消、课程名可点开、日期条换新", en: "Easier booking in the mini program: cancel in place, tap a class for details, new date strip" },
+    summary: { zh: "按 1204 需求单把会员端小程序收拾了一遍。已预约的团课**当场就能取消**——以前只显示一个点不动的「已预约」，想取消还得去「我的」里翻，现在按钮直接变成「取消」，确认后席位立刻释放；已经上完的课仍然是「已结束」，不会出现取消按钮。**课程名点开就是课程介绍**：课程图、名称、教练与教室、时间与时长、简介，从屏幕底部弹出。**顶部日期条换成大家习惯的那一套**：上排「今天 / 明天 / 后天」加本周周几，下排一排日期能左右滑动，最右边一个日历图标直接挑任意年月日；原来的「周」视图整个去掉，这一页专心看团课。**首页不再挂着过时的预约**，只显示还没上的课并按上课时间排序，过期的连取消按钮都没有——要看全部记录去「我的」里查。第二个快捷入口从「预约卡」改成**「预约」**，点它直接进团课预约；会员卡仍从「我的 → 预约会员卡」进。**首页顶部加了一排轮播图**，纯展示不跳转，图在后台随时换、不用重新发布小程序。", en: "The member mini program was tidied up to match the 1204 request. A booked group class can now be **cancelled right where it is** — it used to show a disabled “Booked”, and cancelling meant hunting through “Me”; the button now reads “Cancel”, and the seat is released as soon as the member confirms. Classes that have already started still read “Finished” and never show a cancel button. **Tapping a class name opens its details**: photo, name, instructor and room, time and duration, and the description, sliding up from the bottom. **The date strip is now the familiar one**: a row of Today / Tomorrow / Day after plus the weekdays of this week, a scrollable row of dates underneath, and a calendar icon at the end for picking any date at all; the week view is gone, so the page is about group classes only. **The home page no longer lists past bookings** — only classes that are still to come, ordered by start time, with no cancel button on anything expired; the full history stays under “Me”. The second shortcut is now **“Reserve”** instead of the membership card, taking members straight to group-class booking; cards are still under “Me · Cards”. **A row of carousel images** now sits at the top of the home page — display only, no links — and the venue can swap the pictures from the admin console without republishing the mini program." },
+    groups: [
+      { title: { zh: "已预约的团课当场就能取消", en: "Cancel a booked class right there" }, points: [
+        { zh: "已预约的课程按钮直接变成「取消」，确认后席位立刻释放", en: "The button reads “Cancel” and the seat is released on confirmation" },
+        { zh: "已经上完的课仍是「已结束」，不会出现取消按钮", en: "Classes already run still read “Finished” — no cancel button" },
+        { zh: "首页与课表页行为一致", en: "Home and Schedule behave the same" },
+      ] },
+      { title: { zh: "课程名点开看课程介绍", en: "Tap a class name for its details" }, points: [
+        { zh: "底部弹出：课程图、名称、教练与教室、时间与时长、简介", en: "A sheet with photo, name, instructor and room, time, duration and description" },
+        { zh: "没写简介的课程也有提示，不会开天窗", en: "Classes without a description still get a friendly note" },
+      ] },
+      { title: { zh: "日期条换成熟悉的那一套", en: "A more familiar date strip" }, points: [
+        { zh: "上排：今天 / 明天 / 后天 + 本周周几", en: "Top row: today, tomorrow, day after, plus this week's weekdays" },
+        { zh: "下排一排日期，左右滑动能看后面半个月", en: "A scrollable row of dates underneath" },
+        { zh: "右端日历图标可挑任意年月日", en: "A calendar icon at the end picks any date" },
+        { zh: "周视图去掉，这一页专心看团课", en: "The week view is gone — this page is about group classes" },
+      ] },
+      { title: { zh: "首页不再显示过时的预约", en: "No more past bookings on the home page" }, points: [
+        { zh: "只显示还没上的课，按上课时间从近到远排", en: "Only upcoming classes, ordered by start time" },
+        { zh: "全部记录去「我的」里查", en: "The full history stays under “Me”" },
+        { zh: "第二个快捷入口改成「预约」，直接进团课预约", en: "The second shortcut is now “Reserve”, straight to group-class booking" },
+        { zh: "接口总数仍为 172 个，本批未新增接口", en: "Still 172 endpoints — no new ones in this batch" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-04",
+    version: APP_VERSION,
+    title: { zh: "后台三处收拾：会员档案按键放大、教室总览换轴、轮播图可维护", en: "Three admin fixes: bigger member actions, swappable room-board axes, manageable carousel" },
+    summary: { zh: "员工后台按 1204 需求单改了三处。**会员档案的操作按键从抽屉顶栏挪到会员信息上方单独成一行，字号与按钮整体放大 30%**，八个操作顺序不变。**教室总览多了一种看法**：教室名竖着排在左边、时间横着排在顶行，左右滚动时教室名一直在眼前，不用再左右拖着找教室；表格左上角一个图标点一下就互换，**这个偏好跟随登录账号保存**（和主题色一个做法），换电脑登录还是自己习惯的那一种；单教室模式、全屏大屏与 PDF 导出不受影响。**「系统设置」新增「小程序轮播图」一页**：上传（可多选）、调顺序、写一句图片说明、删掉不用的图，最多 8 张；**上传后服务器自动裁切并压缩**，居中裁成 1080×576 的 JPEG，几百 KB 的原图压到几十到一百多 KB，会员手机加载更快，换图也不用重新发布小程序。新增 4 个接口，接口总数增至 172 个。", en: "The staff console was changed in three places to match the 1204 request. **The action buttons in a member profile moved out of the drawer header into a row of their own above the member details, 30% larger**, with the same eight actions in the same order. **The room overview board gained a second reading**: room names run down the left, time runs across the top, so the room you are looking for stays on screen instead of scrolling away; an icon in the top-left corner swaps the two, and **the preference is saved to the account** (like the theme colour), so the same view follows you to another machine; single-room mode, the full-screen board and the PDF export are untouched. **“Settings” gained a “Mini program carousel” page**: upload (several at once), reorder, add a one-line caption, remove images you no longer want, up to eight of them; **uploads are cropped and compressed on the server**, centred to 1080×576 JPEG, turning a few hundred KB original into tens to ~150 KB so member phones load them quickly, and swapping pictures needs no mini program release. Four endpoints were added, bringing the total to 172." },
+    groups: [
+      { title: { zh: "会员档案的操作按键放大并独占一行", en: "Member actions enlarged onto their own row" }, points: [
+        { zh: "从抽屉顶栏挪到会员信息上方，字号与按钮放大 30%", en: "Moved out of the header and enlarged by 30%" },
+        { zh: "编辑、上传照片、购卡、提醒、赠券、导出、删除顺序不变", en: "The same eight actions, same order" },
+      ] },
+      { title: { zh: "教室总览可以把坐标轴对调", en: "Swap the room-board axes" }, points: [
+        { zh: "教室名竖排在左、时间横排在顶，左右滚动时教室名不动", en: "Rooms down the left, time across the top — names stay put while scrolling" },
+        { zh: "左上角一个图标点一下就互换", en: "An icon in the top-left corner swaps them" },
+        { zh: "偏好跟随登录账号保存，换电脑也一样", en: "The choice is saved to the account and follows you" },
+      ] },
+      { title: { zh: "小程序轮播图在后台可维护", en: "The carousel is managed in the admin console" }, points: [
+        { zh: "上传、调顺序、写说明、删除，最多 8 张", en: "Upload, reorder, caption and remove, up to eight images" },
+        { zh: "服务器自动裁成 1080×576 的 JPEG，体积大幅下降", en: "Cropped to 1080×576 JPEG on the server — far smaller files" },
+        { zh: "新增 4 个接口，接口总数增至 172 个", en: "Four new endpoints — 172 in total" },
+      ] },
+    ],
+  },
   {
     date: "2026-12-04",
     version: APP_VERSION,

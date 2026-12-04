@@ -15,7 +15,9 @@ from ..sms_service import send_otp, verify_otp
 from ..themes import normalize_theme
 from ..utils import clean_payload, valid_phone
 
-PROFILE_FIELDS = {"full_name", "phone", "theme"}
+PROFILE_FIELDS = {"full_name", "phone", "theme", "board_axes"}
+# 教室总览的坐标轴方向：rooms（教室名在横轴）/ swapped（教室名在纵轴）。
+BOARD_AXES = {"rooms", "swapped"}
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -121,6 +123,11 @@ def update_me(request: Request, payload: dict = Body(...), db: Session = Depends
         if not theme:
             raise HTTPException(400, "主题色不合法，请重新选择")
         user.theme = theme
+    if "board_axes" in data:
+        axes = str(data["board_axes"] or "rooms").strip()
+        if axes not in BOARD_AXES:
+            raise HTTPException(400, "坐标轴方向不合法")
+        user.board_axes = axes
     audit(db, user, "account", "update_profile", "user", user.id, {key: value for key, value in data.items()})
     db.commit()
     return user_dict(user)

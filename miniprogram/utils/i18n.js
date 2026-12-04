@@ -91,6 +91,7 @@ const ZH = {
   // 首页
   homeCheckIn: "到店签到",
   homeBuyCard: "预约卡",
+  homeReserve: "预约",
   homeGuides: "引导者",
   homeMe: "我的",
   homeLogin: "登录",
@@ -113,6 +114,11 @@ const ZH = {
 
   // 课表页
   schDay: "日",
+  schTomorrow: "明天",
+  schDayAfter: "后天",
+  schPickDate: "选择日期",
+  courseNoIntro: "这节课暂时没有课程介绍，问一下前台就好。",
+  minutesUnit: "分钟",
   schWeek: "周",
   schToday: "今天",
   schSwipeTip: "左右滑动可切换上一天 / 下一天",
@@ -364,6 +370,7 @@ const EN = {
 
   homeCheckIn: "Check in",
   homeBuyCard: "Reserve a card",
+  homeReserve: "Reserve",
   homeGuides: "Coaches",
   homeMe: "Me",
   homeLogin: "Sign in",
@@ -384,6 +391,11 @@ const EN = {
   modalCancelFailed: "Cancellation failed",
 
   schDay: "Day",
+  schTomorrow: "Tomorrow",
+  schDayAfter: "Day after",
+  schPickDate: "Pick a date",
+  courseNoIntro: "This class has no description yet — just ask at the front desk.",
+  minutesUnit: "min",
   schWeek: "Week",
   schToday: "Today",
   schSwipeTip: "Swipe left or right to switch days",

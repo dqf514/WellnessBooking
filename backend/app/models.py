@@ -28,6 +28,9 @@ class User(Base, TimestampMixin, SoftDeleteMixin):
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     # 后台主题色：跟随登录账号保存，换电脑登录仍是同一套配色。
     theme: Mapped[str] = mapped_column(String(24), default="pine")
+    # 教室总览的坐标轴方向：rooms（教室名在横轴，默认）/ swapped（教室名在纵轴）。
+    # 跟随登录账号保存，换电脑登录仍是同一套看法。
+    board_axes: Mapped[str] = mapped_column(String(16), default="rooms")
 
 
 class Member(Base, TimestampMixin, SoftDeleteMixin):
@@ -404,6 +407,8 @@ class AppSettings(Base):
     # 账单小票：模板（classic / modern / minimal）与自定义排版选项（JSON 文本）。
     receipt_template: Mapped[str] = mapped_column(String(24), default="classic")
     receipt_options: Mapped[str] = mapped_column(Text, default="")
+    # 小程序首页轮播图：JSON 数组，每项 {"id", "url", "caption"}，图片存在 uploads/carousel 下。
+    carousel_json: Mapped[str] = mapped_column(Text, default="")
 
 
 class SmsSettings(Base):

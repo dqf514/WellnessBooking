@@ -1,58 +1,50 @@
-.toolbar {
-  display: flex;
+/* 顶部日期条：上排快捷标签（今天 / 明天 / 后天 + 本周周几），下排一排日期，右边日历选择器。 */
+.date-bar { margin-bottom: 16rpx; padding: 14rpx 0 12rpx; border: 1rpx solid var(--line); border-radius: 16rpx; background: #fff; }
+.date-chips { white-space: nowrap; padding: 0 20rpx 12rpx; }
+.date-chip {
+  display: inline-flex;
   align-items: center;
-  margin-bottom: 12rpx;
-  padding: 16rpx 20rpx;
+  justify-content: center;
+  min-width: 108rpx;
+  height: 60rpx;
+  margin-right: 12rpx;
+  padding: 0 20rpx;
   border: 1rpx solid var(--line);
-  border-radius: 16rpx;
-  background: #fff;
-}
-
-.view-switch {
-  display: flex;
-  overflow: hidden;
-  margin-right: 16rpx;
-  border: 1rpx solid var(--line);
-  border-radius: 10rpx;
-}
-
-.view-option {
-  min-width: 76rpx;
-  padding: 12rpx 0;
-  border-right: 1rpx solid var(--line);
+  border-radius: 999rpx;
   color: var(--muted);
-  font-size: 26rpx;
-  text-align: center;
+  font-size: 25rpx;
 }
+.date-chip.active { border-color: var(--pine-900); background: var(--pine-900); color: #fff; font-weight: 600; }
 
-.view-option:last-child { border-right: none; }
-.view-option.active { background: var(--pine-900); color: #fff; }
+.date-row { display: flex; align-items: center; border-top: 1rpx solid var(--line); }
+.date-scroll { flex: 1; min-width: 0; white-space: nowrap; padding: 12rpx 0 12rpx 20rpx; }
+.date-cell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 92rpx;
+  height: 92rpx;
+  margin-right: 10rpx;
+  border-radius: 14rpx;
+  color: var(--muted);
+}
+.date-cell-day { font-size: 30rpx; font-weight: 600; line-height: 1.2; }
+.date-cell-label { margin-top: 2rpx; font-size: 19rpx; line-height: 1.2; }
+.date-cell.active { background: var(--sage-100); color: var(--pine-900); }
+.date-cell.active .date-cell-day { font-weight: 700; }
 
-.range-nav { display: flex; align-items: center; flex: 1; }
-.range-arrow {
+.date-picker { flex: 0 0 auto; padding: 0 20rpx 0 8rpx; }
+.date-picker-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 auto;
   width: 72rpx;
   height: 72rpx;
   border: 1rpx solid var(--line);
-  border-radius: 50%;
+  border-radius: 14rpx;
   background: var(--sage-100);
   color: var(--pine-700);
-  font-size: 42rpx;
-  line-height: 1;
-}
-.range-label { flex: 1; padding: 0 10rpx; color: var(--ink); font-size: 26rpx; text-align: center; }
-.toolbar-side { display: flex; align-items: center; margin-left: 12rpx; }
-.today-link { color: var(--pine-700); font-size: 26rpx; }
-
-.swipe-tip {
-  display: block;
-  margin-bottom: 16rpx;
-  color: var(--muted);
-  font-size: 22rpx;
-  text-align: center;
 }
 
 /* 右侧按钮只留「三个字」左右的宽度，不要把左侧课程信息挤成好几行 */
@@ -60,3 +52,17 @@
 .list-item-side { display: flex; flex-direction: column; align-items: stretch; flex: 0 0 124rpx; margin-left: 16rpx; }
 .list-item-side .btn { display: flex; width: 100%; padding: 0; }
 .list-item-title, .list-item-meta { display: block; }
+/* 课程名可点开介绍。 */
+.list-item-title-link { text-decoration: underline; text-decoration-color: rgba(23, 63, 53, .28); text-underline-offset: 5rpx; }
+
+/* 课程介绍弹层（与引导者详情同一套版式）。 */
+.guide-mask { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 60; display: flex; align-items: flex-end; background: rgba(23, 63, 53, .45); }
+.guide-sheet { width: 100%; max-height: 80vh; overflow: auto; padding: 14rpx 30rpx 170rpx; border-radius: 28rpx 28rpx 0 0; background: #fff; }
+.sheet-handle { width: 72rpx; height: 8rpx; margin: 0 auto 24rpx; border-radius: 999rpx; background: var(--line); }
+.guide-close-btn { margin-top: 16rpx; }
+.course-intro-head { display: flex; gap: 20rpx; margin-bottom: 18rpx; }
+.course-intro-image { flex: 0 0 auto; width: 150rpx; height: 150rpx; border-radius: 16rpx; background: var(--sage-100); }
+.course-intro-main { flex: 1; min-width: 0; }
+.course-intro-title { display: block; color: var(--pine-900); font-size: 34rpx; font-weight: 600; line-height: 1.35; }
+.course-intro-meta { display: block; margin-top: 6rpx; color: var(--muted); font-size: 24rpx; line-height: 1.5; }
+.course-intro-text { display: block; margin-bottom: 20rpx; color: var(--ink); font-size: 26rpx; line-height: 1.8; white-space: pre-wrap; }

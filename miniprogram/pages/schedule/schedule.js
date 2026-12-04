@@ -1,19 +1,27 @@
-const { request, getToken, requireLogin } = require("../../utils/api");
+const { request, getToken, requireLogin, absolute } = require("../../utils/api");
 const format = require("../../utils/format");
 const i18n = require("../../utils/i18n");
 
-/** 横向滑动切换上/下一天（周）的最小位移与纵向占比。 */
+/** 横向滑动切换上/下一天的最小位移与纵向占比。 */
 const SWIPE_DISTANCE = 60;
 const SWIPE_RATIO = 1.4;
+/** 下面一排日期铺几天（今天起 14 天）。 */
+const DATE_ROW_DAYS = 14;
 
 Page({
   data: {
     t: {},
-    view: "day",
     date: "",
     rangeLabel: "",
     sessions: [],
-    days: [],
+    // 顶部日期条：上排快捷标签（今天 / 明天 / 后天 + 本周各周几），下排一排日期。
+    chips: [],
+    dateItems: [],
+    scrollInto: "",
+    // 课程行上的「取消」按钮要用预约 ID：按课节 ID 建一张表。
+    bookingMap: {},
+    // 点课程名弹出的课程介绍。
+    course: null,
     loading: true,
     error: "",
     logged: false,
@@ -27,24 +35,42 @@ Page({
     if (bar) bar.setData({ selected: 1, t: i18n.dict() });
     this.setData({ logged: !!getToken() });
     if (!this.data.date) this.setData({ date: format.today() });
+    this.buildDateBar();
     this.load();
   },
 
-  range() {
-    const date = this.data.date;
-    if (this.data.view === "week") {
-      const start = format.weekStart(date);
-      return { start, end: format.addDays(start, 6) };
+  /**
+   * 顶部日期条：上排是快捷标签（今天、明天、后天，再往后是本周的周几），
+   * 下排是从今天起 14 天的日期；右边还有一个日历选择器，可以直接挑任意一天。
+   */
+  buildDateBar() {
+    const t = this.data.t;
+    const today = format.today();
+    const chips = [
+      { key: "today", label: t.schToday, date: today },
+      { key: "tomorrow", label: t.schTomorrow, date: format.addDays(today, 1) },
+      { key: "dayAfter", label: t.schDayAfter, date: format.addDays(today, 2) },
+    ];
+    // 本周七天：从周一开始排。
+    const start = format.weekStart(today);
+    for (let index = 0; index < 7; index += 1) {
+      const day = format.addDays(start, index);
+      chips.push({ key: `w-${day}`, label: format.weekday(day), date: day });
     }
-    return { start: date, end: date };
+    const dateItems = [];
+    for (let index = 0; index < DATE_ROW_DAYS; index += 1) {
+      const day = format.addDays(today, index);
+      dateItems.push({ date: day, day: String(Number(day.slice(8, 10))), label: format.dateLabel(day) });
+    }
+    this.setData({ chips, dateItems, scrollInto: `d-${this.data.date}` });
   },
 
   async load() {
-    const range = this.range();
+    const date = this.data.date;
     this.setData({ loading: true, error: "" });
     try {
       const result = await request({
-        url: `/api/public/sessions?date_from=${range.start}&date_to=${range.end}&course_type=group`,
+        url: `/api/public/sessions?date_from=${date}&date_to=${date}&course_type=group`,
         auth: !!getToken(),
       });
       const items = (result.items || []).map((item) => ({
@@ -54,23 +80,14 @@ Page({
         teacherName: i18n.pick(item.teacher && item.teacher.name, item.teacher && item.teacher.name_en),
         roomName: i18n.pick(item.room && item.room.name, item.room && item.room.name_en),
         statusLabel: format.sessionStatus(item),
+        // 课程介绍面板用的字段（接口已经带上完整课程对象）。
+        courseIntro: i18n.pick(item.course && item.course.description, item.course && item.course.description_en),
+        courseDuration: item.course ? item.course.duration_minutes : 0,
+        coursePrice: item.course ? item.course.price : 0,
+        courseImage: item.course && item.course.image_url ? absolute(item.course.image_url) : "",
       }));
-      const grouped = new Map();
-      items.forEach((item) => {
-        const list = grouped.get(item.session_date) || [];
-        list.push(item);
-        grouped.set(item.session_date, list);
-      });
-      const days = [];
-      for (let index = 0; index < 7; index += 1) {
-        const day = format.addDays(range.start, index);
-        days.push({ date: day, label: format.dateLabel(day), sessions: grouped.get(day) || [] });
-      }
-      this.setData({
-        sessions: items.filter((item) => item.session_date === range.start),
-        days,
-        rangeLabel: this.label(range),
-      });
+      this.setData({ sessions: items, rangeLabel: format.dateLabel(date) });
+      await this.loadBookings();
     } catch (err) {
       this.setData({ error: err.message, logged: !!getToken() });
     } finally {
@@ -78,37 +95,41 @@ Page({
     }
   },
 
-  label(range) {
-    if (this.data.view === "week") {
-      return `${format.shortDate(range.start)} – ${format.shortDate(range.end)}`;
+  /** 会员自己的预约：课程行上要显示「取消」，需要预约 ID。 */
+  async loadBookings() {
+    if (!getToken()) {
+      this.setData({ bookingMap: {} });
+      return;
     }
-    return format.dateLabel(range.start);
+    try {
+      const me = await request({ url: "/api/public/me", auth: true });
+      const map = {};
+      (me.bookings || []).forEach((item) => {
+        if (item.status === "booked" && !format.isPast(item)) map[item.session_id] = item.id;
+      });
+      this.setData({ bookingMap: map });
+    } catch (err) {
+      this.setData({ bookingMap: {} });
+    }
   },
 
-  switchView(event) {
-    const view = event.currentTarget.dataset.view;
-    if (view === this.data.view) return;
-    this.setData({ view });
+  /** 点快捷标签或下面的日期：切到那一天。 */
+  pickDate(event) {
+    const date = event.currentTarget.dataset.date;
+    if (!date || date === this.data.date) return;
+    this.setData({ date, scrollInto: `d-${date}` });
     this.load();
   },
 
-  /** 翻页：日视图翻一天，周视图翻一周。 */
-  shiftBy(step) {
-    const date = this.data.view === "week" ? format.addDays(this.data.date, step * 7) : format.addDays(this.data.date, step);
-    this.setData({ date });
+  /** 日历选择器：挑任意一天。 */
+  onPickDate(event) {
+    const date = event.detail.value;
+    if (!date) return;
+    this.setData({ date, scrollInto: `d-${date}` });
     this.load();
   },
 
-  shift(event) {
-    this.shiftBy(Number(event.currentTarget.dataset.step));
-  },
-
-  today() {
-    this.setData({ date: format.today() });
-    this.load();
-  },
-
-  /** 左右滑动切换上/下一天（周）。 */
+  /** 左右滑动切换上/下一天。 */
   onTouchStart(event) {
     const touch = event.touches && event.touches[0];
     this.touchX = touch ? touch.clientX : 0;
@@ -125,22 +146,31 @@ Page({
     this.shiftBy(dx < 0 ? 1 : -1);
   },
 
-  /** 在日视图与周视图里按 id 找课节，用来在确认框里回显课程与时间。 */
-  findSession(id) {
-    const inDay = (this.data.sessions || []).find((item) => item.id === id);
-    if (inDay) return inDay;
-    for (const day of this.data.days || []) {
-      const hit = (day.sessions || []).find((item) => item.id === id);
-      if (hit) return hit;
-    }
-    return null;
+  shiftBy(step) {
+    this.setData({ date: format.addDays(this.data.date, step), scrollInto: `d-${format.addDays(this.data.date, step)}` });
+    this.load();
+  },
+
+  /** 弹层里点空白处不要把面板关掉。 */
+  noop() {},
+
+  /** 点课程名：弹出这节课的介绍。 */
+  showCourse(event) {
+    const sessionId = Number(event.currentTarget.dataset.id);
+    const item = (this.data.sessions || []).find((row) => row.id === sessionId);
+    if (!item) return;
+    this.setData({ course: { ...item, title: item.courseName } });
+  },
+
+  closeCourse() {
+    this.setData({ course: null });
   },
 
   async book(event) {
     const sessionId = Number(event.currentTarget.dataset.id);
     if (!requireLogin("pages/schedule/schedule")) return;
     // 先弹提醒让会员确认，避免手滑点错：框里回显课程与时间，并说明签到与取消规则。
-    const item = this.findSession(sessionId);
+    const item = (this.data.sessions || []).find((row) => row.id === sessionId);
     const summary = item ? `${item.courseName}\n${format.dateLabel(item.session_date)} ${item.start_time}–${item.end_time}\n\n${this.data.t.bookingTips}` : this.data.t.bookingTips;
     const confirmed = await new Promise((resolve) => {
       wx.showModal({ title: this.data.t.modalConfirmBooking, content: summary, success: (res) => resolve(res.confirm) });

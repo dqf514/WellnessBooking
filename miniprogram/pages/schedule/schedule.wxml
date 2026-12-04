@@ -1,62 +1,59 @@
 <view class="wrap wrap-tab" bindtouchstart="onTouchStart" bindtouchend="onTouchEnd">
-  <view class="toolbar">
-    <view class="view-switch">
-      <text class="view-option {{view === 'day' ? 'active' : ''}}" data-view="day" bindtap="switchView">{{t.schDay}}</text>
-      <text class="view-option {{view === 'week' ? 'active' : ''}}" data-view="week" bindtap="switchView">{{t.schWeek}}</text>
-    </view>
-    <view class="range-nav">
-      <view class="range-arrow" data-step="-1" bindtap="shift">‹</view>
-      <text class="range-label">{{rangeLabel}}</text>
-      <view class="range-arrow" data-step="1" bindtap="shift">›</view>
-    </view>
-    <view class="toolbar-side">
-      <text class="today-link" bindtap="today">{{t.schToday}}</text>
+  <!-- 顶部日期条：上排快捷标签（今天 / 明天 / 后天 + 本周周几），下排一排日期，右边日历选择器 -->
+  <view class="date-bar">
+    <scroll-view class="date-chips" scroll-x enable-flex>
+      <view class="date-chip {{date === item.date ? 'active' : ''}}" wx:for="{{chips}}" wx:key="key" data-date="{{item.date}}" bindtap="pickDate">{{item.label}}</view>
+    </scroll-view>
+    <view class="date-row">
+      <scroll-view class="date-scroll" scroll-x scroll-into-view="{{scrollInto}}" enable-flex>
+        <view class="date-cell {{date === item.date ? 'active' : ''}}" wx:for="{{dateItems}}" wx:key="date" id="d-{{item.date}}" data-date="{{item.date}}" bindtap="pickDate">
+          <text class="date-cell-day">{{item.day}}</text>
+          <text class="date-cell-label">{{item.label}}</text>
+        </view>
+      </scroll-view>
+      <picker class="date-picker" mode="date" value="{{date}}" bindchange="onPickDate">
+        <view class="date-picker-btn">
+          <view class="ico ico-sm ico-calendar"><view class="ico-calendar-body"></view><view class="ico-calendar-line"></view><view class="ico-calendar-hook-l"></view><view class="ico-calendar-hook-r"></view></view>
+        </view>
+      </picker>
     </view>
   </view>
-  <text class="swipe-tip">{{t.schSwipeTip}}</text>
 
   <text wx:if="{{error}}" class="notice notice-error">{{error}}</text>
   <view wx:if="{{loading}}" class="loading">{{t.loading}}</view>
 
-  <block wx:elif="{{view === 'day'}}">
-    <view wx:if="{{!sessions.length}}" class="empty">{{t.schNoSession}}</view>
-    <view class="card" wx:for="{{sessions}}" wx:key="id">
-      <view class="list-item">
-        <view class="list-item-main">
-          <text class="list-item-title">{{item.courseName}}</text>
-          <text class="list-item-meta">{{item.start_time}}–{{item.end_time}} · {{item.teacherName}}</text>
-          <text class="list-item-meta">{{item.roomName}} · {{t.seatsLeft}} {{item.available}} / {{item.capacity}}</text>
-        </view>
-        <view class="list-item-side">
-          <button wx:if="{{item.past}}" class="btn btn-outline btn-sm" disabled>{{t.statusEnded}}</button>
-          <button wx:elif="{{item.booked}}" class="btn btn-outline btn-sm" disabled>{{t.statusBooked}}</button>
-          <button wx:elif="{{item.available <= 0}}" class="btn btn-outline btn-sm" disabled>{{t.statusFull}}</button>
-          <button wx:else class="btn btn-primary btn-sm" data-id="{{item.id}}" bindtap="book">{{t.homeBookingAction}}</button>
-        </view>
+  <view wx:elif="{{!sessions.length}}" class="empty">{{t.schNoSession}}</view>
+  <view class="card" wx:for="{{sessions}}" wx:key="id">
+    <view class="list-item">
+      <view class="list-item-main">
+        <text class="list-item-title list-item-title-link" data-id="{{item.id}}" bindtap="showCourse">{{item.courseName}}</text>
+        <text class="list-item-meta">{{item.start_time}}–{{item.end_time}} · {{item.teacherName}}</text>
+        <text class="list-item-meta">{{item.roomName}} · {{t.seatsLeft}} {{item.available}} / {{item.capacity}}</text>
+      </view>
+      <view class="list-item-side">
+        <button wx:if="{{item.past}}" class="btn btn-outline btn-sm" disabled>{{t.statusEnded}}</button>
+        <button wx:elif="{{bookingMap[item.id]}}" class="btn btn-danger btn-sm" data-id="{{bookingMap[item.id]}}" bindtap="cancelBooking">{{t.cancel}}</button>
+        <button wx:elif="{{item.available <= 0}}" class="btn btn-outline btn-sm" disabled>{{t.statusFull}}</button>
+        <button wx:else class="btn btn-primary btn-sm" data-id="{{item.id}}" bindtap="book">{{t.homeBookingAction}}</button>
       </view>
     </view>
-  </block>
+  </view>
 
-  <block wx:else>
-    <view class="card" wx:for="{{days}}" wx:key="date">
-      <view class="card-head">
-        <text class="card-title">{{item.label}}</text>
-        <text class="card-sub">{{item.sessions.length}} {{t.schCountUnit}}</text>
-      </view>
-      <view wx:if="{{!item.sessions.length}}" class="empty">{{t.schNoArrangement}}</view>
-      <view class="list-item" wx:for="{{item.sessions}}" wx:for-item="session" wx:key="id">
-        <view class="list-item-main">
-          <text class="list-item-title">{{session.courseName}}</text>
-          <text class="list-item-meta">{{session.start_time}}–{{session.end_time}} · {{session.teacherName}} · {{session.roomName}}</text>
-          <text class="list-item-meta">{{t.seatsLeft}} {{session.available}} / {{session.capacity}}</text>
-        </view>
-        <view class="list-item-side">
-          <button wx:if="{{session.past}}" class="btn btn-outline btn-sm" disabled>{{t.statusEnded}}</button>
-          <button wx:elif="{{session.booked}}" class="btn btn-outline btn-sm" disabled>{{t.statusBooked}}</button>
-          <button wx:elif="{{session.available <= 0}}" class="btn btn-outline btn-sm" disabled>{{t.statusFull}}</button>
-          <button wx:else class="btn btn-primary btn-sm" data-id="{{session.id}}" bindtap="book">{{t.homeBookingAction}}</button>
+  <!-- 课程介绍：点课程名从底部弹出 -->
+  <view wx:if="{{course}}" class="guide-mask" catchtap="closeCourse">
+    <view class="guide-sheet" catchtap="noop">
+      <view class="sheet-handle"></view>
+      <view class="course-intro-head">
+        <image wx:if="{{course.courseImage}}" class="course-intro-image" src="{{course.courseImage}}" mode="aspectFill"/>
+        <view class="course-intro-main">
+          <text class="course-intro-title">{{course.title}}</text>
+          <text class="course-intro-meta">{{course.teacherName}} · {{course.roomName}}</text>
+          <text class="course-intro-meta">{{course.start_time}}–{{course.end_time}} · {{course.courseDuration}} {{t.minutesUnit}}</text>
         </view>
       </view>
+      <text class="course-intro-text" wx:if="{{course.courseIntro}}">{{course.courseIntro}}</text>
+      <text class="course-intro-text" wx:else>{{t.courseNoIntro}}</text>
+      <button class="btn btn-ghost btn-block guide-close-btn" catchtap="closeCourse">{{t.guidesClose}}</button>
     </view>
-  </block>
+  </view>
 </view>

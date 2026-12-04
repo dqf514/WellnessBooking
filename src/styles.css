@@ -424,6 +424,23 @@ textarea { resize: vertical; line-height: 1.7; }input[readonly] { background: #e
 .branding-copy { min-width: 0; }
 .branding-copy p { margin: 6px 0 13px; color: var(--muted); font-size: 12px; line-height: 1.7; }
 .branding-copy .file-button { display: inline-flex; width: auto; margin: 0; }
+/* 会员档案的操作按键：单独成行放在会员信息上方，比原先挤在顶栏时放大 30%。 */
+.profile-actions-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+.profile-actions-row button, .profile-actions-row .profile-upload { min-height: 56px; padding: 11px 17px; border-radius: 5px; font-size: 15.6px; }
+.profile-actions-row svg { width: 22px; height: 22px; }
+/* 小程序轮播图管理：缩略图 + 说明 + 顺序操作 */
+.carousel-admin-list { display: grid; gap: 12px; margin-bottom: 16px; }
+.carousel-admin-item { display: flex; align-items: center; gap: 16px; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: #f7f9f4; }
+.carousel-admin-item > img { flex: 0 0 auto; width: 168px; height: 90px; border-radius: 4px; background: var(--sage-100); object-fit: cover; }
+.carousel-admin-copy { display: grid; gap: 9px; flex: 1; min-width: 0; }
+.carousel-admin-copy input { min-height: 40px; padding: 0 11px; border: 1px solid var(--line); border-radius: 4px; background: #fff; font-size: 12px; }
+.carousel-admin-actions { display: flex; align-items: center; gap: 12px; }
+.carousel-admin-actions .text-button { font-size: 12px; }
+.carousel-admin-upload { display: inline-flex; width: auto; margin: 0; }
+@media (max-width: 960px) {
+  .carousel-admin-item { flex-direction: column; align-items: stretch; }
+  .carousel-admin-item > img { width: 100%; height: auto; aspect-ratio: 1080 / 576; }
+}
 @media (max-width: 960px) {
   .branding-grid { grid-template-columns: 1fr; }
 }
@@ -550,6 +567,21 @@ textarea { resize: vertical; line-height: 1.7; }input[readonly] { background: #e
 .import-ics-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .room-slot-button { position: absolute; right: 0; left: 0; z-index: 1; height: var(--room-hour, 60px); padding: 0; border: 0; border-bottom: 1px solid #e9ede5; border-radius: 0; background: transparent; }
 .room-slot-button:not(:disabled):hover { background: var(--sage-100); }
+/* 交换视图：教室名竖排在左、时间横着排在顶，左右滚动时教室名不再跟着消失。 */
+.room-timeline-swapped { grid-template-columns: 196px minmax(0, 1fr); }
+.room-timeline-swapped .room-axis { border-right: 1px solid var(--line); background: #fff; }
+.room-axis > header { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 11px; border-bottom: 1px solid var(--line); background: #f6f8f3; color: var(--muted); font-size: 11px; }
+.room-axis-item { position: relative; display: grid; align-content: center; gap: 1px; height: 78px; padding: 8px 74px 8px 11px; overflow: hidden; border-bottom: 1px solid var(--line); }
+.room-axis-item strong { display: block; overflow: hidden; font-size: 12px; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.room-axis-item span { overflow: hidden; color: var(--muted); font-size: 9px; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.room-axis-item .room-header-actions { position: absolute; top: 50%; right: 11px; display: flex; gap: 4px; transform: translateY(-50%); }
+.room-rows { width: max-content; }
+.room-time-head { position: relative; height: 44px; border-bottom: 1px solid var(--line); background: #f6f8f3; }
+.room-time-head > span { position: absolute; top: 13px; color: var(--muted); font-family: var(--font-display); font-size: 11px; white-space: nowrap; transform: translateX(-50%); }
+.room-row { position: relative; height: 78px; border-bottom: 1px solid var(--line); background: #fbfcf9; }
+.room-timeline-swapped .room-slot-button { top: 0; bottom: 0; left: auto; right: auto; width: var(--hour-width, 78px); height: auto; border-right: 1px solid #e9ede5; border-bottom: 0; }
+.room-timeline-swapped .room-block { top: 7px; bottom: 7px; right: auto; left: auto; height: auto; }
+.axes-toggle { flex: 0 0 auto; width: 26px; height: 26px; }
 .room-block { width: auto; border-top: 0; border-right: 0; border-bottom: 0; cursor: pointer; text-align: left; }
 
 .drawer-backdrop { justify-content: flex-end; padding: 0; }

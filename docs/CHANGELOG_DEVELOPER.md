@@ -2903,3 +2903,84 @@
 
 - 微信开发者工具自动化实测：登录页品牌 Logo、首页「预约卡」新文案、课表、引导者、设置五屏截图；登录后点课程「预约」弹出确认框，回显「芳香音疗 12月4日 周五 08:30–09:30」与签到取消规则。
 - `docs/CHANGELOG_CLIENT.md`、`public/changelog-details.html`（BATCH 62 / 63）、`src/lib/changelog.ts`、`public/help.html` 同步。
+
+## 七十四、后台三处收拾：会员档案按键、教室总览换轴、轮播图管理（2026-12-04，第 64 批）
+
+对应需求单 `1204.pdf` 的第 1、2、4 条（后台部分）。新增 4 个接口，接口总数 168 → 172。
+
+### 1. 会员档案的操作按键（`src/components/MemberProfileDrawer.tsx`）
+
+- `actionRow` 从 `Modal` 的 `actions` 属性里取出来，改为渲染在抽屉正文顶部（会员信息之上），单独成行。
+- `src/styles.css` 新增 `.profile-actions-row`：按钮 `min-height: 56px`、`padding: 11px 17px`、字号 `15.6px`（原顶栏版本是 34px / 12px），图标 22px——整体放大约 30%。
+- 顶栏里那套 `.modal-header .profile-actions` 紧凑样式保留（别处仍在用），档案页不再走它。
+
+### 2. 教室总览的坐标轴互换（`src/pages/admin/RoomsPage.tsx`）
+
+- 新增 `swapped` 状态：`true` 时渲染「教室名竖排在左、时间横排在顶」的交换视图，`false` 是原来的看法。
+- 交换视图的 DOM：左侧 `.room-axis`（教室名 + 楼层人数 + 排课/预约两个按钮），右侧 `.room-timeline-scroll` 里 `.room-rows`，每间教室一行 `.room-row`，顶行 `.room-time-head` 是小时刻度。
+- 块定位从 `blockStyle()`（`top`/`height`）换成 `blockStyleX()`（`left`/`width`），`HOUR_WIDTH = 78px`、每间教室一行 78px 高。
+- 左上角（两种视图各在角落）放一个切换按钮 `toggleAxes()`：切换后 `PATCH /api/auth/me` 带 `board_axes`，**跟随登录账号保存**。
+- 后端：`users` 表加一列 `board_axes`（`VARCHAR(16) DEFAULT 'rooms'`），`ensure_schema()` 的 `additions` 一并补上（CLAUDE.md 硬性要求）；`serializers.user_dict()` 带上该字段；`PATCH /api/auth/me` 的 `PROFILE_FIELDS` 加 `board_axes`，取值只能是 `rooms` / `swapped`。
+- PDF 导出与全屏大屏（`RoomScheduleBoard`）保持原样，不跟着换。
+
+### 3. 小程序轮播图（后台维护 + 公开读取）
+
+- 新增 `backend/app/carousel_service.py`：上传原图在**服务器端居中裁切成 1080×576 的 JPEG**（质量 82），几百 KB 的原图压到 70–130 KB；清单存在 `app_settings.carousel_json`（JSON 数组，每项 `{"id", "url", "caption"}`）。
+- 新增接口 4 个：
+  - `POST /api/admin/settings/carousel`（multipart：`file` + 可选 `caption`，最多 8 张，原图最大 12 MiB）
+  - `PUT /api/admin/settings/carousel`（Body `{ items: [{ id, caption }] }`，数组顺序即显示顺序；清单里没带的旧图会删掉文件）
+  - `DELETE /api/admin/settings/carousel/{id}`
+  - `GET /api/public/carousel`（公开，小程序取用）
+- `app_settings` 加一列 `carousel_json`（`TEXT`），`ensure_schema()` 同步补列；`uploads/carousel` 加入 `PUBLIC_UPLOAD_FOLDERS`，图片由后端直接伺服。
+- 前端：新增 `src/pages/admin/settings/CarouselSettings.tsx`（缩略图 + 说明 + 上移/下移/删除 + 多选上传），在「系统设置」里加一栏「小程序轮播图」；新文案补进 `src/lib/adminTranslations.ts`。
+- `GET /api/admin/settings` 的响应里带上 `carousel` 清单。
+
+### 4. 验证
+
+- 微信开发者工具自动化实测：四个标签页、引导者页、登录页与课表页截图正常。
+- 后台浏览器实测（CDP 截图）：教室总览两种视图都能渲染，交换视图里教室名不随横向滚动跑掉；轮播图页能列出 4 张缩略图并调序；会员档案的 8 个按键在会员信息上方独占一行。
+- 上传实测：4 张 300–700 KB 的原图，服务端压成 1080×576 的 76–124 KB JPEG。
+- `npm run build` 通过；`python docs/build_api_docs.py` 重新生成 `public/api-docs.html`（172 个接口）。
+
+---
+
+## 七十五、小程序约课与首页轮播（2026-12-04，第 65 批）
+
+对应需求单 `1204.pdf` 的第 3、4 条（小程序部分）。纯小程序改动，不动后端接口。
+
+### 1. 已预约的团课可直接取消
+
+- `/api/public/sessions` 只回 `booked: true/false`，没有预约 ID；`/api/public/me` 的 `member_booking_dict` 带 `id` + `session_id`，因此**用 /api/public/me 建一张 `session_id → booking_id` 映射**即可，不必改后端。
+- 首页与课表页的课程行：已过期 → 「已结束」；已预约（映射里有）→ **「取消」**（`btn-danger`，走现成的 `cancelBooking` + 确认框）；满员 → 「已满」；否则「预约」。
+
+### 2. 课程名点开看介绍
+
+- `session_dict` 已经带完整 `course` 对象（`description` / `description_en` / `duration_minutes` / `price` / `image_url`），小程序直接用，**后端零改动**。
+- 新增底部弹层（沿用引导者页那套 `.guide-mask` / `.guide-sheet` 版式）：课程图、名称、教练与教室、时间与时长、简介；没简介时显示一句提示。
+- 弹层底部留 170rpx，避免「关闭」按钮被自定义底部导航压住。
+
+### 3. 顶部日期条（勤鸟那套）
+
+- 去掉「日 / 周」分段与周视图，`view` 相关状态、`days` 分组、`findSession()` 的跨视图查找一并删除。
+- 上排快捷标签：今天 / 明天 / 后天 + 本周七天（`format.weekStart` 起算）；下排 14 天日期条（`scroll-view` + `scroll-into-view` 自动滚到选中那天）；右端 `<picker mode="date">` 可选任意年月日。
+- 左右滑动翻页保留（`onTouchStart` / `onTouchEnd`）。
+
+### 4. 首页不再显示过时的预约
+
+- `home.js` 的过滤条件从 `status === "booked"` 改成 `status === "booked" && !format.isPast(item)`，并按上课时间正序取前 3 条。
+- 「我的」页原本就按 `canCancel`（含 `isPast`）分成「即将开始 / 历史」，过期预约落在历史里没有取消按钮，这一半无需改动。
+
+### 5. 首页第二个快捷入口改成「预约」
+
+- `home.wxml` 第 2 项由 `homeBuyCard`（预约卡）改为 `homeReserve`（预约），`bindtap` 指向 `openSchedule`（跳课表页）；`home.js` 里已无用的 `openCards()` 删掉。选卡页仍可从「我的 → 预约会员卡」进入。
+
+### 6. 首页轮播图
+
+- `home.wxml` 顶部加 `<swiper>`（`indicator-dots` `circular` `autoplay` `interval="4500"`），整幅通栏；图片地址用 `absolute()` 拼成绝对地址。
+- `home.js` 新增 `loadCarousel()` 调 `GET /api/public/carousel`，取不到就当没有轮播。
+- 新增 i18n 词条：`homeReserve`、`schTomorrow`、`schDayAfter`、`schPickDate`、`courseNoIntro`、`minutesUnit`（中英各一份）。
+
+### 7. 验证
+
+- 微信开发者工具自动化实测：首页轮播 4 张图正常显示；课表页日期条（今天/明天/后天 + 周几 + 14 天日期 + 日历选择器）正常；已预约的课右侧出现「取消」；点课程名弹出介绍弹层（芳香音疗，简介与 60 分钟时长都在）。
+- 测试数据（临时课节与预约）验证后已从本机库里清除。

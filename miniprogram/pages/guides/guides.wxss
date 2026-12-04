@@ -58,7 +58,7 @@
   width: 100%;
   max-height: 80vh;
   overflow: auto;
-  padding: 14rpx 30rpx 44rpx;
+  padding: 14rpx 30rpx 170rpx;
   border-radius: 28rpx 28rpx 0 0;
   background: #fff;
 }

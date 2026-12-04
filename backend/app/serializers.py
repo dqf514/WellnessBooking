@@ -9,7 +9,7 @@ from .themes import resolve_theme
 
 
 def user_dict(row: User) -> dict:
-    return {"id": row.id, "username": row.username, "full_name": row.full_name, "phone": row.phone or "", "role": row.role, "active": row.active, "theme": resolve_theme(getattr(row, "theme", None)), "created_at": dt(row.created_at), "capabilities": role_capabilities(row.role)}
+    return {"id": row.id, "username": row.username, "full_name": row.full_name, "phone": row.phone or "", "role": row.role, "active": row.active, "theme": resolve_theme(getattr(row, "theme", None)), "board_axes": getattr(row, "board_axes", None) or "rooms", "created_at": dt(row.created_at), "capabilities": role_capabilities(row.role)}
 
 
 def member_dict(row: Member, include_cards: bool = False, cards_summary: bool = False) -> dict:
