@@ -5,8 +5,8 @@ const i18n = require("../../utils/i18n");
 /** 横向滑动切换上/下一天的最小位移与纵向占比。 */
 const SWIPE_DISTANCE = 60;
 const SWIPE_RATIO = 1.4;
-/** 顶部日期条一共铺几天（横向滑动看更多，一屏只露五六个）。 */
-const DATE_ROW_DAYS = 14;
+/** 顶部日期条固定五个格子：选中日期居中，左右各两天。 */
+const DATE_ROW_DAYS = 5;
 
 Page({
   data: {
@@ -49,25 +49,36 @@ Page({
   },
 
   /**
-   * 顶部日期条：一排按钮，每格里上面是「今天 / 明天 / 后天 / 周几」，
-   * 下面是这一天的日期号（过了午夜 0 点，「今天」下面就换成新的日期号）。
-   * 右边还有一个日历选择器，可以直接挑任意一天。
+   * 顶部日期条：以当前选中的日期为中心，左右各两天（不会早于今天）。
+   * 每格里上面是「今天 / 明天 / 后天 / 周几」，下面是这一天的日期号；
+   * 过了午夜 0 点，「今天」下面就换成新的日期号。
+   * 选中哪一天，这一排就跟着重新居中；往后没有上限，可以一直往后来。
    */
   buildDateBar() {
     const t = this.data.t;
     const today = format.today();
     const labels = [t.schToday, t.schTomorrow, t.schDayAfter];
+    const selected = this.data.date < today ? today : this.data.date;
+    // 起点最多回到今天往前两天，也就是选中日期往左两天。
+    let start = format.addDays(selected, -2);
+    if (start < today) start = today;
     const dateItems = [];
     for (let index = 0; index < DATE_ROW_DAYS; index += 1) {
-      const day = format.addDays(today, index);
+      const day = format.addDays(start, index);
+      const offset = this.daysBetween(today, day);
       dateItems.push({
         date: day,
         day: String(Number(day.slice(8, 10))),
-        // 前三天是「今天 / 明天 / 后天」，往后按当天是周几来写。
-        label: index < labels.length ? labels[index] : format.weekday(day),
+        // 今天 / 明天 / 后天用称呼，往后按当天是周几来写。
+        label: offset >= 0 && offset < labels.length ? labels[offset] : format.weekday(day),
       });
     }
     this.setData({ dateItems });
+  },
+
+  /** 相隔几天（b 比 a 晚多少天）。 */
+  daysBetween(a, b) {
+    return Math.round((new Date(`${b}T12:00:00`).getTime() - new Date(`${a}T12:00:00`).getTime()) / 86400000);
   },
 
   async load() {
@@ -127,11 +138,12 @@ Page({
     }
   },
 
-  /** 点快捷标签或下面的日期：切到那一天。 */
+  /** 点日期条上的某一天：切过去，日期条重新以它为中心。 */
   pickDate(event) {
     const date = event.currentTarget.dataset.date;
     if (!date || date === this.data.date) return;
     this.setData({ date });
+    this.buildDateBar();
     this.load();
   },
 
@@ -195,22 +207,19 @@ Page({
     const date = event.currentTarget.dataset.date;
     if (!date || date < (this.data.today || format.today())) return;
     this.setData({ date, calendarOpen: false });
+    this.buildDateBar();
     this.load();
   },
 
   /** 左右滑动切换上/下一天。 */
   onTouchStart(event) {
     const touch = event.touches && event.touches[0];
-    // 手指按在日期条上时是在滑那条日期带，不是翻页，别把日期也翻过去。
-    const dataset = event.target && event.target.dataset;
-    this.onStrip = !!(dataset && dataset.strip);
-    this.touchX = this.onStrip ? 0 : (touch ? touch.clientX : 0);
+    this.touchX = touch ? touch.clientX : 0;
     this.touchY = touch ? touch.clientY : 0;
   },
 
   onTouchEnd(event) {
     const touch = event.changedTouches && event.changedTouches[0];
-    if (this.onStrip) { this.onStrip = false; this.touchX = 0; return; }
     if (!touch || !this.touchX) return;
     const dx = touch.clientX - this.touchX;
     const dy = touch.clientY - this.touchY;
@@ -219,12 +228,13 @@ Page({
     this.shiftBy(dx < 0 ? 1 : -1);
   },
 
-  /** 左右滑动翻页：今天是左边界，不能翻到过去的日期。 */
+  /** 左右滑动翻页：今天是左边界，不能翻到过去的日期；往后没有上限。 */
   shiftBy(step) {
     const today = format.today();
     const next = format.addDays(this.data.date < today ? today : this.data.date, step);
     if (next < today) return;
     this.setData({ date: next });
+    this.buildDateBar();
     this.load();
   },
 
