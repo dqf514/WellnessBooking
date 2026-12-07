@@ -5,8 +5,8 @@ const i18n = require("../../utils/i18n");
 /** 横向滑动切换上/下一天的最小位移与纵向占比。 */
 const SWIPE_DISTANCE = 60;
 const SWIPE_RATIO = 1.4;
-/** 顶部日期条固定五个按钮：今天、明天、后天，再往后两天。 */
-const DATE_ROW_DAYS = 5;
+/** 顶部日期条一共铺几天（横向滑动看更多，一屏只露五六个）。 */
+const DATE_ROW_DAYS = 14;
 
 Page({
   data: {
@@ -128,6 +128,14 @@ Page({
     this.load();
   },
 
+  /** 「今日」快捷键：一步回到今天。 */
+  goToday() {
+    const today = format.today();
+    if (this.data.date === today) return;
+    this.setData({ date: today });
+    this.load();
+  },
+
   /** 日历选择器：挑任意一天。 */
   onPickDate(event) {
     const date = event.detail.value;
@@ -139,12 +147,16 @@ Page({
   /** 左右滑动切换上/下一天。 */
   onTouchStart(event) {
     const touch = event.touches && event.touches[0];
-    this.touchX = touch ? touch.clientX : 0;
+    // 手指按在日期条上时是在滑那条日期带，不是翻页，别把日期也翻过去。
+    const dataset = event.target && event.target.dataset;
+    this.onStrip = !!(dataset && dataset.strip);
+    this.touchX = this.onStrip ? 0 : (touch ? touch.clientX : 0);
     this.touchY = touch ? touch.clientY : 0;
   },
 
   onTouchEnd(event) {
     const touch = event.changedTouches && event.changedTouches[0];
+    if (this.onStrip) { this.onStrip = false; this.touchX = 0; return; }
     if (!touch || !this.touchX) return;
     const dx = touch.clientX - this.touchX;
     const dy = touch.clientY - this.touchY;

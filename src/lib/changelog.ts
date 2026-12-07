@@ -23,9 +23,10 @@ export const changelogReleases: ChangelogRelease[] = [
       ] },
       { title: { zh: "小程序日期条合成五个固定按钮", en: "Five fixed date buttons in the mini program" }, points: [
         { zh: "「今天 7、明天 8、后天 9、周四 10、周五 11」上下合一", en: "Label and date together: Today 7, Tomorrow 8, …" },
-        { zh: "五个按钮固定，点击只切换日期，不会移位", en: "The five buttons never move; tapping one switches the day" },
+        { zh: "一屏只露五六个，其余左右滑动；点击不挪动日期条", en: "Five or six at a time, swiped sideways; tapping never shifts the strip" },
         { zh: "只能选今天及以后，滑动也滑不到昨天", en: "Only today and later — swiping stops at today" },
-        { zh: "要看更远的日期用右边的日历图标", en: "The calendar icon at the end picks any date" },
+        { zh: "要看更远的日期用右边的日历图标，不在今天时旁边有「今日」快捷键", en: "The calendar icon picks any date, with a “Today” shortcut beside it" },
+        { zh: "手指在日期条上拖动不会误翻页", en: "Dragging the strip never flips the day by accident" },
         { zh: "接口总数仍为 172 个，本批未新增接口", en: "Still 172 endpoints — no new ones in this batch" },
       ] },
     ],

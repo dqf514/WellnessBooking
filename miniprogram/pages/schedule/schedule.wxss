@@ -1,14 +1,15 @@
 /* 顶部日期条：一排「今天 / 明天 / 后天 / 周几 + 日期号」的按钮，左右滑动可看后面半个月。 */
 .date-bar { display: flex; align-items: center; margin-bottom: 16rpx; padding: 10rpx 0; border: 1rpx solid var(--line); border-radius: 16rpx; background: #fff; }
-.date-scroll { display: flex; flex: 1; min-width: 0; gap: 6rpx; padding: 4rpx 8rpx 4rpx 16rpx; }
+.date-scroll { flex: 1; min-width: 0; white-space: nowrap; padding: 4rpx 8rpx 4rpx 16rpx; }
 .date-cell {
-  display: flex;
-  flex: 1;
+  display: inline-flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-width: 0;
+  flex: 0 0 auto;
+  width: 112rpx;
   height: 108rpx;
+  margin-right: 8rpx;
   padding: 8rpx 4rpx;
   border-radius: 14rpx;
   color: var(--muted);
@@ -17,6 +18,19 @@
 .date-cell-day { margin-top: 4rpx; color: var(--ink); font-size: 34rpx; font-weight: 600; line-height: 1.15; }
 .date-cell.active { background: var(--pine-900); color: #fff; }
 .date-cell.active .date-cell-day { color: #fff; }
+.date-today {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  height: 72rpx;
+  margin-right: 8rpx;
+  padding: 0 16rpx;
+  border: 1rpx solid var(--pine-900);
+  border-radius: 14rpx;
+  color: var(--pine-900);
+  font-size: 24rpx;
+}
 .date-picker { flex: 0 0 auto; padding: 0 16rpx 0 4rpx; }
 .date-picker-btn {
   display: flex;

@@ -3026,7 +3026,10 @@
 ### 2. 小程序日期条合成五个按钮
 
 - `miniprogram/pages/schedule/schedule.wxml` / `.wxss`：上排快捷标签与下排日期号两行合成一行，每格里上面是「今天 / 明天 / 后天 / 周几」、下面是日期号（对齐勤鸟的做法）。
-- `schedule.js`：`buildDateBar()` 只生成 5 项（今天、明天、后天 + 后天之后两天），标签固定不随点击变化；`scroll-into-view` 与横向滚动一并去掉。
+- `schedule.js`：`buildDateBar()` 生成 14 项（今天起两周），标签固定不随点击变化——前三个是「今天 / 明天 / 后天」，往后按当天是周几；日期条是 `scroll-view`（`scroll-x`），**格子固定 112rpx 宽，一屏只露五六个**，其余左右滑动。
+- **点击不再挪动日期条**：去掉 `scroll-into-view`，点哪一天只是切换日期，条子停在原地。
+- **「今日」快捷键**：不在今天时，日期条右侧（日历图标左边）出现一个「今日」按钮，一步跳回今天。微信原生 `<picker mode="date">` 的表头（取消 / 标题 / 确定）由系统绘制、无法自定义，所以快捷键做在我们自己的日期条上。
+- **手指在日期条上拖动不会误翻页**：`onTouchStart` 记录触点是否落在日期条（`data-strip="1"`），落在上面就不触发翻页手势。
 - **只能选今天及以后**：`<picker mode="date">` 加 `start="{{today}}"`；`shiftBy()` 翻页时以今天为左边界，滑不到昨天。
 - `format.js` 新增 `minutesUntil(session)`，首页与课表页据此算每节课能不能取消（`canCancel`）。
 - i18n 新增 `schCancelNotAllowed`、`cancelCutoffNote`（中英各一份）。

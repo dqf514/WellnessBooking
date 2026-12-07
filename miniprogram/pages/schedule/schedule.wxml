@@ -1,12 +1,13 @@
 <view class="wrap wrap-tab" bindtouchstart="onTouchStart" bindtouchend="onTouchEnd">
   <!-- 顶部日期条：一排按钮，上面是「今天 / 明天 / 后天 / 周几」，下面是这一天的日期号 -->
   <view class="date-bar">
-    <view class="date-scroll">
-      <view class="date-cell {{date === item.date ? 'active' : ''}}" wx:for="{{dateItems}}" wx:key="date" data-date="{{item.date}}" bindtap="pickDate">
+    <scroll-view class="date-scroll" scroll-x enable-flex>
+      <view class="date-cell {{date === item.date ? 'active' : ''}}" wx:for="{{dateItems}}" wx:key="date" data-date="{{item.date}}" data-strip="1" bindtap="pickDate">
         <text class="date-cell-label">{{item.label}}</text>
         <text class="date-cell-day">{{item.day}}</text>
       </view>
-    </view>
+    </scroll-view>
+    <view class="date-today" wx:if="{{date !== today}}" catchtap="goToday">{{t.schToday}}</view>
     <picker class="date-picker" mode="date" value="{{date}}" start="{{today}}" bindchange="onPickDate">
       <view class="date-picker-btn">
         <view class="ico ico-sm ico-calendar"><view class="ico-calendar-body"></view><view class="ico-calendar-line"></view><view class="ico-calendar-hook-l"></view><view class="ico-calendar-hook-r"></view></view>
