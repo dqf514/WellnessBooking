@@ -92,7 +92,7 @@ def public_carousel(db: Session = Depends(get_db)):
 def app_config(db: Session = Depends(get_db)):
     """登录页需要的运行期开关（不含任何敏感数据）。"""
     settings = db.get(AppSettings, 1)
-    return {"demo_login": demo_login_enabled(db), "captcha": True if settings is None else bool(settings.captcha_enabled), "wechat_login": wechat_enabled()}
+    return {"demo_login": demo_login_enabled(db), "captcha": True if settings is None else bool(settings.captcha_enabled), "wechat_login": wechat_enabled(), "cancel_cutoff_minutes": int(getattr(settings, "booking_cancel_cutoff_minutes", 0) or 0) if settings else 0}
 
 
 @router.get("/member-guide.pdf")
@@ -369,6 +369,13 @@ def member_cancel_booking(booking_id: int, db: Session = Depends(get_db), member
         raise HTTPException(400, "当前预约不可取消")
     if session_datetime(booking.session.session_date, booking.session.start_time) <= datetime.now():
         raise HTTPException(400, "课程已开始，无法自主取消")
+    # 课程取消规则：开课前一段时间内会员不能自助取消（员工后台不受此限制）。
+    settings = db.get(AppSettings, 1)
+    cutoff = int(getattr(settings, "booking_cancel_cutoff_minutes", 0) or 0) if settings else 0
+    if cutoff > 0:
+        starts_at = session_datetime(booking.session.session_date, booking.session.start_time)
+        if (starts_at - datetime.now()).total_seconds() <= cutoff * 60:
+            raise HTTPException(400, f"开课前 {cutoff} 分钟内不能取消，如需取消请联系前台")
     transition_booking(db, booking, "cancel", "会员自主取消")
     db.commit()
     notify_booking(db, booking, cancelled=True)

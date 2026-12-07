@@ -146,6 +146,12 @@ function courseTypeLabel(type) {
   return key ? i18n.t(key) : type || i18n.t("typeOther");
 }
 
+/** 距离开课还有多少分钟（负数表示已经开课）。 */
+function minutesUntil(session) {
+  const start = new Date(`${session.session_date}T${session.start_time}:00`);
+  return Math.round((start.getTime() - Date.now()) / 60000);
+}
+
 function isPast(session) {
   const now = new Date();
   const start = new Date(`${session.session_date}T${session.start_time}:00`);
@@ -171,4 +177,5 @@ module.exports = {
   cardStatusLabel,
   courseTypeLabel,
   isPast,
+  minutesUntil,
 };

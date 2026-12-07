@@ -54,7 +54,8 @@
           </view>
           <view class="list-item-side">
             <button wx:if="{{item.past}}" class="btn btn-outline btn-sm" disabled>{{t.statusEnded}}</button>
-            <button wx:elif="{{bookingMap[item.id]}}" class="btn btn-danger btn-sm" data-id="{{bookingMap[item.id]}}" bindtap="cancelBooking">{{t.cancel}}</button>
+            <button wx:elif="{{item.canCancel}}" class="btn btn-danger btn-sm" data-id="{{bookingMap[item.id]}}" bindtap="cancelBooking">{{t.cancel}}</button>
+            <button wx:elif="{{bookingMap[item.id]}}" class="btn btn-outline btn-sm" disabled>{{t.schCancelNotAllowed}}</button>
             <button wx:elif="{{item.available <= 0}}" class="btn btn-outline btn-sm" disabled>{{t.statusFull}}</button>
             <button wx:else class="btn btn-primary btn-sm" data-id="{{item.id}}" bindtap="book">{{t.homeBookingAction}}</button>
           </view>

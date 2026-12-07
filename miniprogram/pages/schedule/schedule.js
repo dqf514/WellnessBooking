@@ -1,25 +1,26 @@
-const { request, getToken, requireLogin, absolute } = require("../../utils/api");
+const { request, getToken, requireLogin, absolute, getAppConfig } = require("../../utils/api");
 const format = require("../../utils/format");
 const i18n = require("../../utils/i18n");
 
 /** 横向滑动切换上/下一天的最小位移与纵向占比。 */
 const SWIPE_DISTANCE = 60;
 const SWIPE_RATIO = 1.4;
-/** 下面一排日期铺几天（今天起 14 天）。 */
-const DATE_ROW_DAYS = 14;
+/** 顶部日期条固定五个按钮：今天、明天、后天，再往后两天。 */
+const DATE_ROW_DAYS = 5;
 
 Page({
   data: {
     t: {},
     date: "",
+    // 今天：日期条最左边与日历选择器的下限都是今天，不能选过去的日期。
+    today: "",
     rangeLabel: "",
     sessions: [],
-    // 顶部日期条：上排快捷标签（今天 / 明天 / 后天 + 本周各周几），下排一排日期。
-    chips: [],
+    // 顶部日期条：一排「今天 / 明天 / 后天 / 周几 + 日期号」的按钮。
     dateItems: [],
-    scrollInto: "",
     // 课程行上的「取消」按钮要用预约 ID：按课节 ID 建一张表。
     bookingMap: {},
+    cancelCutoff: 0,
     // 点课程名弹出的课程介绍。
     course: null,
     loading: true,
@@ -34,45 +35,47 @@ Page({
     const bar = typeof this.getTabBar === "function" ? this.getTabBar() : null;
     if (bar) bar.setData({ selected: 1, t: i18n.dict() });
     this.setData({ logged: !!getToken() });
-    if (!this.data.date) this.setData({ date: format.today() });
+    const today = format.today();
+    if (!this.data.date || this.data.date < today) this.setData({ date: today, today });
     this.buildDateBar();
     this.load();
   },
 
   /**
-   * 顶部日期条：上排是快捷标签（今天、明天、后天，再往后是本周的周几），
-   * 下排是从今天起 14 天的日期；右边还有一个日历选择器，可以直接挑任意一天。
+   * 顶部日期条：一排按钮，每格里上面是「今天 / 明天 / 后天 / 周几」，
+   * 下面是这一天的日期号（过了午夜 0 点，「今天」下面就换成新的日期号）。
+   * 右边还有一个日历选择器，可以直接挑任意一天。
    */
   buildDateBar() {
     const t = this.data.t;
     const today = format.today();
-    const chips = [
-      { key: "today", label: t.schToday, date: today },
-      { key: "tomorrow", label: t.schTomorrow, date: format.addDays(today, 1) },
-      { key: "dayAfter", label: t.schDayAfter, date: format.addDays(today, 2) },
-    ];
-    // 本周七天：从周一开始排。
-    const start = format.weekStart(today);
-    for (let index = 0; index < 7; index += 1) {
-      const day = format.addDays(start, index);
-      chips.push({ key: `w-${day}`, label: format.weekday(day), date: day });
-    }
+    const labels = [t.schToday, t.schTomorrow, t.schDayAfter];
     const dateItems = [];
     for (let index = 0; index < DATE_ROW_DAYS; index += 1) {
       const day = format.addDays(today, index);
-      dateItems.push({ date: day, day: String(Number(day.slice(8, 10))), label: format.dateLabel(day) });
+      dateItems.push({
+        date: day,
+        day: String(Number(day.slice(8, 10))),
+        // 前三天是「今天 / 明天 / 后天」，往后按当天是周几来写。
+        label: index < labels.length ? labels[index] : format.weekday(day),
+      });
     }
-    this.setData({ chips, dateItems, scrollInto: `d-${this.data.date}` });
+    this.setData({ dateItems });
   },
 
   async load() {
     const date = this.data.date;
     this.setData({ loading: true, error: "" });
     try {
-      const result = await request({
-        url: `/api/public/sessions?date_from=${date}&date_to=${date}&course_type=group`,
-        auth: !!getToken(),
-      });
+      const [result, config] = await Promise.all([
+        request({
+          url: `/api/public/sessions?date_from=${date}&date_to=${date}&course_type=group`,
+          auth: !!getToken(),
+        }),
+        getAppConfig().catch(() => ({})),
+      ]);
+      // 课程取消规则：开课前 N 分钟内会员端不能自己取消（后台不受限）。
+      const cutoff = Number(config.cancel_cutoff_minutes || 0);
       const items = (result.items || []).map((item) => ({
         ...item,
         past: format.isPast(item),
@@ -86,7 +89,7 @@ Page({
         coursePrice: item.course ? item.course.price : 0,
         courseImage: item.course && item.course.image_url ? absolute(item.course.image_url) : "",
       }));
-      this.setData({ sessions: items, rangeLabel: format.dateLabel(date) });
+      this.setData({ sessions: items, rangeLabel: format.dateLabel(date), cancelCutoff: cutoff });
       await this.loadBookings();
     } catch (err) {
       this.setData({ error: err.message, logged: !!getToken() });
@@ -107,7 +110,11 @@ Page({
       (me.bookings || []).forEach((item) => {
         if (item.status === "booked" && !format.isPast(item)) map[item.session_id] = item.id;
       });
-      this.setData({ bookingMap: map });
+      const cutoff = Number(this.data.cancelCutoff || 0);
+      this.setData({
+        bookingMap: map,
+        sessions: (this.data.sessions || []).map((item) => ({ ...item, canCancel: !!map[item.id] && format.minutesUntil(item) > cutoff })),
+      });
     } catch (err) {
       this.setData({ bookingMap: {} });
     }
@@ -117,7 +124,7 @@ Page({
   pickDate(event) {
     const date = event.currentTarget.dataset.date;
     if (!date || date === this.data.date) return;
-    this.setData({ date, scrollInto: `d-${date}` });
+    this.setData({ date });
     this.load();
   },
 
@@ -125,7 +132,7 @@ Page({
   onPickDate(event) {
     const date = event.detail.value;
     if (!date) return;
-    this.setData({ date, scrollInto: `d-${date}` });
+    this.setData({ date });
     this.load();
   },
 
@@ -146,8 +153,12 @@ Page({
     this.shiftBy(dx < 0 ? 1 : -1);
   },
 
+  /** 左右滑动翻页：今天是左边界，不能翻到过去的日期。 */
   shiftBy(step) {
-    this.setData({ date: format.addDays(this.data.date, step), scrollInto: `d-${format.addDays(this.data.date, step)}` });
+    const today = format.today();
+    const next = format.addDays(this.data.date < today ? today : this.data.date, step);
+    if (next < today) return;
+    this.setData({ date: next });
     this.load();
   },
 
@@ -187,8 +198,12 @@ Page({
 
   async cancelBooking(event) {
     const bookingId = Number(event.currentTarget.dataset.id);
+    const cutoff = Number(this.data.cancelCutoff || 0);
+    const note = cutoff > 0 ? `
+
+${this.data.t.cancelCutoffNote.replace("{n}", String(cutoff))}` : "";
     const confirmed = await new Promise((resolve) => {
-      wx.showModal({ title: this.data.t.modalCancelBooking, content: this.data.t.modalCancelBookingBodyShort, success: (res) => resolve(res.confirm) });
+      wx.showModal({ title: this.data.t.modalCancelBooking, content: `${this.data.t.modalCancelBookingBodyShort}${note}`, success: (res) => resolve(res.confirm) });
     });
     if (!confirmed) return;
     try {

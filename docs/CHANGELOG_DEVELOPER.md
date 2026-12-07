@@ -3011,3 +3011,28 @@
 - `miniprogram/pages/guides/guides.wxss`：随之失效的 `.teacher-bio` 样式删除。
 - 验证：微信开发者工具自动化截图确认列表没有介绍文字；点「详情」后弹层简介仍在（例：「用声音与静默建立可持续的放松练习。」）。
 - 小程序已上传 1.0.9（143.2 KB）。
+
+## 七十八、课程取消规则与小程序日期条改版（2026-12-07，第 68 批）
+
+对应需求单 `1207.pdf` 的两条。接口总数仍为 172（未新增接口，`app-config` 加了一个字段）。
+
+### 1. 课程取消规则（后台可配）
+
+- `app_settings` 新增一列 `booking_cancel_cutoff_minutes`（`INTEGER DEFAULT 120`），`models.py` 与 `ensure_schema()` 同步补列；`GET/PUT /api/admin/settings` 带上该字段并校验 0–10080。
+- `DELETE /api/public/bookings/{id}`：课节开始时间距今不足该分钟数时返回 `400 开课前 {n} 分钟内不能取消，如需取消请联系前台`；**员工后台的取消走的是预约名单那条链路，不受影响**。
+- `GET /api/public/app-config` 增加 `cancel_cutoff_minutes`，客户端据此提前把按钮置灰并提示。
+- 前端：`GeneralSettings.tsx` 在「预约与提醒规则」下面新增「课程取消规则」面板（`NumberInput`，0–10080，默认 120）；`PublicHome.tsx` 取一次 `app-config`，进入取消时限的预约显示「不可取消」。
+
+### 2. 小程序日期条合成五个按钮
+
+- `miniprogram/pages/schedule/schedule.wxml` / `.wxss`：上排快捷标签与下排日期号两行合成一行，每格里上面是「今天 / 明天 / 后天 / 周几」、下面是日期号（对齐勤鸟的做法）。
+- `schedule.js`：`buildDateBar()` 只生成 5 项（今天、明天、后天 + 后天之后两天），标签固定不随点击变化；`scroll-into-view` 与横向滚动一并去掉。
+- **只能选今天及以后**：`<picker mode="date">` 加 `start="{{today}}"`；`shiftBy()` 翻页时以今天为左边界，滑不到昨天。
+- `format.js` 新增 `minutesUntil(session)`，首页与课表页据此算每节课能不能取消（`canCancel`）。
+- i18n 新增 `schCancelNotAllowed`、`cancelCutoffNote`（中英各一份）。
+
+### 3. 验证
+
+- 后端：临时排一节 55 分钟后开的课，预约后取消返回 `400 开课前 120 分钟内不能取消，如需取消请联系前台`；明天的课照常可取消。测试数据已从本机库清除。
+- 小程序：开发者工具自动化实测，日期条为「今天 7 / 明天 8 / 后天 9 / 周四 10 / 周五 11」五个固定按钮，选中后按钮不位移；`app-config` 返回 `cancel_cutoff_minutes: 120`。
+- 后台：浏览器实测「课程取消规则」面板显示在「预约与提醒规则」正下方。

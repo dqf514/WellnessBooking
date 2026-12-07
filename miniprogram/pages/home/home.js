@@ -1,4 +1,4 @@
-const { request, getToken, requireLogin, absolute } = require("../../utils/api");
+const { request, getToken, requireLogin, absolute, getAppConfig } = require("../../utils/api");
 const format = require("../../utils/format");
 const i18n = require("../../utils/i18n");
 
@@ -9,6 +9,7 @@ Page({
     sessions: [],
     bookings: [],
     bookingMap: {},
+    cancelCutoff: 0,
     // 首页轮播图：后台「系统设置 → 小程序轮播图」里维护，这里只管显示。
     carousel: [],
     // 点课程名弹出的课程介绍。
@@ -37,9 +38,13 @@ Page({
     this.setData({ logged, loading: true, error: "" });
     const today = format.today();
     try {
-      const sessions = await request({ url: `/api/public/sessions?date_from=${today}&date_to=${today}&course_type=group` });
-      this.setData({
-        sessions: (sessions.items || []).map((item) => ({
+      const [sessions, config] = await Promise.all([
+        request({ url: `/api/public/sessions?date_from=${today}&date_to=${today}&course_type=group` }),
+        getAppConfig().catch(() => ({})),
+      ]);
+      // 课程取消规则：开课前 N 分钟内会员端不能自己取消（后台不受限）。
+      const cutoff = Number(config.cancel_cutoff_minutes || 0);
+      const items = (sessions.items || []).map((item) => ({
           ...item,
           courseName: i18n.pick(item.course && item.course.name, item.course && item.course.name_en),
           teacherName: i18n.pick(item.teacher && item.teacher.name, item.teacher && item.teacher.name_en),
@@ -51,9 +56,7 @@ Page({
           courseDuration: item.course ? item.course.duration_minutes : 0,
           coursePrice: item.course ? item.course.price : 0,
           courseImage: item.course && item.course.image_url ? absolute(item.course.image_url) : "",
-        })),
-        todayLabel: format.dateLabel(today),
-      });
+        }));
       await this.loadCarousel();
       if (logged) {
         const me = await request({ url: "/api/public/me", auth: true });
@@ -61,6 +64,11 @@ Page({
         const upcoming = (me.bookings || [])
           .filter((item) => item.status === "booked" && !format.isPast(item))
           .sort((a, b) => `${a.session_date} ${a.start_time}`.localeCompare(`${b.session_date} ${b.start_time}`));
+        // 课程行上的「取消」按钮要用预约 ID：按课节 ID 建一张表。
+        const bookingMap = upcoming.reduce((acc, item) => {
+          acc[item.session_id] = item.id;
+          return acc;
+        }, {});
         this.setData({
           bookings: upcoming.slice(0, 3).map((item) => ({
             ...item,
@@ -68,14 +76,12 @@ Page({
             teacherName: i18n.pick(item.teacher_name, item.teacher_name_en),
             roomName: i18n.pick(item.room_name, item.room_name_en),
           })),
-          // 课程行上的「取消」按钮要用预约 ID：按课节 ID 建一张表。
-          bookingMap: upcoming.reduce((acc, item) => {
-            acc[item.session_id] = item.id;
-            return acc;
-          }, {}),
+          bookingMap,
+          cancelCutoff: cutoff,
+          sessions: items.map((item) => ({ ...item, canCancel: !!bookingMap[item.id] && format.minutesUntil(item) > cutoff })),
         });
       } else {
-        this.setData({ bookings: [], bookingMap: {} });
+        this.setData({ bookings: [], bookingMap: {}, cancelCutoff: cutoff, sessions: items.map((item) => ({ ...item, canCancel: false })) });
       }
     } catch (err) {
       this.setData({ error: err.message, logged: !!getToken(), bookings: getToken() ? this.data.bookings : [] });
@@ -131,8 +137,12 @@ Page({
 
   async cancelBooking(event) {
     const bookingId = Number(event.currentTarget.dataset.id);
+    const cutoff = Number(this.data.cancelCutoff || 0);
+    const note = cutoff > 0 ? `
+
+${this.data.t.cancelCutoffNote.replace("{n}", String(cutoff))}` : "";
     const confirmed = await new Promise((resolve) => {
-      wx.showModal({ title: this.data.t.modalCancelBooking, content: this.data.t.modalCancelBookingBody, success: (res) => resolve(res.confirm) });
+      wx.showModal({ title: this.data.t.modalCancelBooking, content: `${this.data.t.modalCancelBookingBody}${note}`, success: (res) => resolve(res.confirm) });
     });
     if (!confirmed) return;
     try {

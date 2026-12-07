@@ -393,6 +393,8 @@ class AppSettings(Base):
     logo_url: Mapped[str] = mapped_column(String(600), default="")
     favicon_url: Mapped[str] = mapped_column(String(600), default="")
     booking_cutoff_minutes: Mapped[int] = mapped_column(Integer, default=120)
+    # 课程取消规则：会员在开课前多少分钟内不能自助取消（员工后台不受限）。0 表示不限制。
+    booking_cancel_cutoff_minutes: Mapped[int] = mapped_column(Integer, default=120)
     no_show_block_days: Mapped[int] = mapped_column(Integer, default=7)
     reminder_hours: Mapped[int] = mapped_column(Integer, default=24)
     # 营收确认口径：auto（按卡种自动）/ immediate（购卡即全额确认）/ amortized（按有效期均摊）。

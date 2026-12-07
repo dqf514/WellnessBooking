@@ -10,6 +10,27 @@ export interface ChangelogRelease { date: string; version: string; title: Change
 
 export const changelogReleases: ChangelogRelease[] = [
   {
+    date: "2026-12-07",
+    version: APP_VERSION,
+    title: { zh: "课程取消规则可设置，小程序日期条合成五个按钮", en: "A configurable cancellation cutoff, and five date buttons in the mini program" },
+    summary: { zh: "两处改动。第一，**「系统设置 → 场馆与预约」里新增「课程取消规则」**：填一个数字，就是会员端在开课前多少分钟内不能自己取消预约（默认 120 分钟，即课前两小时，填 0 表示不限制），随时可以改；**员工后台不受这个限制**，前台在预约名单里随时能取消。会员端这边，进入取消时限的预约会显示成「不可取消」，真去取消时也会说明「开课前 120 分钟内不能取消，如需取消请联系前台」。第二，**小程序课表顶部的日期选择合成一排按钮**——原来上面一排「今天 / 明天 / 后天 / 周几」、下面一排日期号，两块分开容易看晕，选到后面的日期时上面的「周四」还会滑出屏幕；现在上下合一，「今天 7、明天 8、后天 9、周四 10、周五 11」，像勤鸟那样。**五个按钮固定不变**，点哪一个只是切换到那一天；**只能选今天及以后**，日历选择器不选过去的日期，左右滑动翻页时今天也是最左边。", en: "Two changes. First, **“Settings → Venue & booking” gains a “Class cancellation rule”**: a single number says how long before the class members can no longer cancel a booking themselves — 120 minutes by default (two hours before the class, 0 for no limit) — and it can be changed at any time. **Staff in the admin console are not affected** and can cancel from the booking list whenever they need to. On the member side, bookings inside the cutoff show as “Cannot cancel”, and a cancellation attempt explains that it cannot be done within 120 minutes of the class and to ask the front desk. Second, **the mini program’s date strip is now one row of buttons**: the old layout had a row of labels above a row of dates, which was hard to take in, and the weekday label scrolled out of view once you picked a later date. Now the label and the date sit together — Today 7, Tomorrow 8, the day after 9, Thursday 10, Friday 11 — the way the reference app does it. **The five buttons never move**, tapping one just switches to that day, and **only today and later can be picked**: the calendar cannot go into the past and swiping stops at today." },
+    groups: [
+      { title: { zh: "课程取消规则：可配置", en: "A configurable cancellation cutoff" }, points: [
+        { zh: "「系统设置 → 场馆与预约」新增「课程取消规则」", en: "A new “Class cancellation rule” panel in Settings" },
+        { zh: "默认课前 120 分钟不能自己取消，填 0 表示不限制", en: "120 minutes by default; 0 means no limit" },
+        { zh: "员工后台不受限制，随时可以取消", en: "Staff can still cancel from the admin console at any time" },
+        { zh: "会员端显示「不可取消」，并说明请联系前台", en: "Members see “Cannot cancel” and a note to ask the front desk" },
+      ] },
+      { title: { zh: "小程序日期条合成五个固定按钮", en: "Five fixed date buttons in the mini program" }, points: [
+        { zh: "「今天 7、明天 8、后天 9、周四 10、周五 11」上下合一", en: "Label and date together: Today 7, Tomorrow 8, …" },
+        { zh: "五个按钮固定，点击只切换日期，不会移位", en: "The five buttons never move; tapping one switches the day" },
+        { zh: "只能选今天及以后，滑动也滑不到昨天", en: "Only today and later — swiping stops at today" },
+        { zh: "要看更远的日期用右边的日历图标", en: "The calendar icon at the end picks any date" },
+        { zh: "接口总数仍为 172 个，本批未新增接口", en: "Still 172 endpoints — no new ones in this batch" },
+      ] },
+    ],
+  },
+  {
     date: "2026-12-04",
     version: APP_VERSION,
     title: { zh: "小程序引导者列表也不再铺介绍，只留姓名与擅长", en: "The mini program’s guides list drops the biography too" },

@@ -32,7 +32,7 @@ router = APIRouter(prefix="/api/admin", tags=["admin-settings"])
 
 def _settings_dict(row: AppSettings) -> dict:
     receipt = receipt_settings(row)
-    return {"venue_name": row.venue_name, "venue_name_en": row.venue_name_en, "address": row.address, "address_en": row.address_en, "phone": row.phone, "venue_latitude": float(row.venue_latitude or 0), "venue_longitude": float(row.venue_longitude or 0), "logo_url": row.logo_url, "favicon_url": row.favicon_url, "booking_cutoff_minutes": row.booking_cutoff_minutes, "no_show_block_days": row.no_show_block_days, "reminder_hours": row.reminder_hours, "revenue_mode": row.revenue_mode or "auto", "demo_login_enabled": bool(row.demo_login_enabled), "demo_login_locked": demo_login_locked(), "captcha_enabled": bool(row.captcha_enabled), "mfa_enabled": bool(row.mfa_enabled), "receipt_template": receipt["template"], "receipt_options": receipt["options"], "receipt_templates": RECEIPT_TEMPLATES, "carousel": public_items(row)}
+    return {"venue_name": row.venue_name, "venue_name_en": row.venue_name_en, "address": row.address, "address_en": row.address_en, "phone": row.phone, "venue_latitude": float(row.venue_latitude or 0), "venue_longitude": float(row.venue_longitude or 0), "logo_url": row.logo_url, "favicon_url": row.favicon_url, "booking_cutoff_minutes": row.booking_cutoff_minutes, "booking_cancel_cutoff_minutes": int(row.booking_cancel_cutoff_minutes or 0), "no_show_block_days": row.no_show_block_days, "reminder_hours": row.reminder_hours, "revenue_mode": row.revenue_mode or "auto", "demo_login_enabled": bool(row.demo_login_enabled), "demo_login_locked": demo_login_locked(), "captcha_enabled": bool(row.captcha_enabled), "mfa_enabled": bool(row.mfa_enabled), "receipt_template": receipt["template"], "receipt_options": receipt["options"], "receipt_templates": RECEIPT_TEMPLATES, "carousel": public_items(row)}
 
 
 @router.get("/settings")
@@ -43,7 +43,7 @@ def get_app_settings(db: Session = Depends(get_db), _: User = Depends(require_se
 @router.put("/settings")
 def put_app_settings(payload: dict = Body(...), db: Session = Depends(get_db), user: User = Depends(require_settings_write)):
     row = db.get(AppSettings, 1)
-    allowed = {"venue_name", "venue_name_en", "address", "address_en", "phone", "venue_latitude", "venue_longitude", "booking_cutoff_minutes", "no_show_block_days", "reminder_hours", "revenue_mode", "demo_login_enabled", "captcha_enabled", "mfa_enabled"}
+    allowed = {"venue_name", "venue_name_en", "address", "address_en", "phone", "venue_latitude", "venue_longitude", "booking_cutoff_minutes", "booking_cancel_cutoff_minutes", "no_show_block_days", "reminder_hours", "revenue_mode", "demo_login_enabled", "captcha_enabled", "mfa_enabled"}
     for key, value in payload.items():
         if key in allowed:
             setattr(row, key, value)
@@ -57,6 +57,9 @@ def put_app_settings(payload: dict = Body(...), db: Session = Depends(get_db), u
     row.demo_login_enabled = True if row.demo_login_enabled is None else as_bool(row.demo_login_enabled, "登录页演示账号开关")
     row.captcha_enabled = True if row.captcha_enabled is None else as_bool(row.captcha_enabled, "图片验证码开关")
     row.mfa_enabled = False if row.mfa_enabled is None else as_bool(row.mfa_enabled, "短信二次验证开关")
+    row.booking_cancel_cutoff_minutes = as_int(row.booking_cancel_cutoff_minutes, "客户端取消截止（分钟）", default=120)
+    if not 0 <= row.booking_cancel_cutoff_minutes <= 10080:
+        raise HTTPException(400, "客户端取消截止需在 0 到 10080 分钟之间")
     if row.revenue_mode not in SYSTEM_REVENUE_MODES:
         raise HTTPException(400, "营收口径不合法")
     # 小票模板与排版选项：模板 id 必须合法，选项统一整理成完整字典再存 JSON。

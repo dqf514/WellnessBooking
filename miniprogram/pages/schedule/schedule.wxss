@@ -1,40 +1,23 @@
-/* 顶部日期条：上排快捷标签（今天 / 明天 / 后天 + 本周周几），下排一排日期，右边日历选择器。 */
-.date-bar { margin-bottom: 16rpx; padding: 14rpx 0 12rpx; border: 1rpx solid var(--line); border-radius: 16rpx; background: #fff; }
-.date-chips { white-space: nowrap; padding: 0 20rpx 12rpx; }
-.date-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 108rpx;
-  height: 60rpx;
-  margin-right: 12rpx;
-  padding: 0 20rpx;
-  border: 1rpx solid var(--line);
-  border-radius: 999rpx;
-  color: var(--muted);
-  font-size: 25rpx;
-}
-.date-chip.active { border-color: var(--pine-900); background: var(--pine-900); color: #fff; font-weight: 600; }
-
-.date-row { display: flex; align-items: center; border-top: 1rpx solid var(--line); }
-.date-scroll { flex: 1; min-width: 0; white-space: nowrap; padding: 12rpx 0 12rpx 20rpx; }
+/* 顶部日期条：一排「今天 / 明天 / 后天 / 周几 + 日期号」的按钮，左右滑动可看后面半个月。 */
+.date-bar { display: flex; align-items: center; margin-bottom: 16rpx; padding: 10rpx 0; border: 1rpx solid var(--line); border-radius: 16rpx; background: #fff; }
+.date-scroll { display: flex; flex: 1; min-width: 0; gap: 6rpx; padding: 4rpx 8rpx 4rpx 16rpx; }
 .date-cell {
-  display: inline-flex;
+  display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-width: 92rpx;
-  height: 92rpx;
-  margin-right: 10rpx;
+  min-width: 0;
+  height: 108rpx;
+  padding: 8rpx 4rpx;
   border-radius: 14rpx;
   color: var(--muted);
 }
-.date-cell-day { font-size: 30rpx; font-weight: 600; line-height: 1.2; }
-.date-cell-label { margin-top: 2rpx; font-size: 19rpx; line-height: 1.2; }
-.date-cell.active { background: var(--sage-100); color: var(--pine-900); }
-.date-cell.active .date-cell-day { font-weight: 700; }
-
-.date-picker { flex: 0 0 auto; padding: 0 20rpx 0 8rpx; }
+.date-cell-label { font-size: 22rpx; line-height: 1.3; }
+.date-cell-day { margin-top: 4rpx; color: var(--ink); font-size: 34rpx; font-weight: 600; line-height: 1.15; }
+.date-cell.active { background: var(--pine-900); color: #fff; }
+.date-cell.active .date-cell-day { color: #fff; }
+.date-picker { flex: 0 0 auto; padding: 0 16rpx 0 4rpx; }
 .date-picker-btn {
   display: flex;
   align-items: center;
@@ -46,7 +29,6 @@
   background: var(--sage-100);
   color: var(--pine-700);
 }
-
 /* 右侧按钮只留「三个字」左右的宽度，不要把左侧课程信息挤成好几行 */
 .list-item-main { flex: 1 1 auto; min-width: 0; }
 .list-item-side { display: flex; flex-direction: column; align-items: stretch; flex: 0 0 124rpx; margin-left: 16rpx; }
