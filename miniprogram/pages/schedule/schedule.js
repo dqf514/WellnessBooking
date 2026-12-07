@@ -23,6 +23,13 @@ Page({
     cancelCutoff: 0,
     // 点课程名弹出的课程介绍。
     course: null,
+    // 自建日历：只能选今天及以后。
+    calendarOpen: false,
+    calendarYear: 0,
+    calendarMonth: 0,
+    calendarTitle: "",
+    calendarDays: [],
+    calendarWeeks: [],
     loading: true,
     error: "",
     logged: false,
@@ -128,19 +135,66 @@ Page({
     this.load();
   },
 
-  /** 「今日」快捷键：一步回到今天。 */
-  goToday() {
-    const today = format.today();
-    if (this.data.date === today) return;
-    this.setData({ date: today });
-    this.load();
+  /** 打开自建日历：显示当前选中那个月的日历。 */
+  openCalendar() {
+    const today = this.data.today || format.today();
+    const picked = this.data.date < today ? today : this.data.date;
+    const [year, month] = picked.split("-").map(Number);
+    this.setData({ calendarOpen: true, calendarYear: year, calendarMonth: month });
+    this.buildCalendar();
   },
 
-  /** 日历选择器：挑任意一天。 */
-  onPickDate(event) {
-    const date = event.detail.value;
-    if (!date) return;
-    this.setData({ date });
+  closeCalendar() {
+    this.setData({ calendarOpen: false });
+  },
+
+  /** 画这个月的日历：今天之前的格子置灰不可点。 */
+  buildCalendar() {
+    const year = this.data.calendarYear;
+    const month = this.data.calendarMonth;
+    const today = this.data.today || format.today();
+    const lead = new Date(year, month - 1, 1).getDay();
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const cells = [];
+    for (let index = 0; index < lead; index += 1) cells.push({ date: "", day: "", disabled: true });
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const date = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      cells.push({
+        date,
+        day: String(day),
+        disabled: date < today,
+        today: date === today,
+        selected: date === this.data.date,
+      });
+    }
+    this.setData({
+      calendarDays: cells,
+      calendarTitle: format.monthLabel(year, month),
+      calendarWeeks: this.data.t.calendarWeekLabels,
+    });
+  },
+
+  /** 上个月：只能往前回到本月，再往前就没有可选的了。 */
+  calPrevMonth() {
+    const { calendarYear: year, calendarMonth: month } = this.data;
+    if (year <= Number(this.data.today.slice(0, 4)) && month <= Number(this.data.today.slice(5, 7))) return;
+    const prev = month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 };
+    this.setData({ calendarYear: prev.year, calendarMonth: prev.month });
+    this.buildCalendar();
+  },
+
+  calNextMonth() {
+    const { calendarYear: year, calendarMonth: month } = this.data;
+    const next = month === 12 ? { year: year + 1, month: 1 } : { year, month: month + 1 };
+    this.setData({ calendarYear: next.year, calendarMonth: next.month });
+    this.buildCalendar();
+  },
+
+  /** 点日历上的某一天：只能选今天及以后。 */
+  pickCalendarDate(event) {
+    const date = event.currentTarget.dataset.date;
+    if (!date || date < (this.data.today || format.today())) return;
+    this.setData({ date, calendarOpen: false });
     this.load();
   },
 

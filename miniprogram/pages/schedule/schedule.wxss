@@ -18,19 +18,6 @@
 .date-cell-day { margin-top: 4rpx; color: var(--ink); font-size: 34rpx; font-weight: 600; line-height: 1.15; }
 .date-cell.active { background: var(--pine-900); color: #fff; }
 .date-cell.active .date-cell-day { color: #fff; }
-.date-today {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  height: 72rpx;
-  margin-right: 8rpx;
-  padding: 0 16rpx;
-  border: 1rpx solid var(--pine-900);
-  border-radius: 14rpx;
-  color: var(--pine-900);
-  font-size: 24rpx;
-}
 .date-picker { flex: 0 0 auto; padding: 0 16rpx 0 4rpx; }
 .date-picker-btn {
   display: flex;
@@ -43,6 +30,21 @@
   background: var(--sage-100);
   color: var(--pine-700);
 }
+/* 自建日历：只能选今天及以后。 */
+.cal-mask { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 60; display: flex; align-items: flex-end; background: rgba(23, 63, 53, .45); }
+.cal-sheet { width: 100%; max-height: 86vh; overflow: auto; padding: 14rpx 30rpx 170rpx; border-radius: 28rpx 28rpx 0 0; background: #fff; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18rpx; }
+.cal-title { color: var(--pine-900); font-size: 32rpx; font-weight: 600; }
+.cal-arrow { display: flex; align-items: center; justify-content: center; width: 64rpx; height: 64rpx; border-radius: 50%; background: var(--sage-100); color: var(--pine-700); font-size: 38rpx; line-height: 1; }
+.cal-arrow.is-off { opacity: .35; }
+.cal-week { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 8rpx; color: var(--muted); font-size: 22rpx; text-align: center; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6rpx; }
+.cal-cell { display: flex; align-items: center; justify-content: center; height: 76rpx; border-radius: 12rpx; color: var(--ink); font-size: 28rpx; }
+.cal-cell.is-off { color: #c6cdc7; }
+.cal-cell.is-today { color: var(--pine-700); font-weight: 600; }
+.cal-cell.is-on { background: var(--pine-900); color: #fff; font-weight: 600; }
+.cal-cancel { margin-top: 24rpx; }
+
 /* 右侧按钮只留「三个字」左右的宽度，不要把左侧课程信息挤成好几行 */
 .list-item-main { flex: 1 1 auto; min-width: 0; }
 .list-item-side { display: flex; flex-direction: column; align-items: stretch; flex: 0 0 124rpx; margin-left: 16rpx; }

@@ -92,6 +92,12 @@ function shortDate(value) {
   return `${Number(value.slice(5, 7))}/${Number(value.slice(8, 10))}`;
 }
 
+/** 月份标题：2026年12月 / Dec 2026。 */
+function monthLabel(year, month) {
+  if (i18n.isEnglish()) return `${MONTHS[month - 1]} ${year}`;
+  return `${year}年${month}月`;
+}
+
 function weekday(value) {
   const list = WEEKDAYS[i18n.getLang()] || WEEKDAYS.zh;
   return list[new Date(`${value}T12:00:00`).getDay()];
@@ -168,6 +174,7 @@ module.exports = {
   monthEnd,
   shortDate,
   weekday,
+  monthLabel,
   dateLabel,
   money,
   dateTime,

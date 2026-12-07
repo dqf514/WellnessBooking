@@ -7,12 +7,11 @@
         <text class="date-cell-day">{{item.day}}</text>
       </view>
     </scroll-view>
-    <view class="date-today" wx:if="{{date !== today}}" catchtap="goToday">{{t.schToday}}</view>
-    <picker class="date-picker" mode="date" value="{{date}}" start="{{today}}" bindchange="onPickDate">
+    <view class="date-picker" bindtap="openCalendar">
       <view class="date-picker-btn">
         <view class="ico ico-sm ico-calendar"><view class="ico-calendar-body"></view><view class="ico-calendar-line"></view><view class="ico-calendar-hook-l"></view><view class="ico-calendar-hook-r"></view></view>
       </view>
-    </picker>
+    </view>
   </view>
 
   <text wx:if="{{error}}" class="notice notice-error">{{error}}</text>
@@ -33,6 +32,25 @@
         <button wx:elif="{{item.available <= 0}}" class="btn btn-outline btn-sm" disabled>{{t.statusFull}}</button>
         <button wx:else class="btn btn-primary btn-sm" data-id="{{item.id}}" bindtap="book">{{t.homeBookingAction}}</button>
       </view>
+    </view>
+  </view>
+
+  <!-- 自建日历：只能选今天及以后 -->
+  <view wx:if="{{calendarOpen}}" class="cal-mask" catchtap="closeCalendar">
+    <view class="cal-sheet" catchtap="noop">
+      <view class="sheet-handle"></view>
+      <view class="cal-head">
+        <view class="cal-arrow {{calendarYear <= Number(today.slice(0,4)) && calendarMonth <= Number(today.slice(5,7)) ? 'is-off' : ''}}" bindtap="calPrevMonth">‹</view>
+        <text class="cal-title">{{calendarTitle}}</text>
+        <view class="cal-arrow" bindtap="calNextMonth">›</view>
+      </view>
+      <view class="cal-week">
+        <text wx:for="{{calendarWeeks}}" wx:key="*this">{{item}}</text>
+      </view>
+      <view class="cal-grid">
+        <view class="cal-cell {{item.disabled ? 'is-off' : ''}} {{item.today ? 'is-today' : ''}} {{item.selected ? 'is-on' : ''}}" wx:for="{{calendarDays}}" wx:key="date" data-date="{{item.date}}" bindtap="pickCalendarDate">{{item.day}}</view>
+      </view>
+      <button class="btn btn-outline btn-block cal-cancel" catchtap="closeCalendar">{{t.cancel}}</button>
     </view>
   </view>
 
