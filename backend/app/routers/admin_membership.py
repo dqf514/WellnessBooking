@@ -8,6 +8,8 @@ from ..deps import require_cards_write, require_members_write, require_revenue
 from ..log_util import audit
 from ..membership_service import reminder_dict, voucher_dict
 from ..models import Booking, CardProduct, ExperienceVoucher, Member, MemberCard, MemberCardShare, MemberReminder, Transaction, User
+from ..payment_service import is_on_account
+from ..payment_service import resolve as resolve_payment_method
 from ..recycle_service import move_to_recycle
 from ..serializers import card_dict
 from ..utils import add_days, as_bool, as_float, as_int, today, valid_date
@@ -52,8 +54,12 @@ def upgrade_card(card_id: int, payload: dict = Body(...), db: Session = Depends(
         revenue_start_on = valid_date(str(payload.get("revenue_start_on") or starts_on), "营收均摊开始日期")
     else:
         revenue_start_on, revenue_days = "", 0
-    new_card = issue_card(db, member=card.member, product=product, price=product.price, payment_method=str(payload.get("payment_method", "wechat")), starts_on=starts_on, note=f"由原卡 {old_no} 补差升级", record_transaction=False)
-    db.add(Transaction(member_id=card.member_id, member_card_id=new_card.id, product_id=product.id, category=product.category, tax_rate=category_tax_rate(product.category), kind="upgrade", amount=difference, payment_method=str(payload.get("payment_method", "wechat")), status="paid", cash_basis=record_cash, revenue_mode=mode, revenue_start_on=revenue_start_on, revenue_days=revenue_days, created_by=user.full_name or user.username, note=f"原卡 {old_no} 升级为 {product.name}"))
+    payment_method = resolve_payment_method(db, str(payload.get("payment_method", "wechat")))
+    # 挂账的钱还没收到：一律不计入现金实收。
+    if is_on_account(payment_method):
+        record_cash = False
+    new_card = issue_card(db, member=card.member, product=product, price=product.price, payment_method=payment_method, starts_on=starts_on, note=f"由原卡 {old_no} 补差升级", record_transaction=False)
+    db.add(Transaction(member_id=card.member_id, member_card_id=new_card.id, product_id=product.id, category=product.category, tax_rate=category_tax_rate(product.category), kind="upgrade", amount=difference, payment_method=payment_method, status="paid", cash_basis=record_cash, revenue_mode=mode, revenue_start_on=revenue_start_on, revenue_days=revenue_days, created_by=user.full_name or user.username, note=f"原卡 {old_no} 升级为 {product.name}"))
     audit(db, user, "member_card", "upgrade", "member_card", card_id, {"new_card_id": new_card.id, "difference": difference, "record_cash": record_cash, "revenue_mode": mode})
     db.commit()
     return {"old_card": card_dict(card), "card": card_dict(new_card), "difference": difference}

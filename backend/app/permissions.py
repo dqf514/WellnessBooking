@@ -125,6 +125,7 @@ RESOURCE_CAPABILITIES: dict[str, str] = {
     "transactions": "finance.write",
     "api-keys": "settings.write",
     "transaction-categories": "settings.write",
+    "payment-methods": "settings.write",
 }
 
 

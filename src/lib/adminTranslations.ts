@@ -19,4 +19,11 @@ export const adminCopy: Record<string, string> = {
   "切换坐标轴方向（教室名在左 / 在上）": "Swap the axes (rooms on the left / on top)", "保存偏好失败": "Could not save the preference",
   "主题色不合法，请重新选择": "Unknown theme colour, please pick another one",
 
+  // —— 支付方式词典 ——
+  "新建结账方式": "New payment method",
+  "编辑结账方式": "Edit payment method",
+  "保存结账方式": "Save payment method",
+  "方式代码": "Method code",
+  "启用该结账方式": "Enable this payment method",
+  "还没有结账方式": "No payment methods yet",
 };

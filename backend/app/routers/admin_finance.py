@@ -13,6 +13,8 @@ from ..deps import require_finance, require_finance_view, require_products_view,
 from ..finance_service import PRODUCT_GROUP_ORDER, create_consumption_revenue, normalized_category, recognized_revenue, resolve_entry_options, resolve_purchase_revenue_mode, resolve_revenue_details, revenue_breakdown, system_revenue_mode
 from ..log_util import audit
 from ..models import Booking, CardProduct, ClassSession, Member, Room, RoomReservation, Transaction, TransactionCategory, User
+from ..payment_service import is_on_account
+from ..payment_service import resolve as resolve_payment_method
 from ..recycle_service import move_to_recycle
 from ..serializers import product_dict, transaction_dict
 from ..utils import as_float, as_int, clean_payload, minutes, today, valid_benefits, valid_date
@@ -172,7 +174,11 @@ def manual_transaction(payload: dict = Body(...), db: Session = Depends(get_db),
     tax_rate = category_tax_rate(category) if "tax_rate" not in payload else as_float(payload.get("tax_rate"), "税率", default=category_tax_rate(category))
     if not 0 <= tax_rate <= 100:
         raise HTTPException(400, "税率需在 0 到 100 之间")
-    row = Transaction(member_id=member_id, category=category, tax_rate=round(tax_rate, 4), kind="manual", amount=amount, payment_method=str(payload.get("payment_method", "cash")), status="paid", cash_basis=record_cash, revenue_mode=revenue_mode, revenue_start_on=revenue_start_on, revenue_days=revenue_days, created_by=user.full_name or user.username, note=str(payload.get("note", "")))
+    payment_method = resolve_payment_method(db, str(payload.get("payment_method", "cash")))
+    # 挂账的钱还没收到：一律不计入现金实收。
+    if is_on_account(payment_method):
+        record_cash = False
+    row = Transaction(member_id=member_id, category=category, tax_rate=round(tax_rate, 4), kind="manual", amount=amount, payment_method=payment_method, status="paid", cash_basis=record_cash, revenue_mode=revenue_mode, revenue_start_on=revenue_start_on, revenue_days=revenue_days, created_by=user.full_name or user.username, note=str(payload.get("note", "")))
     db.add(row)
     db.flush()
     audit(db, user, "finance", "manual_entry", "transaction", row.id, payload)
@@ -198,6 +204,8 @@ def update_manual_transaction(transaction_id: int, payload: dict = Body(...), db
     changes["member_id"] = member_id
     if "category" in changes:
         changes["category"] = resolve_category(db, str(changes["category"]))
+    if "payment_method" in changes:
+        changes["payment_method"] = resolve_payment_method(db, str(changes["payment_method"]))
     if "tax_rate" in changes:
         rate = as_float(changes["tax_rate"], "税率", default=category_tax_rate(changes.get("category", row.category)))
         if not 0 <= rate <= 100:
@@ -207,6 +215,9 @@ def update_manual_transaction(transaction_id: int, payload: dict = Body(...), db
         # 换了类别就跟着换成新类别的税率（除非前台另外指定了税率）。
         changes["tax_rate"] = category_tax_rate(changes["category"])
     options = {"record_cash": changes.get("record_cash", row.cash_basis), "revenue_mode": changes.get("revenue_mode", row.revenue_mode)}
+    # 挂账的钱还没收到：一律不计入现金实收（改单时也强制生效）。
+    if is_on_account(changes.get("payment_method", row.payment_method)):
+        options["record_cash"] = False
     record_cash, revenue_mode = resolve_entry_options(options)
     revenue_start_on, revenue_days = resolve_revenue_details({"revenue_start_on": changes.get("revenue_start_on", row.revenue_start_on), "revenue_days": changes.get("revenue_days", row.revenue_days)}, revenue_mode, today(), 365)
     changes.pop("record_cash", None)
@@ -277,7 +288,7 @@ def post_booking_revenue(booking_id: int, payload: dict = Body(...), db: Session
     booking = db.get(Booking, booking_id)
     if not booking:
         raise HTTPException(404, "预约不存在")
-    row = create_consumption_revenue(db, booking=booking, amount=as_float(payload.get("amount", 0), "入账金额"), payment_method=str(payload.get("payment_method", "fitness_member")), note=str(payload.get("note", "")), user=user)
+    row = create_consumption_revenue(db, booking=booking, amount=as_float(payload.get("amount", 0), "入账金额"), payment_method=resolve_payment_method(db, str(payload.get("payment_method", "fitness_member"))), note=str(payload.get("note", "")), user=user)
     try:
         db.flush()
         audit(db, user, "finance", "consumption_revenue", "transaction", row.id, {"booking_id": booking_id, "amount": row.amount, "payment_method": row.payment_method})

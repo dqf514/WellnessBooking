@@ -6,11 +6,13 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..database import get_db
 from ..deps import require_catalog_view, require_finance_view, require_members_view, require_settings_view
-from ..export_service import build_member_workbook
+from ..export_service import build_member_workbook, build_table_workbook, member_product_options
 from ..member_export_service import build_member_profile_workbook
 from ..models import AppSettings, Member, MemberCard, Transaction, User
-from ..pdf_service import PAYMENT_LABELS, receipt_pdf, room_overview_pdf, sample_receipt_transaction, transactions_pdf
+from ..payment_service import label as payment_label
+from ..pdf_service import receipt_pdf, room_overview_pdf, sample_receipt_transaction, transactions_pdf
 from ..receipt_service import normalize_options, normalize_template
+from ..room_overview_service import TABLE_HEADERS, collect, room_overview_image, table_rows
 from ..utils import today, valid_date
 from .admin_finance import finance_totals, query_transactions, split_payment_methods
 
@@ -23,9 +25,40 @@ def _pdf(content: bytes, filename: str) -> Response:
 
 @router.get("/rooms/overview.pdf")
 def export_room_overview(date: str = Query(""), floor: str = Query(""), db: Session = Depends(get_db), _: User = Depends(require_catalog_view)):
+    """教室安排 PDF：一页纸版式（不画汇总条、字号自动收小），方便直接打印贴公告栏。"""
     day = valid_date(date or today(), "查看日期")
-    content = room_overview_pdf(db, day, floor, db.get(AppSettings, 1))
+    content = room_overview_pdf(db, day, floor, db.get(AppSettings, 1), compact=True)
     return _pdf(content, f"wellness-rooms-{day}.pdf")
+
+
+def _image(content: bytes, filename: str, media_type: str) -> Response:
+    return Response(content=content, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store"})
+
+
+@router.get("/rooms/overview.png")
+def export_room_overview_png(date: str = Query(""), floor: str = Query(""), db: Session = Depends(get_db), _: User = Depends(require_catalog_view)):
+    """教室安排长图（PNG）：不分页，教室一行、时间横排，可直接发微信群。"""
+    day = valid_date(date or today(), "查看日期")
+    content = room_overview_image(db, day, floor, db.get(AppSettings, 1), "png")
+    return _image(content, f"wellness-rooms-{day}.png", "image/png")
+
+
+@router.get("/rooms/overview.jpg")
+def export_room_overview_jpg(date: str = Query(""), floor: str = Query(""), db: Session = Depends(get_db), _: User = Depends(require_catalog_view)):
+    """教室安排长图（JPG）：体积更小，适合手机上看。"""
+    day = valid_date(date or today(), "查看日期")
+    content = room_overview_image(db, day, floor, db.get(AppSettings, 1), "jpg")
+    return _image(content, f"wellness-rooms-{day}.jpg", "image/jpeg")
+
+
+@router.get("/rooms/overview.xlsx")
+def export_room_overview_xlsx(date: str = Query(""), floor: str = Query(""), db: Session = Depends(get_db), _: User = Depends(require_catalog_view)):
+    """教室安排 Excel：表头带自动筛选，可以自己再按教室、类型筛一遍。"""
+    day = valid_date(date or today(), "查看日期")
+    data = collect(db, day, floor)
+    content = build_table_workbook("教室安排", TABLE_HEADERS, table_rows(data["blocks"]), [30, 12, 14, 12, 20, 10, 40])
+    filename = f"wellness-rooms-{day}.xlsx"
+    return Response(content=content, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store"})
 
 
 @router.get("/transactions.pdf")
@@ -36,22 +69,31 @@ def export_transactions(date_from: str = Query(""), date_to: str = Query(""), ca
         raise HTTPException(400, "开始日期不能晚于结束日期")
     rows = query_transactions(db, start, end, category, member_id, payment_method)
     totals = finance_totals(db, rows, date_from=start, date_to=end, category=category, member_id=member_id, payment_method=payment_method)
-    totals["payment_label"] = "、".join(PAYMENT_LABELS.get(item, item) for item in split_payment_methods(payment_method)) or "全部"
+    totals["payment_label"] = "、".join(payment_label(item) for item in split_payment_methods(payment_method)) or "全部"
     content = transactions_pdf(rows, start, end, category, db.get(AppSettings, 1), totals)
     return _pdf(content, f"wellness-transactions-{start or 'all'}-{end or today()}.pdf")
 
 
+@router.get("/export/members/options")
+def export_member_options(db: Session = Depends(get_db), _: User = Depends(require_members_view)):
+    """导出对话框用的卡课产品清单：每个产品有多少位会员持有（有效卡 / 含已失效）。"""
+    return {"items": member_product_options(db)}
+
+
 @router.get("/export/members.xlsx")
-def export_members_xlsx(scope: str = Query("all"), month: str = Query(""), categories: str = Query(""), only_cards: bool = Query(True), with_photos: bool = Query(True), db: Session = Depends(get_db), _: User = Depends(require_members_view)):
+def export_members_xlsx(scope: str = Query("all"), month: str = Query(""), categories: str = Query(""), products: str = Query(""), only_cards: bool = Query(True), with_photos: bool = Query(True), active_only: bool = Query(True), db: Session = Depends(get_db), _: User = Depends(require_members_view)):
     """会员列表 Excel 导出：中文表头并嵌入会员照片；scope = all / new / renew_pending。
 
-    categories 支持多选卡种（团课 / 私教 / 年卡-组合套餐），only_cards 只导出真正买过卡的客户，
+    categories 支持多选卡种（团课 / 私教 / 年卡-组合套餐），products 进一步细化到具体卡课产品
+    （逗号分隔的产品 id），两者同时传时取交集；only_cards 只导出真正买过卡的客户，
+    active_only（默认开）把已失效的卡从卡种、金额与统计里剔除，
     with_photos 控制是否嵌入照片（外链照片会自动下载并缓存，文件会大一些）。
     """
     if scope not in {"all", "new", "renew_pending"}:
         raise HTTPException(400, "不支持的导出范围")
     wanted = [item for item in categories.split(",") if item]
-    content = build_member_workbook(db, scope, month, wanted, only_cards, with_photos)
+    product_ids = [int(item) for item in products.split(",") if item.strip().isdigit()]
+    content = build_member_workbook(db, scope, month, wanted, only_cards, with_photos, product_ids, active_only)
     filename = f"wellness-members-{scope}-{month or today()}.xlsx"
     return Response(content=content, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store"})
 

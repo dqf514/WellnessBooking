@@ -65,10 +65,11 @@ SENSITIVE_GET_SCOPES: tuple[tuple[str, str], ...] = (
     (r"/api/admin/documents/\d+/(view|download)", "members:write"),
     (r"/api/admin/members/\d+/documents", "members:write"),
     (r"/api/admin/export/members\.xlsx", "members:write"),
+    (r"/api/admin/export/members/options", "members:write"),
+    (r"/api/admin/rooms/overview\.(pdf|png|jpg|xlsx)", "schedule:write"),
     (r"/api/admin/members/\d+/export\.xlsx", "members:write"),
     (r"/api/admin/export/transactions\.pdf", "finance:write"),
     (r"/api/admin/transactions/\d+/receipt\.pdf", "finance:write"),
-    (r"/api/admin/export/rooms/overview\.pdf", "schedule:write"),
     (r"/api/admin/settings/receipt-preview\.pdf", "settings:write"),
     (r"/api/admin/(settings|users|logs|api-keys|api-key-logs)", "settings:write"),
     (r"/api/admin/sms-settings(/balance)?", "settings:write"),
@@ -98,8 +99,8 @@ def required_api_key_scope(request: Request) -> str | None:
         return "catalog:write"
     if path.startswith(("/api/admin/products", "/api/admin/transactions", "/api/admin/orders")):
         return "finance:write"
-    # 入账类别词典属于系统设置：写操作走 settings:write。
-    if path.startswith("/api/admin/transaction-categories"):
+    # 入账类别词典与结账方式词典属于系统设置：写操作走 settings:write。
+    if path.startswith(("/api/admin/transaction-categories", "/api/admin/payment-methods")):
         return "settings:write"
     if path.startswith(("/api/admin/settings", "/api/admin/users", "/api/admin/sms-settings", "/api/admin/import")):
         return "settings:write"
@@ -168,3 +169,5 @@ require_settings_view = require_capability("settings.view")
 require_settings_write = require_capability("settings.write")
 # 入账类别词典：所有岗位都要读（产品页、财务页的下拉），写仅管理员。
 require_categories_view = require_capability_any("finance.view", "products.view", "settings.view", "members.view")
+# 结账方式词典：购卡、消课入账、财务与报表都要读，写仅管理员。
+require_payment_methods_view = require_capability_any("finance.view", "products.view", "settings.view", "members.view", "bookings.view", "reports.view")

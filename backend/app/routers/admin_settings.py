@@ -12,17 +12,18 @@ from ..category_service import DEFAULT_TAX_RATE, RESERVED_CODES, refresh_cache
 from ..carousel_service import MAX_ITEMS, MAX_UPLOAD_BYTES, load_items, public_items, remove_image, save_items, store_image
 from ..config import UPLOAD_DIR
 from ..database import get_db
-from ..deps import require_categories_view, require_settings_view, require_settings_write
+from ..deps import require_categories_view, require_payment_methods_view, require_settings_view, require_settings_write
 from ..finance_service import SYSTEM_REVENUE_MODES
 from ..log_util import audit, sms_log
-from ..models import AppSettings, OperationLog, RolePermission, SmsSendLog, SmsSettings, TransactionCategory, User
+from ..models import AppSettings, OperationLog, PaymentMethod, RolePermission, SmsSendLog, SmsSettings, TransactionCategory, User
+from ..payment_service import RESERVED_PAYMENT_CODES, refresh_cache as refresh_payment_cache
 from ..phone_service import claim_phone
 from ..permissions import CAPABILITIES, ROLE_LABELS, load_overrides, permission_matrix, role_capabilities
 from ..recycle_service import move_to_recycle
 from ..receipt_service import RECEIPT_TEMPLATES, TEMPLATE_IDS, normalize_options, normalize_template, receipt_settings
 from ..runtime_flags import demo_login_locked
 from ..security import hash_password
-from ..serializers import transaction_category_dict, user_dict
+from ..serializers import payment_method_dict, transaction_category_dict, user_dict
 from ..sms_gateway import query_balance, send_sms_batch
 from ..sms_service import DEFAULT_BOOKING, DEFAULT_CANCEL, DEFAULT_REMINDER, get_settings, password_md5, sp_id
 from ..utils import as_bool, as_float, as_int, dt, valid_phone
@@ -439,6 +440,77 @@ def delete_transaction_category(category_id: int, db: Session = Depends(get_db),
     """移入回收站；被产品或流水引用的类别不允许删除，只能停用。"""
     result = move_to_recycle(db, "transaction-categories", category_id, user)
     refresh_cache(db)
+    return result
+
+
+@router.get("/payment-methods")
+def list_payment_methods(db: Session = Depends(get_db), _: User = Depends(require_payment_methods_view)):
+    """结账方式词典：购卡、消课入账、财务入账与报表的下拉都取这里。"""
+    rows = db.query(PaymentMethod).filter(PaymentMethod.deleted_at.is_(None)).order_by(PaymentMethod.sort_order, PaymentMethod.id).all()
+    return {"items": [payment_method_dict(row) for row in rows], "reserved_codes": sorted(RESERVED_PAYMENT_CODES)}
+
+
+def _payment_code(value) -> str:
+    code = str(value or "").strip().lower()
+    if not re.fullmatch(r"[a-z][a-z0-9_]{0,23}", code):
+        raise HTTPException(400, "结账方式代码需为 1-24 位小写字母、数字或下划线，且以字母开头")
+    if code in RESERVED_PAYMENT_CODES:
+        raise HTTPException(400, "该结账方式代码是系统保留字，请换一个")
+    return code
+
+
+@router.post("/payment-methods")
+def create_payment_method(payload: dict = Body(...), db: Session = Depends(get_db), user: User = Depends(require_settings_write)):
+    """新建结账方式。"""
+    code = _payment_code(payload.get("code"))
+    name = str(payload.get("name", "")).strip()
+    if not name:
+        raise HTTPException(400, "请填写结账方式名称")
+    if len(name) > 80:
+        raise HTTPException(400, "结账方式名称不能超过 80 个字")
+    if db.query(PaymentMethod).filter(PaymentMethod.code == code).first():
+        raise HTTPException(400, "该结账方式代码已存在（可能已移入回收站，请先恢复或换一个代码）")
+    row = PaymentMethod(code=code, name=name, name_en=str(payload.get("name_en", "")).strip()[:80], description=str(payload.get("description", "")).strip(), sort_order=as_int(payload.get("sort_order"), "排序", default=0), active=as_bool(payload.get("active"), "启用状态") if "active" in payload else True)
+    db.add(row)
+    db.flush()
+    audit(db, user, "settings", "create", "payment_method", row.id, {"code": code, "name": name})
+    db.commit()
+    refresh_payment_cache(db)
+    return payment_method_dict(row)
+
+
+@router.patch("/payment-methods/{method_id}")
+def update_payment_method(method_id: int, payload: dict = Body(...), db: Session = Depends(get_db), user: User = Depends(require_settings_write)):
+    """修改结账方式；代码是稳定键，创建后不可改。"""
+    row = db.get(PaymentMethod, method_id)
+    if not row or row.deleted_at is not None:
+        raise HTTPException(404, "结账方式不存在")
+    if "code" in payload and _payment_code(payload.get("code")) != row.code:
+        raise HTTPException(400, "结账方式代码创建后不能修改")
+    if "name" in payload:
+        name = str(payload.get("name", "")).strip()
+        if not name:
+            raise HTTPException(400, "请填写结账方式名称")
+        row.name = name[:80]
+    if "name_en" in payload:
+        row.name_en = str(payload.get("name_en", "")).strip()[:80]
+    if "description" in payload:
+        row.description = str(payload.get("description", "")).strip()
+    if "sort_order" in payload:
+        row.sort_order = as_int(payload.get("sort_order"), "排序", default=row.sort_order or 0)
+    if "active" in payload:
+        row.active = as_bool(payload.get("active"), "启用状态")
+    audit(db, user, "settings", "update", "payment_method", row.id, {"code": row.code, "name": row.name})
+    db.commit()
+    refresh_payment_cache(db)
+    return payment_method_dict(row)
+
+
+@router.delete("/payment-methods/{method_id}")
+def delete_payment_method(method_id: int, db: Session = Depends(get_db), user: User = Depends(require_settings_write)):
+    """移入回收站；已被流水引用的结账方式不允许删除，只能停用。"""
+    result = move_to_recycle(db, "payment-methods", method_id, user)
+    refresh_payment_cache(db)
     return result
 
 

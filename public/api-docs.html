@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#173f35">
-  <meta name="description" content="音昱 Wellness 完整 API 对接文档，覆盖 172 个接口、权限、字段、业务规则与示例。">
+  <meta name="description" content="音昱 Wellness 完整 API 对接文档，覆盖 180 个接口、权限、字段、业务规则与示例。">
   <meta name="generator" content="docs/build_api_docs.py">
   <link id="api-favicon" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='18' fill='%23173f35'/%3E%3Cpath d='M28 6C15 7 8 13 8 23c7 1 15-2 20-17ZM8 29c3-8 8-12 16-17' fill='none' stroke='%23e9efe7' stroke-width='1.5'/%3E%3C/svg%3E">
   <title>API 对接文档 · 音昱 Wellness</title>
@@ -33,7 +33,7 @@
     <aside class="sidebar" aria-label="API 文档目录">
       <label class="search-label"><span>搜索接口、字段或业务规则</span><input class="search-input" id="api-search" type="search" placeholder="例如：签到、退款、bookings" autocomplete="off"><span class="search-hint">按 / 快速搜索，Esc 清空</span></label>
       <p class="search-results" id="search-results" aria-live="polite"></p>
-      <p class="toc-title">API REFERENCE · 172 ENDPOINTS</p>
+      <p class="toc-title">API REFERENCE · 180 ENDPOINTS</p>
       <nav><ul class="toc-list"><li><a href="#1-接入基础">1. 接入基础</a></li>
 <li><a href="#2-通用数据结构">2. 通用数据结构</a></li>
 <li><a href="#3-健康检查与员工认证-9">3. 健康检查与员工认证（9）</a></li>
@@ -46,13 +46,15 @@
 <li><a href="#10-场馆-品牌与账号-13">10. 场馆、品牌与账号（13）</a></li>
 <li><a href="#11-短信与审计日志-5">11. 短信与审计日志（5）</a></li>
 <li><a href="#12-api-key-管理与调用日志-6">12. API Key 管理与调用日志（6）</a></li>
-<li><a href="#13-数据导出-备份与恢复-15">13. 数据导出、备份与恢复（15）</a></li>
+<li><a href="#13-数据导出-备份与恢复-16">13. 数据导出、备份与恢复（16）</a></li>
 <li><a href="#14-典型业务调用顺序">14. 典型业务调用顺序</a></li>
 <li><a href="#15-对接检查清单">15. 对接检查清单</a></li>
 <li><a href="#16-回收站与-180-天保留-4">16. 回收站与 180 天保留（4）</a></li>
 <li><a href="#17-品牌-pdf-导出与账单-4">17. 品牌 PDF 导出与账单（4）</a></li>
 <li><a href="#18-会员群发通知-4">18. 会员群发通知（4）</a></li>
-<li><a href="#19-入账类别词典与税率-4">19. 入账类别词典与税率（4）</a></li></ul></nav>
+<li><a href="#19-入账类别词典与税率-4">19. 入账类别词典与税率（4）</a></li>
+<li><a href="#20-结账方式-支付方式-词典-4">20. 结账方式（支付方式）词典（4）</a></li>
+<li><a href="#21-教室安排长图与-excel-导出-3">21. 教室安排长图与 Excel 导出（3）</a></li></ul></nav>
       <div class="sidebar-bottom"><a href="/openapi.json" target="_blank" rel="noreferrer">下载 OpenAPI JSON ↗</a><a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md" target="_blank" rel="noreferrer">GitHub Markdown 源文档 ↗</a><a href="/help.html">← 返回系统操作指南</a></div>
     </aside>
     <main class="docs-main" id="api-content">
@@ -68,16 +70,18 @@
 <option value="10-场馆-品牌与账号-13">10. 场馆、品牌与账号（13）</option>
 <option value="11-短信与审计日志-5">11. 短信与审计日志（5）</option>
 <option value="12-api-key-管理与调用日志-6">12. API Key 管理与调用日志（6）</option>
-<option value="13-数据导出-备份与恢复-15">13. 数据导出、备份与恢复（15）</option>
+<option value="13-数据导出-备份与恢复-16">13. 数据导出、备份与恢复（16）</option>
 <option value="14-典型业务调用顺序">14. 典型业务调用顺序</option>
 <option value="15-对接检查清单">15. 对接检查清单</option>
 <option value="16-回收站与-180-天保留-4">16. 回收站与 180 天保留（4）</option>
 <option value="17-品牌-pdf-导出与账单-4">17. 品牌 PDF 导出与账单（4）</option>
 <option value="18-会员群发通知-4">18. 会员群发通知（4）</option>
-<option value="19-入账类别词典与税率-4">19. 入账类别词典与税率（4）</option></select></label>
+<option value="19-入账类别词典与税率-4">19. 入账类别词典与税率（4）</option>
+<option value="20-结账方式-支付方式-词典-4">20. 结账方式（支付方式）词典（4）</option>
+<option value="21-教室安排长图与-excel-导出-3">21. 教室安排长图与 Excel 导出（3）</option></select></label>
       <div class="search-empty" id="search-empty" hidden>没有匹配的接口。可尝试“预约”“卡”“settings”或清空搜索。</div>
       <h1 id="音昱-wellness-api-对接文档">音昱 Wellness API 对接文档<a class="anchor" href="#音昱-wellness-api-对接文档" aria-label="链接到此节">#</a></h1>
-<aside class="callout">版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 <strong>172 个 HTTP 接口</strong>。 文档更新：2026-11-30 · 功能基线：预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税。 在线交互文档：<code>/docs</code>（Swagger UI）、<code>/redoc</code>（ReDoc）；原始 OpenAPI 3 定义：<code>/openapi.json</code>。接口路径、方法、参数和实时响应结构以同版本 <code>/openapi.json</code> 为最终依据。</aside>
+<aside class="callout">版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 <strong>180 个 HTTP 接口</strong>。 文档更新：2026-12-09 · 功能基线：预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税、结账方式词典与挂账、会员导出按卡课产品细化、教室安排长图与 Excel 导出、教室总览拖动改约。 在线交互文档：<code>/docs</code>（Swagger UI）、<code>/redoc</code>（ReDoc）；原始 OpenAPI 3 定义：<code>/openapi.json</code>。接口路径、方法、参数和实时响应结构以同版本 <code>/openapi.json</code> 为最终依据。</aside>
 <h2 id="1-接入基础">1. 接入基础<a class="anchor" href="#1-接入基础" aria-label="链接到此节">#</a></h2>
 <h3 id="1-1-服务地址">1.1 服务地址<a class="anchor" href="#1-1-服务地址" aria-label="链接到此节">#</a></h3>
 <div class="table-wrap"><table>
@@ -135,21 +139,21 @@
 </tbody>
 </table></div>
 <p>要点：</p>
-<ul><li>移入回收站按资源类型校验，只能删除自己具备写入能力的资源（见第 16 节）；读取回收站、恢复和彻底删除仅管理员可用。</li><li>API Key 的实际权限是“密钥 scopes”与“创建人当前角色能力”的交集，两者任一不满足即返回 <code>403</code>。</li><li>少数入口按“满足其中一项能力”开放：财务入账页面对具备 <code>finance.view</code> 的角色返回完整流水，对仅有 <code>revenue.write</code> 的前台只提供电子码核销；入账类别词典的读取接口对具备 <code>finance.view</code> / <code>products.view</code> / <code>settings.view</code> / <code>members.view</code> 中任意一项的角色开放，写入仍需 <code>settings.write</code>。</li><li>完整矩阵可通过 <code>GET /api/admin/role-permissions</code> 查询（管理员）；后台「系统设置 → 账号权限」里可以直接勾选调整，保存后立即生效（<code>PUT /api/admin/role-permissions</code>）。</li><li>上表是<strong>出厂默认值</strong>。管理员在后台勾选保存后，实际生效的矩阵以 <code>GET /api/admin/role-permissions</code> 返回为准；管理员角色固定不可编辑，避免把所有人挡在系统外。</li></ul>
+<ul><li>移入回收站按资源类型校验，只能删除自己具备写入能力的资源（见第 16 节）；读取回收站、恢复和彻底删除仅管理员可用。</li><li>API Key 的实际权限是“密钥 scopes”与“创建人当前角色能力”的交集，两者任一不满足即返回 <code>403</code>。</li><li>少数入口按“满足其中一项能力”开放：财务入账页面对具备 <code>finance.view</code> 的角色返回完整流水，对仅有 <code>revenue.write</code> 的前台只提供电子码核销；入账类别词典的读取接口对具备 <code>finance.view</code> / <code>products.view</code> / <code>settings.view</code> / <code>members.view</code> 中任意一项的角色开放，写入仍需 <code>settings.write</code>；结账方式词典的读取接口再多开 <code>bookings.view</code> 与 <code>reports.view</code>（预约、消课入账与报表都要用下拉），写入同样需 <code>settings.write</code>。</li><li>完整矩阵可通过 <code>GET /api/admin/role-permissions</code> 查询（管理员）；后台「系统设置 → 账号权限」里可以直接勾选调整，保存后立即生效（<code>PUT /api/admin/role-permissions</code>）。</li><li>上表是<strong>出厂默认值</strong>。管理员在后台勾选保存后，实际生效的矩阵以 <code>GET /api/admin/role-permissions</code> 返回为准；管理员角色固定不可编辑，避免把所有人挡在系统外。</li></ul>
 <h3 id="1-5-api-key-接入鉴权">1.5 API Key 接入鉴权<a class="anchor" href="#1-5-api-key-接入鉴权" aria-label="链接到此节">#</a></h3>
 <p>系统对接可在“系统设置 → API 密钥”创建独立凭证，调用后台接口时发送：</p>
 <div class="code-block"><button class="copy-code" type="button">复制</button><pre><code class="language-http">X-API-Key: &lt;完整 API Key&gt;</code></pre></div>
-<ul><li>密钥以 <code>yyk_</code> 开头，服务端只保存 SHA-256 哈希；完整明文仅在创建或轮换响应中返回一次，之后只能查看 <code>前缀…后四位</code>。</li><li>不要把密钥放在 URL、前端代码或公开仓库中。<code>Authorization: Bearer</code> 与 <code>X-API-Key</code> 不能同时使用，否则返回 <code>400</code>。</li><li>API Key 复用创建人的员工身份，实际权限是“创建人当前角色允许范围”和“密钥 scopes”的交集。创建人停用后密钥立即不可用，角色降级也会进一步受限。</li><li>无效、停用、过期或已删除密钥返回 <code>401</code>；角色或 scope 不足返回 <code>403</code>。写操作不会因为有 <code>read</code> 而自动获得权限。</li><li>API Key 仅用于 <code>/api/admin</code> 业务接口，不能访问会员个人接口、查询员工身份、修改密码，也不能管理 API Key；密钥管理只接受管理员 JWT 登录会话。</li><li><code>GET /api/admin/role-permissions</code> 属于系统内部权限信息，即使只读 scope 也不返回，需 <code>settings:write</code>。</li><li><strong>敏感只读接口不走 <code>read</code></strong>：备份列表与下载、CSV 导出、会员附件查看与下载、会员整包导出、流水/小票 PDF、教室总览 PDF、系统设置、员工账号、操作日志、短信设置、API Key 列表与调用日志这些 <code>GET</code>，必须带对应的写 scope（见下表）。只读密钥调用它们返回 <code>403</code>。</li><li>每次携带 <code>yyk_</code> 前缀密钥的请求都会记录方法、路径、状态码、IP、User-Agent 和时间，日志不记录完整密钥或 Query String。</li></ul>
+<ul><li>密钥以 <code>yyk_</code> 开头，服务端只保存 SHA-256 哈希；完整明文仅在创建或轮换响应中返回一次，之后只能查看 <code>前缀…后四位</code>。</li><li>不要把密钥放在 URL、前端代码或公开仓库中。<code>Authorization: Bearer</code> 与 <code>X-API-Key</code> 不能同时使用，否则返回 <code>400</code>。</li><li>API Key 复用创建人的员工身份，实际权限是“创建人当前角色允许范围”和“密钥 scopes”的交集。创建人停用后密钥立即不可用，角色降级也会进一步受限。</li><li>无效、停用、过期或已删除密钥返回 <code>401</code>；角色或 scope 不足返回 <code>403</code>。写操作不会因为有 <code>read</code> 而自动获得权限。</li><li>API Key 仅用于 <code>/api/admin</code> 业务接口，不能访问会员个人接口、查询员工身份、修改密码，也不能管理 API Key；密钥管理只接受管理员 JWT 登录会话。</li><li><code>GET /api/admin/role-permissions</code> 属于系统内部权限信息，即使只读 scope 也不返回，需 <code>settings:write</code>。</li><li><strong>敏感只读接口不走 <code>read</code></strong>：备份列表与下载、CSV 导出、会员附件查看与下载、会员整包导出、会员导出产品清单、流水/小票 PDF、教室总览 PDF / 长图 / Excel、系统设置、员工账号、操作日志、短信设置、API Key 列表与调用日志这些 <code>GET</code>，必须带对应的写 scope（见下表）。只读密钥调用它们返回 <code>403</code>。</li><li>每次携带 <code>yyk_</code> 前缀密钥的请求都会记录方法、路径、状态码、IP、User-Agent 和时间，日志不记录完整密钥或 Query String。</li></ul>
 <div class="table-wrap"><table>
 <thead><tr><th>scope</th><th>权限范围</th></tr></thead>
 <tbody>
 <tr><td><code>read</code></td><td>后台业务数据与报表读取（<strong>不含</strong>备份、附件、整包导出、系统设置、员工账号、日志与 API Key 列表）</td></tr>
-<tr><td><code>members:write</code></td><td>会员、会员卡、会员记录（含 <code>PATCH /api/admin/records/{id}</code>）、爽约限制、合同文件与会员群发通知写入；<strong>含附件查看与下载、会员整包导出</strong></td></tr>
+<tr><td><code>members:write</code></td><td>会员、会员卡、会员记录（含 <code>PATCH /api/admin/records/{id}</code>）、爽约限制、合同文件与会员群发通知写入；<strong>含附件查看与下载、会员整包导出与会员导出产品清单</strong></td></tr>
 <tr><td><code>bookings:write</code></td><td>后台添加预约、签到、取消签到、完成、取消和爽约</td></tr>
-<tr><td><code>schedule:write</code></td><td>排课、复制周课表、教室占用与 Outlook 日历导入写入</td></tr>
+<tr><td><code>schedule:write</code></td><td>排课、复制周课表、教室占用与 Outlook 日历导入写入；<strong>含教室总览 PDF / 长图 / Excel 导出</strong></td></tr>
 <tr><td><code>catalog:write</code></td><td>课程、教室和教练基础资料写入</td></tr>
 <tr><td><code>finance:write</code></td><td>产品、手工入账、退款、电子码核销、会员卡升额与私教消课营收入账</td></tr>
-<tr><td><code>settings:write</code></td><td>场馆、品牌、员工账号、短信设置与入账类别词典写入</td></tr>
+<tr><td><code>settings:write</code></td><td>场馆、品牌、员工账号、短信设置、入账类别词典与结账方式词典写入</td></tr>
 <tr><td><code>maintenance:write</code></td><td>数据导入导出、备份（含列表与下载）和恢复</td></tr>
 </tbody>
 </table></div>
@@ -1072,7 +1076,7 @@
 <h4 id="get-api-admin-api-key-logs"><span class="method method-get">GET</span><a href="#get-api-admin-api-key-logs" class="route">/api/admin/api-key-logs</a></h4>
 <ul><li><strong>权限</strong>：管理员登录会话。</li><li><strong>Query</strong>：<code>key_id</code>（0 表示全部）、<code>result=all|success|denied</code>、<code>page</code>（≥1）、<code>q</code>（按密钥名称、路径或 IP 模糊搜索）。</li><li><code>success</code> 为状态码小于 400，<code>denied</code> 为状态码大于等于 400。</li><li><strong>响应</strong>：<code>{ items, total, page, page_size: 20 }</code>，按日志 ID 倒序。</li><li>日志项：<code>id</code>、<code>api_key_id</code>、<code>key_name</code>、<code>key_prefix</code>、<code>method</code>、<code>path</code>、<code>status_code</code>、<code>ip</code>、<code>user_agent</code>、<code>created_at</code>。</li><li>无效或过期密钥的拒绝请求也会记录；路径不含 Query String，日志中不会出现完整密钥。</li></ul>
 </section>
-<h2 id="13-数据导出-备份与恢复-15">13. 数据导出、备份与恢复（15）<a class="anchor" href="#13-数据导出-备份与恢复-15" aria-label="链接到此节">#</a></h2>
+<h2 id="13-数据导出-备份与恢复-16">13. 数据导出、备份与恢复（16）<a class="anchor" href="#13-数据导出-备份与恢复-16" aria-label="链接到此节">#</a></h2>
 <aside class="callout">以下接口均需管理员。备份工具只支持 SQLite 文件数据库；数据库备份不包含 <code>/uploads</code> 中的合同、Logo 等文件，完整灾难恢复还需另行备份上传目录。</aside>
 <h3 id="13-1-立即一致性备份">13.1 立即一致性备份<a class="anchor" href="#13-1-立即一致性备份" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/maintenance/backup-db">
@@ -1127,24 +1131,29 @@
 <h3 id="13-11-导出会员名单-excel">13.11 导出会员名单 Excel<a class="anchor" href="#13-11-导出会员名单-excel" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/export/members.xlsx">
 <h4 id="get-api-admin-export-members-xlsx"><span class="method method-get">GET</span><a href="#get-api-admin-export-members-xlsx" class="route">/api/admin/export/members.xlsx</a></h4>
-<ul><li><strong>权限</strong>：需 <code>members.view</code>；API Key 需 <code>read</code> 范围。</li><li><strong>Query</strong>：<code>scope</code> 取 <code>all</code>（全部会员）、<code>new</code>（当月新进会员）、<code>renew_pending</code>（当月未续会会员），默认 <code>all</code>；<code>month</code> 为统计月份 <code>YYYY-MM</code>，<code>scope=all</code> 时忽略；<code>categories</code> 为卡种多选（英文逗号分隔，如 <code>group,private,annual</code>，为空表示不限）；<code>only_cards</code> 默认 <code>true</code>，只导出真正买过卡的客户，设为 <code>false</code> 才包含未开卡的散客；<code>with_photos</code> 默认 <code>true</code>，设为 <code>false</code> 则不嵌入照片。</li><li><strong>响应</strong>：<code>application/vnd.openxmlformats-officedocument.spreadsheetml.sheet</code> 文件流，<code>Content-Disposition: attachment</code>。</li><li>工作表名为“会员列表”，中文表头：会员姓名、照片、手机号码、生日、性别、会员卡类别、合同总金额、购买时间、到期时间、会籍归属、会员时长、备注、邮件地址；首行冻结。</li><li>会员照片直接嵌入“照片”列单元格（无照片留空），其余列取该会员当前有效会员卡的汇总数据。</li><li>照片来源有两种：后台本地上传的照片直接读取；历史数据里的外链照片会在导出时自动下载，并统一转成 96 像素的 JPEG 缩略图缓存到 <code>backend/data/photo-cache/</code>，同一地址只下载一次，文件因此会大一些。取不到或格式异常的照片跳过，并在“卡种统计”页写明「照片：已嵌入 N 张，M 张未能取得」。</li><li><code>with_photos=false</code> 时完全不出网，导出更快，文件也更小。</li><li><code>categories</code> 与 <code>GET /api/admin/members</code> 的卡种口径一致：<code>group</code> 团课、<code>private</code> 私教与评估、<code>annual</code> 年卡与组合套餐。</li></ul>
+<ul><li><strong>权限</strong>：需 <code>members.view</code>；API Key 需 <code>members:write</code> 范围（一次性吐出整份会员名单）。</li><li><strong>Query</strong>：</li><li><code>scope</code> 取 <code>all</code>（全部会员）、<code>new</code>（当月新进会员）、<code>renew_pending</code>（当月未续会会员），默认 <code>all</code>；<code>month</code> 为统计月份 <code>YYYY-MM</code>，<code>scope=all</code> 时忽略；</li><li><code>categories</code> 为卡种多选（英文逗号分隔，如 <code>group,private,annual</code>，为空表示不限）；</li><li><code>products</code> 为<strong>具体卡课产品</strong>多选（英文逗号分隔的产品 id，为空表示不限），与 <code>categories</code> 同时传时取交集；可选清单见 13.12；</li><li><code>only_cards</code> 默认 <code>true</code>，只导出真正买过卡的客户，设为 <code>false</code> 才包含未开卡的散客；</li><li><code>active_only</code> 默认 <code>true</code>，只把<strong>有效卡</strong>计入卡种、金额与统计；设为 <code>false</code> 才按含已失效卡的历史全量统计；</li><li><code>with_photos</code> 默认 <code>true</code>，设为 <code>false</code> 则不嵌入照片。</li><li><strong>响应</strong>：<code>application/vnd.openxmlformats-officedocument.spreadsheetml.sheet</code> 文件流，<code>Content-Disposition: attachment</code>。</li><li>工作簿含两张表：「会员列表」与「卡种统计」，<strong>两张表的首行都开启了 Excel 自动筛选</strong>（配合冻结首行），导出的人可以自己在 Excel 里按卡种、会籍归属、到期时间再筛一遍。</li><li>「会员列表」中文表头：会员姓名、照片、手机号码、生日、性别、会员卡类别、合同总金额、购买时间、到期时间、会籍归属、会员时长、备注、邮件地址；首行冻结。</li><li>会员照片直接嵌入“照片”列单元格（无照片留空），其余列取该会员当前有效会员卡的汇总数据。</li><li>照片来源有两种：后台本地上传的照片直接读取；历史数据里的外链照片会在导出时自动下载，并统一转成 96 像素的 JPEG 缩略图缓存到 <code>backend/data/photo-cache/</code>，同一地址只下载一次，文件因此会大一些。取不到或格式异常的照片跳过，并在“卡种统计”页写明「照片：已嵌入 N 张，M 张未能取得」。</li><li><code>with_photos=false</code> 时完全不出网，导出更快，文件也更小。</li><li><code>categories</code> 与 <code>GET /api/admin/members</code> 的卡种口径一致：<code>group</code> 团课、<code>private</code> 私教与评估、<code>annual</code> 年卡与组合套餐。</li><li><strong>「有效卡」与全系统统一的卡片状态口径一致</strong>（<code>backend/app/card_state.py</code>）：只有「正常」与「未激活」（开卡日期待定）算有效；已过期、已用完、已销卡、已升卡、请假停卡中的卡在 <code>active_only=true</code> 时一律不计入。</li><li>「卡种统计」页按<strong>会员</strong>去重：同一位会员买了两张同名卡只算一次，因此「年卡会员」的人数与实际持卡人数一致，不会出现“卡张数比人多”的情况；表末附「统计口径」「失效卡」「照片」三行说明。</li></ul>
 </section>
-<h3 id="13-12-导出客户档案-excel-一张-excel-多张-sheet">13.12 导出客户档案 Excel（一张 Excel、多张 Sheet）<a class="anchor" href="#13-12-导出客户档案-excel-一张-excel-多张-sheet" aria-label="链接到此节">#</a></h3>
+<h3 id="13-12-会员导出可选卡课产品清单">13.12 会员导出可选卡课产品清单<a class="anchor" href="#13-12-会员导出可选卡课产品清单" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/admin/export/members/options">
+<h4 id="get-api-admin-export-members-options"><span class="method method-get">GET</span><a href="#get-api-admin-export-members-options" class="route">/api/admin/export/members/options</a></h4>
+<ul><li><strong>权限</strong>：需 <code>members.view</code>；API Key 需 <code>members:write</code> 范围（一次性吐出全部卡课产品的持卡人数）。</li><li><strong>响应</strong>：<code>{ items: [{ id, name, name_en, category, category_label, active, sort_order, valid_members, all_members }] }</code>。</li><li>按卡种分组（年卡/组合套餐 → 团课 → 私教 → 评估 → 工作坊 → 培训课），组内按产品排序编号与名称排列；已停用或已删除但仍有会员持有的产品也列出来。</li><li><code>valid_members</code> 是当前持有该产品<strong>有效卡</strong>的会员数，<code>all_members</code> 是含已失效卡在内的历史持卡会员数。导出对话框据此提示“这个产品现在还有几位会员”，避免导出大批无效数据。</li><li>后台「会员 → 导出」对话框用它渲染多选清单；选中的产品 id 以 <code>products</code> 参数传给 <code>GET /api/admin/export/members.xlsx</code>。</li></ul>
+</section>
+<h3 id="13-13-导出客户档案-excel-一张-excel-多张-sheet">13.13 导出客户档案 Excel（一张 Excel、多张 Sheet）<a class="anchor" href="#13-13-导出客户档案-excel-一张-excel-多张-sheet" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/members/{member_id}/export.xlsx">
 <h4 id="get-api-admin-members-member-id-export-xlsx"><span class="method method-get">GET</span><a href="#get-api-admin-members-member-id-export-xlsx" class="route">/api/admin/members/{member_id}/export.xlsx</a></h4>
 <ul><li><strong>权限</strong>：需 <code>members.view</code>；API Key 需 <code>read</code> 范围。</li><li><strong>路径</strong>：<code>member_id</code> 为会员主键；会员不存在或已进回收站时返回 404。</li><li><strong>响应</strong>：<code>application/vnd.openxmlformats-officedocument.spreadsheetml.sheet</code> 文件流，<code>Content-Disposition: attachment</code>，文件名 <code>wellness-member-{member_id}-{日期}.xlsx</code>。</li><li>一份工作簿共 11 张 Sheet，覆盖客户档案页面上的全部数据（档案页的上课记录是分页懒加载的，这里导出的是全量）：</li><li>「基本信息」：姓名、手机号、性别、生日、来源、会籍归属、微信号、邮件地址、紧急联系人、建档时间、会员时长、备注，外加持卡数、上课记录总数、已消课 / 取消 / 爽约次数、累计消费金额等汇总项；有照片时嵌入右上角（外链照片同样会自动下载并缓存）。</li><li>「会员卡」：本人卡与共享卡逐张列出（卡号、卡种、购卡时间、开卡日、到期日、金额、总次数、剩余次数、权益明细、卡状态、冻结期间、共享给、备注）。</li><li>「团课预约记录」「私教预约记录」「其它预约记录」：按课程类型拆分的全部预约记录（预约编号、开课日期与时间、课程、课程类型、教练、教室、预约用卡、状态、预约 / 签到 / 取消时间、是否消课、来源、备注）。</li><li>「私教跟进记录」「体测评估」：会员记录（记录编号、日期、类型、标题、内容、教练）。</li><li>「消费记录」：全部入账流水（流水编号、日期、类别、摘要、支付方式、金额、状态、流水类型、营收口径、现金实收、关联预约、核销码、操作人、备注）。</li><li>「体验券」「提醒」「合同与资料」：券、会员提醒与上传的合同 / 评估文件清单。</li></ul>
 </section>
-<h3 id="13-13-上传勤鸟导出压缩包导入历史数据">13.13 上传勤鸟导出压缩包导入历史数据<a class="anchor" href="#13-13-上传勤鸟导出压缩包导入历史数据" aria-label="链接到此节">#</a></h3>
+<h3 id="13-14-上传勤鸟导出压缩包导入历史数据">13.14 上传勤鸟导出压缩包导入历史数据<a class="anchor" href="#13-14-上传勤鸟导出压缩包导入历史数据" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/import/rocketbird/upload">
 <h4 id="post-api-admin-import-rocketbird-upload"><span class="method method-post">POST</span><a href="#post-api-admin-import-rocketbird-upload" class="route">/api/admin/import/rocketbird/upload</a></h4>
 <ul><li><strong>权限</strong>：需 <code>settings.write</code>，且只接受员工登录会话（API Key 会被拒绝）。</li><li><strong>multipart</strong>：<code>file</code>（ZIP，最大 200MB，仅接受 <code>.zip</code>）、<code>dry_run</code>（默认 <code>false</code>，为 <code>true</code> 时只统计不写库）、<code>include_logs</code>（默认 <code>true</code>，是否导入勤鸟操作日志）。</li><li>压缩包内需包含勤鸟导出的 CSV，至少包括 <code>members.csv</code>、<code>member_cards.csv</code>、<code>sign_logs.csv</code>、<code>finance_flow.csv</code>；系统会自动在解压目录中定位真正存放 CSV 的那一层。</li><li><strong>响应</strong>：<code>{ source, directory, dry_run, tables, warnings, notes }</code>。</li><li><code>tables</code> 为逐表统计：<code>{ 数据表名: { read, created, skipped } }</code>。</li><li><code>warnings</code> 为需要人工确认的提示，<code>notes</code> 为口径说明。</li><li>解压时逐个校验压缩包内路径，拒绝 <code>../</code> 之类的目录穿越；导入结束（含出错）后自动清理解压出来的临时目录。</li><li>导入按外部 ID 幂等：外部 ID 由来源字段拼成（勤鸟主键或可复现的组合键），重复导入同一批数据时各表 <code>created</code> 均为 0，不会产生重复会员、卡、预约与流水，也不会覆盖已有档案。</li><li>勤鸟的课种、教室、教练、卡产品名称是中英文混在一起的（如「瑜伽拉伸与声音共振 Yogic Stretch &amp; Sound Resonance」）。导入时自动拆开：中文写进 <code>name</code>，英文写进 <code>name_en</code>，界面与导出不再中英文混排；原文名仍会作为匹配键保留，排期与签到表里的截断名照样能对上。</li><li>若压缩包里的 CSV 已经带有「课程中文名 / 课程英文名、教室中文名 / 教室英文名、教练中文名 / 教练英文名、卡中文名 / 卡英文名」这些列（由 <code>backend/scripts/adapt_rocketbird_export.py</code> 生成），优先采用列里的写法。</li><li>正式导入会写入一条操作日志（分类 <code>data_import</code>）。</li></ul>
 </section>
-<h3 id="13-14-从服务器目录导入勤鸟历史数据">13.14 从服务器目录导入勤鸟历史数据<a class="anchor" href="#13-14-从服务器目录导入勤鸟历史数据" aria-label="链接到此节">#</a></h3>
+<h3 id="13-15-从服务器目录导入勤鸟历史数据">13.15 从服务器目录导入勤鸟历史数据<a class="anchor" href="#13-15-从服务器目录导入勤鸟历史数据" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/import/rocketbird/path">
 <h4 id="post-api-admin-import-rocketbird-path"><span class="method method-post">POST</span><a href="#post-api-admin-import-rocketbird-path" class="route">/api/admin/import/rocketbird/path</a></h4>
-<ul><li><strong>权限</strong>：需 <code>settings.write</code>，且只接受员工登录会话（API Key 会被拒绝）。</li><li><strong>请求体</strong>：<code>{ path, dry_run?, include_logs? }</code>。<code>path</code> 为服务器上存放勤鸟导出 CSV 的目录，必须包含 <code>members.csv</code>、<code>member_cards.csv</code>、<code>sign_logs.csv</code>、<code>finance_flow.csv</code>。</li><li><strong>响应</strong>：同 13.12 的导入报告。</li><li>适用于在线服务器上已经放好导出文件、避免经浏览器上传大压缩包的场景。</li></ul>
+<ul><li><strong>权限</strong>：需 <code>settings.write</code>，且只接受员工登录会话（API Key 会被拒绝）。</li><li><strong>请求体</strong>：<code>{ path, dry_run?, include_logs? }</code>。<code>path</code> 为服务器上存放勤鸟导出 CSV 的目录，必须包含 <code>members.csv</code>、<code>member_cards.csv</code>、<code>sign_logs.csv</code>、<code>finance_flow.csv</code>。</li><li><strong>响应</strong>：同 13.14 的导入报告。</li><li>适用于在线服务器上已经放好导出文件、避免经浏览器上传大压缩包的场景。</li></ul>
 </section>
-<h3 id="13-15-一键清除全部数据-短信清除码">13.15 一键清除全部数据（短信清除码）<a class="anchor" href="#13-15-一键清除全部数据-短信清除码" aria-label="链接到此节">#</a></h3>
+<h3 id="13-16-一键清除全部数据-短信清除码">13.16 一键清除全部数据（短信清除码）<a class="anchor" href="#13-16-一键清除全部数据-短信清除码" aria-label="链接到此节">#</a></h3>
 <p>清除码只通过短信发送到系统内置手机号 <code>18602113774</code>，接口与界面都不会回显清除码本身； 执行清除还需要原样输入确认口令，避免误触。两个接口都只接受员工登录会话，API Key 会被拒绝。</p>
 <section class="endpoint" data-search="post /api/admin/maintenance/wipe/request-code">
 <h4 id="post-api-admin-maintenance-wipe-request-code"><span class="method method-post">POST</span><a href="#post-api-admin-maintenance-wipe-request-code" class="route">/api/admin/maintenance/wipe/request-code</a></h4>
@@ -1262,7 +1271,7 @@ const dashboard = await api(&quot;/api/admin/dashboard&quot;, {
 <h3 id="17-1-导出某日教室安排">17.1 导出某日教室安排<a class="anchor" href="#17-1-导出某日教室安排" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/rooms/overview.pdf">
 <h4 id="get-api-admin-rooms-overview-pdf"><span class="method method-get">GET</span><a href="#get-api-admin-rooms-overview-pdf" class="route">/api/admin/rooms/overview.pdf</a></h4>
-<ul><li><strong>权限</strong>：只读（<code>catalog.view</code>）；<strong>Query</strong>：<code>date</code>（默认今日）、<code>floor</code> 可选。</li><li>包含所选日期的团课、私教/评估、工作坊、培训及内部/公司/企业活动；列为课程/活动名称、类型、时间、教练、教室、预约人数和备注。</li><li>预约人数显示“已约/容量”，内部占用不显示人数；按开始时间、教室和名称排序。</li></ul>
+<ul><li><strong>权限</strong>：只读（<code>catalog.view</code>）；<strong>Query</strong>：<code>date</code>（默认今日）、<code>floor</code> 可选。</li><li>包含所选日期的团课、私教/评估、工作坊、培训及内部/公司/企业活动；列为课程/活动名称、类型、时间、教练、教室、预约人数和备注。</li><li>预约人数显示“已约/容量”，内部占用不显示人数；按开始时间、教室和名称排序。</li><li><strong>固定一页</strong>：不印抬头合计色带，表格自动缩小字号与行距直到整天的安排排进一页 A4 横向，可直接打印贴在前台；当天条目实在太多时才会溢出到第二页。</li><li>同一份数据的图片与 Excel 版本见第 21 节。</li></ul>
 </section>
 <h3 id="17-2-导出财务流水-pdf">17.2 导出财务流水 PDF<a class="anchor" href="#17-2-导出财务流水-pdf" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/transactions.pdf">
@@ -1324,7 +1333,50 @@ const dashboard = await api(&quot;/api/admin/dashboard&quot;, {
 <h4 id="delete-api-admin-transaction-categories-category-id"><span class="method method-delete">DELETE</span><a href="#delete-api-admin-transaction-categories-category-id" class="route">/api/admin/transaction-categories/{category_id}</a></h4>
 <ul><li><strong>权限</strong>：需 <code>settings.write</code>（仅管理员）。</li><li><strong>响应</strong>：<code>{ ok, message }</code>，数据移入回收站，可在「系统设置 → 回收站」恢复（见第 16 节）。</li><li>该类别已被产品或流水引用时返回 <code>400</code>，提示可以改为停用；停用后不再出现在下拉里，历史流水仍按原类别显示。</li></ul>
 </section>
-      <footer class="docs-footer"><span>音昱 Wellness · API v1.0.0 · 172 个业务接口</span><span><a href="/help.html">系统操作指南</a> · <a href="/openapi.json">OpenAPI 3</a> · 文档源：<a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md">docs/API.md</a></span></footer>
+<h2 id="20-结账方式-支付方式-词典-4">20. 结账方式（支付方式）词典（4）<a class="anchor" href="#20-结账方式-支付方式-词典-4" aria-label="链接到此节">#</a></h2>
+<p>「结账方式」原本是写死在前端与各模块里的 13 个选项，现在升级为后台可维护的词典（后台「系统设置 → 支付方式」）。<strong>会员档案购卡、私教消课入账、财务手动入账、财务入账页的结账方式筛选、报表与导出</strong>全部从这里取名字与顺序。</p>
+<p><code>code</code> 是稳定键（流水与会员卡里存的就是它），创建后不可修改；中文名、英文名、说明、排序编号与启用状态可以随时改。停用或移入回收站的方式不再出现在下拉里，历史流水仍按原名字显示。</p>
+<p>内置的「挂账」（<code>on_account</code>）是欠款口径：<strong>钱还没收到，所以这类流水一律不计入现金实收</strong>（<code>cash_basis=false</code>，服务端强制生效，界面上「计入现金实收」也会锁定），营收口径照常按所选确认。</p>
+<p>保留字 <code>on_account</code>、<code>fitness_member</code>、<code>all</code> 不允许新建同名方式。</p>
+<h3 id="20-1-查询结账方式词典">20.1 查询结账方式词典<a class="anchor" href="#20-1-查询结账方式词典" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/admin/payment-methods">
+<h4 id="get-api-admin-payment-methods"><span class="method method-get">GET</span><a href="#get-api-admin-payment-methods" class="route">/api/admin/payment-methods</a></h4>
+<ul><li><strong>权限</strong>：具备 <code>finance.view</code>、<code>products.view</code>、<code>settings.view</code>、<code>members.view</code>、<code>bookings.view</code>、<code>reports.view</code> 中<strong>任意一项</strong>即可读取；API Key 需 <code>read</code> 范围。</li><li><strong>响应</strong>：<code>{ items: PaymentMethod[], reserved_codes: string[] }</code>。</li><li><code>PaymentMethod</code> 包含 <code>id</code>、<code>code</code>（稳定键，创建后不可修改）、<code>name</code>、<code>name_en</code>、<code>description</code>、<code>sort_order</code>、<code>active</code>。</li><li><code>reserved_codes</code> 是系统保留字（<code>all</code>、<code>fitness_member</code>、<code>on_account</code>）。</li></ul>
+</section>
+<h3 id="20-2-新建结账方式">20.2 新建结账方式<a class="anchor" href="#20-2-新建结账方式" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="post /api/admin/payment-methods">
+<h4 id="post-api-admin-payment-methods"><span class="method method-post">POST</span><a href="#post-api-admin-payment-methods" class="route">/api/admin/payment-methods</a></h4>
+<ul><li><strong>权限</strong>：需 <code>settings.write</code>（仅管理员）。</li><li><strong>Body 必填</strong>：<code>code</code>（1–24 位小写字母、数字或下划线且以字母开头）、<code>name</code>（不超过 80 字）。</li><li><strong>Body 可选</strong>：<code>name_en</code>（不超过 80 字）、<code>description</code>、<code>sort_order</code>（默认 0）、<code>active</code>（默认 <code>true</code>）。</li><li><strong>响应</strong>：新建的 PaymentMethod。</li><li>已被占用的 code（含在回收站里的）返回 <code>400</code>；保留字返回 <code>400</code> 并提示换一个。</li></ul>
+</section>
+<h3 id="20-3-修改结账方式">20.3 修改结账方式<a class="anchor" href="#20-3-修改结账方式" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="patch /api/admin/payment-methods/{method_id}">
+<h4 id="patch-api-admin-payment-methods-method-id"><span class="method method-patch">PATCH</span><a href="#patch-api-admin-payment-methods-method-id" class="route">/api/admin/payment-methods/{method_id}</a></h4>
+<ul><li><strong>权限</strong>：需 <code>settings.write</code>（仅管理员）。</li><li><strong>Body 可选</strong>：<code>name</code>、<code>name_en</code>、<code>description</code>、<code>sort_order</code>、<code>active</code>。</li><li><strong>响应</strong>：修改后的 PaymentMethod。</li><li>传入 <code>code</code> 时只允许与原 code 相同，否则返回 <code>400</code>。</li></ul>
+</section>
+<h3 id="20-4-删除结账方式-移入回收站">20.4 删除结账方式（移入回收站）<a class="anchor" href="#20-4-删除结账方式-移入回收站" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="delete /api/admin/payment-methods/{method_id}">
+<h4 id="delete-api-admin-payment-methods-method-id"><span class="method method-delete">DELETE</span><a href="#delete-api-admin-payment-methods-method-id" class="route">/api/admin/payment-methods/{method_id}</a></h4>
+<ul><li><strong>权限</strong>：需 <code>settings.write</code>（仅管理员）。</li><li><strong>响应</strong>：<code>{ ok, message }</code>，数据移入回收站，可在「系统设置 → 回收站」恢复（见第 16 节）。</li><li>已被流水引用的结账方式返回 <code>400</code>，提示可以改为停用。</li></ul>
+</section>
+<h2 id="21-教室安排长图与-excel-导出-3">21. 教室安排长图与 Excel 导出（3）<a class="anchor" href="#21-教室安排长图与-excel-导出-3" aria-label="链接到此节">#</a></h2>
+<p>第 17.1 节的 PDF 适合打印，这三个接口适合发群与二次加工：长图<strong>不分页</strong>，教室一行、时间横排（07:00–23:00），课程与占用画成圆角色块并带时间与名称，底部有图例；Excel 表头开启自动筛选。</p>
+<p>三个接口的权限都是只读（<code>catalog.view</code>），<strong>Query</strong> 均为 <code>date</code>（默认今日）、<code>floor</code> 可选；API Key 需 <code>schedule:write</code> 范围。</p>
+<h3 id="21-1-导出教室安排长图-png">21.1 导出教室安排长图（PNG）<a class="anchor" href="#21-1-导出教室安排长图-png" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/admin/rooms/overview.png">
+<h4 id="get-api-admin-rooms-overview-png"><span class="method method-get">GET</span><a href="#get-api-admin-rooms-overview-png" class="route">/api/admin/rooms/overview.png</a></h4>
+<ul><li><strong>响应</strong>：<code>image/png</code> 文件流，<code>Content-Disposition: attachment</code>，文件名 <code>wellness-rooms-{日期}.png</code>；2 倍分辨率，中文字体内嵌渲染。</li></ul>
+</section>
+<h3 id="21-2-导出教室安排长图-jpg">21.2 导出教室安排长图（JPG）<a class="anchor" href="#21-2-导出教室安排长图-jpg" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/admin/rooms/overview.jpg">
+<h4 id="get-api-admin-rooms-overview-jpg"><span class="method method-get">GET</span><a href="#get-api-admin-rooms-overview-jpg" class="route">/api/admin/rooms/overview.jpg</a></h4>
+<ul><li><strong>响应</strong>：<code>image/jpeg</code> 文件流，文件名 <code>wellness-rooms-{日期}.jpg</code>；体积更小，适合手机上看。</li></ul>
+</section>
+<h3 id="21-3-导出教室安排-excel">21.3 导出教室安排 Excel<a class="anchor" href="#21-3-导出教室安排-excel" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/admin/rooms/overview.xlsx">
+<h4 id="get-api-admin-rooms-overview-xlsx"><span class="method method-get">GET</span><a href="#get-api-admin-rooms-overview-xlsx" class="route">/api/admin/rooms/overview.xlsx</a></h4>
+<ul><li><strong>响应</strong>：<code>application/vnd.openxmlformats-officedocument.spreadsheetml.sheet</code> 文件流，文件名 <code>wellness-rooms-{日期}.xlsx</code>。</li><li>工作表名为「教室安排」，列为课程/活动名称、类型、时间、教练、教室、预约人数、备注；首行冻结并开启自动筛选。</li></ul>
+</section>
+      <footer class="docs-footer"><span>音昱 Wellness · API v1.0.0 · 180 个业务接口</span><span><a href="/help.html">系统操作指南</a> · <a href="/openapi.json">OpenAPI 3</a> · 文档源：<a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md">docs/API.md</a></span></footer>
     </main>
   </div>
   <script>

@@ -8,8 +8,11 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from sqlalchemy.orm import Session
 
+from types import SimpleNamespace
+
+from .card_state import ACTIVE, PENDING, card_display_status
 from .category_service import resolve_label
-from .models import Member, MemberCard
+from .models import CardProduct, Member, MemberCard
 from .upload_service import photo_file
 
 HEADER_FILL = PatternFill("solid", fgColor="F0A868")
@@ -33,9 +36,18 @@ def category_label(code: str) -> str:
 CATEGORY_SORT_ORDER = {"annual": 0, "package": 0, "group": 1, "private": 2, "assessment": 2}
 
 
-def _active_cards(member: Member, today: str) -> list[MemberCard]:
-    # 开卡日期待定的卡没有到期日，同样算作有效卡。
-    return [card for card in member.cards if card.deleted_at is None and card.status == "active" and (card.start_pending or card.expires_on >= today)]
+def _today() -> str:
+    return datetime.now().strftime("%Y-%m-%d")
+
+
+def _card_is_valid(card: MemberCard) -> bool:
+    """卡是否仍然有效：与全系统统一的卡片状态口径一致，「正常」和「未激活」（开卡日期待定）算有效；
+    已过期 / 已用完 / 已销卡 / 已升卡 / 请假停卡中一律不算。"""
+    return card_display_status(card) in {ACTIVE, PENDING}
+
+
+def _active_cards(member: Member) -> list[MemberCard]:
+    return [card for card in member.cards if card.deleted_at is None and _card_is_valid(card)]
 
 
 def _member_cards(member: Member) -> list[MemberCard]:
@@ -54,20 +66,62 @@ def _wanted_categories(values: list[str]) -> set[str]:
     return wanted
 
 
-def filter_members_by_cards(rows: list[Member], categories: list[str] | None, only_card_holders: bool) -> list[Member]:
-    """按卡种/是否购卡过滤会员：导出与列表共用同一套口径。"""
+def filter_members_by_cards(rows: list[Member], categories: list[str] | None, only_card_holders: bool, product_ids: list[int] | None = None, active_only: bool = False) -> list[Member]:
+    """按卡种/具体卡课产品/是否购卡过滤会员：导出与列表共用同一套口径。
+
+    product_ids 是「更细化的一层」：勾了具体产品就只导出持有这些产品的会员；
+    active_only 为真时，已失效（已过期 / 已用完 / 已销卡 / 已升卡 / 请假停卡中）的卡不参与任何判断。
+    """
     wanted = _wanted_categories([item for item in (categories or []) if item])
-    if not wanted and not only_card_holders:
+    wanted_products = {int(item) for item in (product_ids or []) if str(item).strip()}
+    if not wanted and not wanted_products and not only_card_holders:
         return rows
     result = []
     for row in rows:
         cards = _member_cards(row)
+        if active_only:
+            cards = [card for card in cards if _card_is_valid(card)]
         if only_card_holders and not cards:
             continue
         if wanted and not any(card.product and card.product.category in wanted for card in cards):
             continue
+        if wanted_products and not any(card.product_id in wanted_products for card in cards):
+            continue
         result.append(row)
     return result
+
+
+def member_product_options(db: Session) -> list[dict]:
+    """导出对话框用的卡课产品清单：每个产品各有多少位会员持有（有效卡 / 含已失效）。
+
+    细化到具体产品后，导出的人可以直接勾「会员年卡」「团课月卡」这类具体卡，
+    不再受「年卡/组合套餐」这种粗分类限制；产品已停用或已删除但会员仍持有的也列出来。
+    """
+    products = db.query(CardProduct).order_by(CardProduct.sort_order, CardProduct.id).all()
+    rows = db.query(MemberCard.member_id, MemberCard.product_id, MemberCard.status, MemberCard.expires_on, MemberCard.start_pending, MemberCard.total_sessions, MemberCard.remaining_sessions, MemberCard.frozen_from, MemberCard.frozen_until, MemberCard.deleted_at).join(Member, Member.id == MemberCard.member_id).filter(Member.deleted_at.is_(None)).all()
+    valid: dict[int, set[int]] = {}
+    total: dict[int, set[int]] = {}
+    for member_id, product_id, status, expires_on, start_pending, total_sessions, remaining_sessions, frozen_from, frozen_until, deleted_at in rows:
+        if deleted_at is not None:
+            continue
+        total.setdefault(product_id, set()).add(member_id)
+        card = SimpleNamespace(status=status, expires_on=expires_on, start_pending=start_pending, total_sessions=total_sessions, remaining_sessions=remaining_sessions, frozen_from=frozen_from, frozen_until=frozen_until)
+        if _card_is_valid(card):
+            valid.setdefault(product_id, set()).add(member_id)
+    result = []
+    for product in products:
+        result.append({
+            "id": product.id,
+            "name": product.name,
+            "name_en": product.name_en or "",
+            "category": product.category,
+            "category_label": category_label(product.category),
+            "active": bool(product.active) and product.deleted_at is None,
+            "sort_order": product.sort_order or 0,
+            "valid_members": len(valid.get(product.id, ())),
+            "all_members": len(total.get(product.id, ())),
+        })
+    return sorted(result, key=lambda item: (CATEGORY_ORDER.get(item["category"], 9), item["sort_order"], item["name"]))
 
 
 def _card_names(cards: list[MemberCard]) -> str:
@@ -127,27 +181,27 @@ def _member_years(member: Member) -> str:
     return f"{round(days / 365)} 年"
 
 
-def _scope_members(db: Session, scope: str, month: str, categories: list[str] | None = None, only_card_holders: bool = False) -> tuple[list[Member], str]:
+def _scope_members(db: Session, scope: str, month: str, categories: list[str] | None = None, only_card_holders: bool = False, product_ids: list[int] | None = None, active_only: bool = False) -> tuple[list[Member], str]:
     """按导出范围筛选会员，并返回中文范围说明。"""
-    today = datetime.now().strftime("%Y-%m-%d")
+    today = _today()
     rows = db.query(Member).filter(Member.deleted_at.is_(None)).order_by(Member.id).all()
     if scope == "new":
         month = month or today[:7]
         start, end = f"{month}-01", _month_end(month)
         rows = [row for row in rows if row.created_at and start <= row.created_at.strftime("%Y-%m-%d") <= end]
-        return filter_members_by_cards(rows, categories, only_card_holders), f"{month} 新进会员"
+        return filter_members_by_cards(rows, categories, only_card_holders, product_ids, active_only), f"{month} 新进会员"
     if scope == "renew_pending":
         month = month or today[:7]
         start, end = f"{month}-01", _month_end(month)
         result = []
         for row in rows:
-            cards = _active_cards(row, today)
+            cards = _active_cards(row)
             expiring = [card for card in cards if start <= (card.expires_on or "") <= end]
             renewed = any(start <= (card.purchased_at or "") <= end for card in row.cards if card.deleted_at is None)
             if expiring and not renewed:
                 result.append(row)
-        return filter_members_by_cards(result, categories, only_card_holders), f"{month} 未续会会员"
-    return filter_members_by_cards(rows, categories, only_card_holders), "全部会员"
+        return filter_members_by_cards(result, categories, only_card_holders, product_ids, active_only), f"{month} 未续会会员"
+    return filter_members_by_cards(rows, categories, only_card_holders, product_ids, active_only), "全部会员"
 
 
 def _month_end(month: str) -> str:
@@ -155,10 +209,14 @@ def _month_end(month: str) -> str:
     return f"{year:04d}-{mon:02d}-31"
 
 
-def build_member_workbook(db: Session, scope: str = "all", month: str = "", categories: list[str] | None = None, only_card_holders: bool = False, with_photos: bool = True) -> bytes:
-    """生成会员列表工作簿：中文表头、会员照片直接嵌入单元格，并附卡种统计页。"""
-    rows, _title = _scope_members(db, scope, month, categories, only_card_holders)
-    today = datetime.now().strftime("%Y-%m-%d")
+def build_member_workbook(db: Session, scope: str = "all", month: str = "", categories: list[str] | None = None, only_card_holders: bool = False, with_photos: bool = True, product_ids: list[int] | None = None, active_only: bool = True) -> bytes:
+    """生成会员列表工作簿：中文表头、会员照片直接嵌入单元格，并附卡种统计页。
+
+    product_ids 细化到具体卡课产品；active_only（默认开）把已失效的卡从卡种、金额与
+    统计里全部剔除，避免导出名单里混进一堆「（已失效）」。表头一律开自动筛选。
+    「有效」与全系统统一的卡片状态口径一致：正常、未激活（开卡日期待定）算有效。
+    """
+    rows, _title = _scope_members(db, scope, month, categories, only_card_holders, product_ids, active_only)
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = "会员列表"
@@ -176,8 +234,13 @@ def build_member_workbook(db: Session, scope: str = "all", month: str = "", cate
     for offset, member in enumerate(rows):
         row_index = offset + 2
         cards = _member_cards(member)
+        if active_only:
+            cards = [card for card in cards if _card_is_valid(card)]
+        # 卡种统计按人计：同一位会员同名卡买了两张也只算一次，和统计页的口径说明一致。
+        seen_products: set[int] = set()
         for card in cards:
-            if card.product:
+            if card.product and card.product.id not in seen_products:
+                seen_products.add(card.product.id)
                 key = (card.product.category, card.product.name)
                 stats[key] = stats.get(key, 0) + 1
         card_names = _card_names(cards)
@@ -207,14 +270,16 @@ def build_member_workbook(db: Session, scope: str = "all", month: str = "", cate
             except Exception:  # noqa: BLE001 - 单张照片异常不应中断整表导出
                 pass
     sheet.freeze_panes = "A2"
-    _append_card_stats_sheet(workbook, stats, rows, embedded, has_photo if with_photos else 0, with_photos)
+    # 表头自动筛选：导出的人可以自己在 Excel 里再按卡种、归属、到期时间筛一遍。
+    sheet.auto_filter.ref = f"A1:{get_column_letter(len(MEMBER_HEADERS))}{max(len(rows) + 1, 1)}"
+    _append_card_stats_sheet(workbook, stats, rows, embedded, has_photo if with_photos else 0, with_photos, active_only)
     buffer = BytesIO()
     workbook.save(buffer)
     return buffer.getvalue()
 
 
-def _append_card_stats_sheet(workbook: Workbook, stats: dict[tuple[str, str], int], rows: list[Member], embedded: int = 0, missing: int = 0, with_photos: bool = True) -> None:
-    """附一页卡种统计：每种会员卡各有多少位会员，并说明照片嵌入情况。"""
+def _append_card_stats_sheet(workbook: Workbook, stats: dict[tuple[str, str], int], rows: list[Member], embedded: int = 0, missing: int = 0, with_photos: bool = True, active_only: bool = True) -> None:
+    """附一页卡种统计：每种会员卡各有多少位会员，并说明统计口径与照片嵌入情况。"""
     sheet = workbook.create_sheet(title="卡种统计")
     headers = ["卡种", "会员卡名称", "会员人数"]
     for index, header in enumerate(headers, start=1):
@@ -239,18 +304,25 @@ def _append_card_stats_sheet(workbook: Workbook, stats: dict[tuple[str, str], in
         cell.font = Font(name="微软雅黑", size=10, bold=True)
         cell.border = BORDER
         cell.alignment = Alignment(horizontal="center" if index in {1, 3} else "left", vertical="center")
-    # 照片说明写在统计页末尾：让导出的人一眼知道照片嵌进去了几张、还有几张没取到。
-    note_row = total_row + 2
+    sheet.auto_filter.ref = f"A1:C{max(len(ordered) + 1, 1)}"
+    # 口径说明写在统计页末尾：数字按人计，所以「合计」是导出会员总数而不是各行相加。
+    notes = [
+        ("统计口径", "按人计：同一位会员持有多种卡时，在各卡种下各算一次；「合计」是本次导出的会员总数，不是各行相加。"),
+        ("失效卡", "已排除已失效（已过期 / 已用完 / 已销卡 / 已升卡 / 请假停卡中）的卡。" if active_only else "含已失效（已过期 / 已用完 / 已销卡 / 已升卡 / 请假停卡中）的卡。"),
+    ]
     if with_photos:
         note = f"照片：已嵌入 {embedded} 张"
         if missing > embedded:
             note += f"，{missing - embedded} 张未能取得"
     else:
         note = "照片：本次未附带"
-    for index, value in enumerate(["照片", note], start=1):
-        cell = sheet.cell(row=note_row, column=index, value=value)
-        cell.font = BODY_FONT
-        cell.alignment = Alignment(horizontal="left", vertical="center")
+    notes.append(("照片", note))
+    for offset, (label, text) in enumerate(notes):
+        note_row = total_row + 2 + offset
+        for index, value in enumerate([label, text], start=1):
+            cell = sheet.cell(row=note_row, column=index, value=value)
+            cell.font = BODY_FONT
+            cell.alignment = Alignment(horizontal="left", vertical="center")
     sheet.freeze_panes = "A2"
 
 
@@ -294,6 +366,9 @@ def sheets_to_workbook(sheets: list[dict]) -> Workbook:
                 if isinstance(value, float):
                     cell.number_format = "#,##0.00"
         sheet.freeze_panes = "A2"
+        # 表头自动筛选：所有报表导出都能直接在 Excel 里再筛一遍。
+        if headers and rows:
+            sheet.auto_filter.ref = f"A1:{get_column_letter(len(headers))}{len(rows) + 1}"
     if not workbook.sheetnames:
         workbook.create_sheet("报表")
     return workbook

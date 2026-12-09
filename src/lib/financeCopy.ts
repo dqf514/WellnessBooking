@@ -49,9 +49,43 @@ export function categoryTaxRate(code: string) {
 }
 
 export const paymentCopy: Record<string, [string, string]> = {
-  cash: ["现金", "Cash"], pos: ["POS 通", "POS"], company_qr: ["公司二维码", "Company QR code"], alipay: ["支付宝", "Alipay"], wechat: ["微信", "WeChat Pay"], ar: ["AR account", "AR account"], ent: ["ENT", "ENT"], youzan: ["有赞", "Youzan"], dianping: ["大众点评", "Dianping"], voucher: ["券", "Voucher"], stored_card: ["储值卡", "Stored-value card"], fitness_member: ["健身会员", "Fitness member"], offline_verify: ["到店核销", "In-studio redemption"],
+  cash: ["现金", "Cash"], pos: ["POS 通", "POS"], company_qr: ["公司二维码", "Company QR code"], alipay: ["支付宝", "Alipay"], wechat: ["微信", "WeChat Pay"], ar: ["AR account", "AR account"], ent: ["ENT", "ENT"], youzan: ["有赞", "Youzan"], dianping: ["大众点评", "Dianping"], voucher: ["券", "Voucher"], stored_card: ["储值卡", "Stored-value card"], fitness_member: ["健身会员", "Fitness member"], offline_verify: ["到店核销", "In-studio redemption"], on_account: ["挂账", "On account"],
 };
 export const paymentMethods = Object.keys(paymentCopy);
+
+/** 结账方式词典条目，由「系统设置 → 支付方式」维护。 */
+export type PaymentEntry = {
+  code: string;
+  name: string;
+  name_en: string;
+  description: string;
+  sort_order: number;
+  active: boolean;
+};
+
+/** 「挂账」：钱还没收到，这类流水一律不计入现金实收。 */
+export const ON_ACCOUNT = "on_account";
+
+// 结账方式词典缓存：拉一次之后常驻内存，所有下拉共用；读不到时回退到静态表。
+let paymentDictionary: PaymentEntry[] = [];
+
+export function setPaymentDictionary(items: PaymentEntry[]) {
+  paymentDictionary = Array.isArray(items) ? items : [];
+}
+
+export function getPaymentDictionary() {
+  return paymentDictionary;
+}
+
+/** 词典里启用的结账方式；词典为空时回退到静态列表。 */
+export function activePaymentMethods(fallback: string[] = paymentMethods) {
+  if (!paymentDictionary.length) return fallback;
+  return paymentDictionary.filter((item) => item.active).sort((a, b) => a.sort_order - b.sort_order).map((item) => item.code);
+}
+
+export function isOnAccount(value: string) {
+  return value === ON_ACCOUNT;
+}
 
 export function canonicalCategory(value: string) {
   return value === "assessment" ? "private" : value === "package" ? "annual" : value;
@@ -81,6 +115,9 @@ export function courseTypeLabel(value: string, local: (zh: string, en?: string) 
 }
 
 export function paymentLabel(value: string, local: (zh: string, en?: string) => string) {
+  // 词典里的名称优先（管理员可以随时改名），词典没有再用静态表。
+  const item = paymentDictionary.find((entry) => entry.code === value);
+  if (item) return local(item.name, item.name_en || item.name);
   const copy = paymentCopy[value] ?? [value, value];
   return local(copy[0], copy[1]);
 }

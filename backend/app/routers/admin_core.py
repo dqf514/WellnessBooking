@@ -15,6 +15,8 @@ from ..finance_service import CATEGORY_ALIASES, PRODUCT_GROUP_ORDER, recognized_
 from ..log_util import audit
 from ..membership_service import MEMBER_SOURCE_OPTIONS, due_reminders, normalize_member_source, reminder_dict, voucher_dict
 from ..models import Booking, CardProduct, ClassSession, Course, ExperienceVoucher, Member, MemberCard, MemberCardShare, MemberRecord, MemberReminder, Room, Teacher, Transaction, User
+from ..payment_service import is_on_account
+from ..payment_service import resolve as resolve_payment_method
 from ..permissions import has_capability
 from ..serializers import booking_dict, card_dict, course_dict, member_dict, no_show_dict, product_dict, profile_booking_dict, room_dict, session_dict, teacher_dict, transaction_dict, user_dict
 from ..upload_service import image_size, remove_upload, save_image
@@ -335,7 +337,11 @@ def purchase_card(member_id: int, payload: dict = Body(...), db: Session = Depen
         revenue_start_on = "" if start_pending else valid_date(str(payload.get("revenue_start_on") or starts_on), "营收均摊开始日期")
     else:
         revenue_start_on, revenue_days = "", 0
-    card = issue_card(db, member=member, product=product, price=price, payment_method=str(payload.get("payment_method", "cash")), starts_on=starts_on, note=note, record_cash=record_cash, revenue_mode=revenue_mode, created_by=user.full_name or user.username, is_renewal=is_renewal, start_pending=start_pending)
+    payment_method = resolve_payment_method(db, str(payload.get("payment_method", "cash")))
+    # 挂账的钱还没收到：一律不计入现金实收。
+    if is_on_account(payment_method):
+        record_cash = False
+    card = issue_card(db, member=member, product=product, price=price, payment_method=payment_method, starts_on=starts_on, note=note, record_cash=record_cash, revenue_mode=revenue_mode, created_by=user.full_name or user.username, is_renewal=is_renewal, start_pending=start_pending)
     transaction = db.query(Transaction).filter(Transaction.member_card_id == card.id, Transaction.kind == "purchase").first()
     if transaction:
         transaction.revenue_start_on = revenue_start_on

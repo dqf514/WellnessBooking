@@ -17,6 +17,7 @@ from .category_service import backfill_tax_rates, load_cache as load_category_ca
 from .config import CSP_POLICY, CSP_REPORT_ONLY, PUBLIC_UPLOAD_FOLDERS, UPLOAD_DIR
 from .database import Base, SessionLocal, engine, ensure_constraints, ensure_schema
 from .permissions import load_overrides
+from .payment_service import load_cache as load_payment_cache
 from .production_guard import assert_production_ready
 from .routers import admin_api_keys, admin_core, admin_documents, admin_exports, admin_finance, admin_import, admin_membership, admin_notices, admin_recycle, admin_reports, admin_schedule, admin_settings, auth, checkin, maintenance, public
 from .scheduler import start_scheduler
@@ -39,6 +40,9 @@ async def lifespan(_: FastAPI):
         # 入账类别词典：先播种默认类别，再给历史流水补上当时该用的税率，最后载入内存缓存。
         load_category_cache(db)
         backfill_tax_rates(db)
+    with SessionLocal() as db:
+        # 结账方式词典：播种默认方式（含「挂账」）并载入缓存。
+        load_payment_cache(db)
     with SessionLocal() as db:
         # 生产模式自检：开发短信、演示账号、演示数据、随机 JWT 密钥、初始口令只要有一项不合规就拒绝启动。
         assert_production_ready(db)

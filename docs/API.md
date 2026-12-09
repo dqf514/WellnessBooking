@@ -1,8 +1,8 @@
 # 音昱 Wellness API 对接文档
 
-> 版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 **172 个 HTTP 接口**。
+> 版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 **180 个 HTTP 接口**。
 >
-> 文档更新：2026-11-30 · 功能基线：预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税。
+> 文档更新：2026-12-09 · 功能基线：预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税、结账方式词典与挂账、会员导出按卡课产品细化、教室安排长图与 Excel 导出、教室总览拖动改约。
 >
 > 在线交互文档：`/docs`（Swagger UI）、`/redoc`（ReDoc）；原始 OpenAPI 3 定义：`/openapi.json`。接口路径、方法、参数和实时响应结构以同版本 `/openapi.json` 为最终依据。
 
@@ -79,7 +79,7 @@ Token 类型为 JWT，签名算法 HS256；有效期默认 10080 分钟（7 天�
 
 - 移入回收站按资源类型校验，只能删除自己具备写入能力的资源（见第 16 节）；读取回收站、恢复和彻底删除仅管理员可用。
 - API Key 的实际权限是“密钥 scopes”与“创建人当前角色能力”的交集，两者任一不满足即返回 `403`。
-- 少数入口按“满足其中一项能力”开放：财务入账页面对具备 `finance.view` 的角色返回完整流水，对仅有 `revenue.write` 的前台只提供电子码核销；入账类别词典的读取接口对具备 `finance.view` / `products.view` / `settings.view` / `members.view` 中任意一项的角色开放，写入仍需 `settings.write`。
+- 少数入口按“满足其中一项能力”开放：财务入账页面对具备 `finance.view` 的角色返回完整流水，对仅有 `revenue.write` 的前台只提供电子码核销；入账类别词典的读取接口对具备 `finance.view` / `products.view` / `settings.view` / `members.view` 中任意一项的角色开放，写入仍需 `settings.write`；结账方式词典的读取接口再多开 `bookings.view` 与 `reports.view`（预约、消课入账与报表都要用下拉），写入同样需 `settings.write`。
 - 完整矩阵可通过 `GET /api/admin/role-permissions` 查询（管理员）；后台「系统设置 → 账号权限」里可以直接勾选调整，保存后立即生效（`PUT /api/admin/role-permissions`）。
 - 上表是**出厂默认值**。管理员在后台勾选保存后，实际生效的矩阵以 `GET /api/admin/role-permissions` 返回为准；管理员角色固定不可编辑，避免把所有人挡在系统外。
 
@@ -97,18 +97,18 @@ X-API-Key: <完整 API Key>
 - 无效、停用、过期或已删除密钥返回 `401`；角色或 scope 不足返回 `403`。写操作不会因为有 `read` 而自动获得权限。
 - API Key 仅用于 `/api/admin` 业务接口，不能访问会员个人接口、查询员工身份、修改密码，也不能管理 API Key；密钥管理只接受管理员 JWT 登录会话。
 - `GET /api/admin/role-permissions` 属于系统内部权限信息，即使只读 scope 也不返回，需 `settings:write`。
-- **敏感只读接口不走 `read`**：备份列表与下载、CSV 导出、会员附件查看与下载、会员整包导出、流水/小票 PDF、教室总览 PDF、系统设置、员工账号、操作日志、短信设置、API Key 列表与调用日志这些 `GET`，必须带对应的写 scope（见下表）。只读密钥调用它们返回 `403`。
+- **敏感只读接口不走 `read`**：备份列表与下载、CSV 导出、会员附件查看与下载、会员整包导出、会员导出产品清单、流水/小票 PDF、教室总览 PDF / 长图 / Excel、系统设置、员工账号、操作日志、短信设置、API Key 列表与调用日志这些 `GET`，必须带对应的写 scope（见下表）。只读密钥调用它们返回 `403`。
 - 每次携带 `yyk_` 前缀密钥的请求都会记录方法、路径、状态码、IP、User-Agent 和时间，日志不记录完整密钥或 Query String。
 
 | scope | 权限范围 |
 | --- | --- |
 | `read` | 后台业务数据与报表读取（**不含**备份、附件、整包导出、系统设置、员工账号、日志与 API Key 列表） |
-| `members:write` | 会员、会员卡、会员记录（含 `PATCH /api/admin/records/{id}`）、爽约限制、合同文件与会员群发通知写入；**含附件查看与下载、会员整包导出** |
+| `members:write` | 会员、会员卡、会员记录（含 `PATCH /api/admin/records/{id}`）、爽约限制、合同文件与会员群发通知写入；**含附件查看与下载、会员整包导出与会员导出产品清单** |
 | `bookings:write` | 后台添加预约、签到、取消签到、完成、取消和爽约 |
-| `schedule:write` | 排课、复制周课表、教室占用与 Outlook 日历导入写入 |
+| `schedule:write` | 排课、复制周课表、教室占用与 Outlook 日历导入写入；**含教室总览 PDF / 长图 / Excel 导出** |
 | `catalog:write` | 课程、教室和教练基础资料写入 |
 | `finance:write` | 产品、手工入账、退款、电子码核销、会员卡升额与私教消课营收入账 |
-| `settings:write` | 场馆、品牌、员工账号、短信设置与入账类别词典写入 |
+| `settings:write` | 场馆、品牌、员工账号、短信设置、入账类别词典与结账方式词典写入 |
 | `maintenance:write` | 数据导入导出、备份（含列表与下载）和恢复 |
 
 ```bash
@@ -1612,7 +1612,7 @@ ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提�
 - 日志项：`id`、`api_key_id`、`key_name`、`key_prefix`、`method`、`path`、`status_code`、`ip`、`user_agent`、`created_at`。
 - 无效或过期密钥的拒绝请求也会记录；路径不含 Query String，日志中不会出现完整密钥。
 
-## 13. 数据导出、备份与恢复（15）
+## 13. 数据导出、备份与恢复（16）
 
 > 以下接口均需管理员。备份工具只支持 SQLite 文件数据库；数据库备份不包含 `/uploads` 中的合同、Logo 等文件，完整灾难恢复还需另行备份上传目录。
 
@@ -1701,16 +1701,35 @@ ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提�
 
 #### GET /api/admin/export/members.xlsx
 
-- **权限**：需 `members.view`；API Key 需 `read` 范围。
-- **Query**：`scope` 取 `all`（全部会员）、`new`（当月新进会员）、`renew_pending`（当月未续会会员），默认 `all`；`month` 为统计月份 `YYYY-MM`，`scope=all` 时忽略；`categories` 为卡种多选（英文逗号分隔，如 `group,private,annual`，为空表示不限）；`only_cards` 默认 `true`，只导出真正买过卡的客户，设为 `false` 才包含未开卡的散客；`with_photos` 默认 `true`，设为 `false` 则不嵌入照片。
+- **权限**：需 `members.view`；API Key 需 `members:write` 范围（一次性吐出整份会员名单）。
+- **Query**：
+  - `scope` 取 `all`（全部会员）、`new`（当月新进会员）、`renew_pending`（当月未续会会员），默认 `all`；`month` 为统计月份 `YYYY-MM`，`scope=all` 时忽略；
+  - `categories` 为卡种多选（英文逗号分隔，如 `group,private,annual`，为空表示不限）；
+  - `products` 为**具体卡课产品**多选（英文逗号分隔的产品 id，为空表示不限），与 `categories` 同时传时取交集；可选清单见 13.12；
+  - `only_cards` 默认 `true`，只导出真正买过卡的客户，设为 `false` 才包含未开卡的散客；
+  - `active_only` 默认 `true`，只把**有效卡**计入卡种、金额与统计；设为 `false` 才按含已失效卡的历史全量统计；
+  - `with_photos` 默认 `true`，设为 `false` 则不嵌入照片。
 - **响应**：`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` 文件流，`Content-Disposition: attachment`。
-- 工作表名为“会员列表”，中文表头：会员姓名、照片、手机号码、生日、性别、会员卡类别、合同总金额、购买时间、到期时间、会籍归属、会员时长、备注、邮件地址；首行冻结。
+- 工作簿含两张表：「会员列表」与「卡种统计」，**两张表的首行都开启了 Excel 自动筛选**（配合冻结首行），导出的人可以自己在 Excel 里按卡种、会籍归属、到期时间再筛一遍。
+- 「会员列表」中文表头：会员姓名、照片、手机号码、生日、性别、会员卡类别、合同总金额、购买时间、到期时间、会籍归属、会员时长、备注、邮件地址；首行冻结。
 - 会员照片直接嵌入“照片”列单元格（无照片留空），其余列取该会员当前有效会员卡的汇总数据。
 - 照片来源有两种：后台本地上传的照片直接读取；历史数据里的外链照片会在导出时自动下载，并统一转成 96 像素的 JPEG 缩略图缓存到 `backend/data/photo-cache/`，同一地址只下载一次，文件因此会大一些。取不到或格式异常的照片跳过，并在“卡种统计”页写明「照片：已嵌入 N 张，M 张未能取得」。
 - `with_photos=false` 时完全不出网，导出更快，文件也更小。
 - `categories` 与 `GET /api/admin/members` 的卡种口径一致：`group` 团课、`private` 私教与评估、`annual` 年卡与组合套餐。
+- **「有效卡」与全系统统一的卡片状态口径一致**（`backend/app/card_state.py`）：只有「正常」与「未激活」（开卡日期待定）算有效；已过期、已用完、已销卡、已升卡、请假停卡中的卡在 `active_only=true` 时一律不计入。
+- 「卡种统计」页按**会员**去重：同一位会员买了两张同名卡只算一次，因此「年卡会员」的人数与实际持卡人数一致，不会出现“卡张数比人多”的情况；表末附「统计口径」「失效卡」「照片」三行说明。
 
-### 13.12 导出客户档案 Excel（一张 Excel、多张 Sheet）
+### 13.12 会员导出可选卡课产品清单
+
+#### GET /api/admin/export/members/options
+
+- **权限**：需 `members.view`；API Key 需 `members:write` 范围（一次性吐出全部卡课产品的持卡人数）。
+- **响应**：`{ items: [{ id, name, name_en, category, category_label, active, sort_order, valid_members, all_members }] }`。
+- 按卡种分组（年卡/组合套餐 → 团课 → 私教 → 评估 → 工作坊 → 培训课），组内按产品排序编号与名称排列；已停用或已删除但仍有会员持有的产品也列出来。
+- `valid_members` 是当前持有该产品**有效卡**的会员数，`all_members` 是含已失效卡在内的历史持卡会员数。导出对话框据此提示“这个产品现在还有几位会员”，避免导出大批无效数据。
+- 后台「会员 → 导出」对话框用它渲染多选清单；选中的产品 id 以 `products` 参数传给 `GET /api/admin/export/members.xlsx`。
+
+### 13.13 导出客户档案 Excel（一张 Excel、多张 Sheet）
 
 #### GET /api/admin/members/{member_id}/export.xlsx
 
@@ -1725,7 +1744,7 @@ ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提�
   - 「消费记录」：全部入账流水（流水编号、日期、类别、摘要、支付方式、金额、状态、流水类型、营收口径、现金实收、关联预约、核销码、操作人、备注）。
   - 「体验券」「提醒」「合同与资料」：券、会员提醒与上传的合同 / 评估文件清单。
 
-### 13.13 上传勤鸟导出压缩包导入历史数据
+### 13.14 上传勤鸟导出压缩包导入历史数据
 
 #### POST /api/admin/import/rocketbird/upload
 
@@ -1741,16 +1760,16 @@ ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提�
 - 若压缩包里的 CSV 已经带有「课程中文名 / 课程英文名、教室中文名 / 教室英文名、教练中文名 / 教练英文名、卡中文名 / 卡英文名」这些列（由 `backend/scripts/adapt_rocketbird_export.py` 生成），优先采用列里的写法。
 - 正式导入会写入一条操作日志（分类 `data_import`）。
 
-### 13.14 从服务器目录导入勤鸟历史数据
+### 13.15 从服务器目录导入勤鸟历史数据
 
 #### POST /api/admin/import/rocketbird/path
 
 - **权限**：需 `settings.write`，且只接受员工登录会话（API Key 会被拒绝）。
 - **请求体**：`{ path, dry_run?, include_logs? }`。`path` 为服务器上存放勤鸟导出 CSV 的目录，必须包含 `members.csv`、`member_cards.csv`、`sign_logs.csv`、`finance_flow.csv`。
-- **响应**：同 13.12 的导入报告。
+- **响应**：同 13.14 的导入报告。
 - 适用于在线服务器上已经放好导出文件、避免经浏览器上传大压缩包的场景。
 
-### 13.15 一键清除全部数据（短信清除码）
+### 13.16 一键清除全部数据（短信清除码）
 
 清除码只通过短信发送到系统内置手机号 `18602113774`，接口与界面都不会回显清除码本身；
 执行清除还需要原样输入确认口令，避免误触。两个接口都只接受员工登录会话，API Key 会被拒绝。
@@ -1943,6 +1962,8 @@ const dashboard = await api("/api/admin/dashboard", {
 - **权限**：只读（`catalog.view`）；**Query**：`date`（默认今日）、`floor` 可选。
 - 包含所选日期的团课、私教/评估、工作坊、培训及内部/公司/企业活动；列为课程/活动名称、类型、时间、教练、教室、预约人数和备注。
 - 预约人数显示“已约/容量”，内部占用不显示人数；按开始时间、教室和名称排序。
+- **固定一页**：不印抬头合计色带，表格自动缩小字号与行距直到整天的安排排进一页 A4 横向，可直接打印贴在前台；当天条目实在太多时才会溢出到第二页。
+- 同一份数据的图片与 Excel 版本见第 21 节。
 
 ### 17.2 导出财务流水 PDF
 
@@ -2056,3 +2077,76 @@ const dashboard = await api("/api/admin/dashboard", {
 - **权限**：需 `settings.write`（仅管理员）。
 - **响应**：`{ ok, message }`，数据移入回收站，可在「系统设置 → 回收站」恢复（见第 16 节）。
 - 该类别已被产品或流水引用时返回 `400`，提示可以改为停用；停用后不再出现在下拉里，历史流水仍按原类别显示。
+
+
+## 20. 结账方式（支付方式）词典（4）
+
+「结账方式」原本是写死在前端与各模块里的 13 个选项，现在升级为后台可维护的词典（后台「系统设置 → 支付方式」）。**会员档案购卡、私教消课入账、财务手动入账、财务入账页的结账方式筛选、报表与导出**全部从这里取名字与顺序。
+
+`code` 是稳定键（流水与会员卡里存的就是它），创建后不可修改；中文名、英文名、说明、排序编号与启用状态可以随时改。停用或移入回收站的方式不再出现在下拉里，历史流水仍按原名字显示。
+
+内置的「挂账」（`on_account`）是欠款口径：**钱还没收到，所以这类流水一律不计入现金实收**（`cash_basis=false`，服务端强制生效，界面上「计入现金实收」也会锁定），营收口径照常按所选确认。
+
+保留字 `on_account`、`fitness_member`、`all` 不允许新建同名方式。
+
+### 20.1 查询结账方式词典
+
+#### GET /api/admin/payment-methods
+
+- **权限**：具备 `finance.view`、`products.view`、`settings.view`、`members.view`、`bookings.view`、`reports.view` 中**任意一项**即可读取；API Key 需 `read` 范围。
+- **响应**：`{ items: PaymentMethod[], reserved_codes: string[] }`。
+- `PaymentMethod` 包含 `id`、`code`（稳定键，创建后不可修改）、`name`、`name_en`、`description`、`sort_order`、`active`。
+- `reserved_codes` 是系统保留字（`all`、`fitness_member`、`on_account`）。
+
+### 20.2 新建结账方式
+
+#### POST /api/admin/payment-methods
+
+- **权限**：需 `settings.write`（仅管理员）。
+- **Body 必填**：`code`（1–24 位小写字母、数字或下划线且以字母开头）、`name`（不超过 80 字）。
+- **Body 可选**：`name_en`（不超过 80 字）、`description`、`sort_order`（默认 0）、`active`（默认 `true`）。
+- **响应**：新建的 PaymentMethod。
+- 已被占用的 code（含在回收站里的）返回 `400`；保留字返回 `400` 并提示换一个。
+
+### 20.3 修改结账方式
+
+#### PATCH /api/admin/payment-methods/{method_id}
+
+- **权限**：需 `settings.write`（仅管理员）。
+- **Body 可选**：`name`、`name_en`、`description`、`sort_order`、`active`。
+- **响应**：修改后的 PaymentMethod。
+- 传入 `code` 时只允许与原 code 相同，否则返回 `400`。
+
+### 20.4 删除结账方式（移入回收站）
+
+#### DELETE /api/admin/payment-methods/{method_id}
+
+- **权限**：需 `settings.write`（仅管理员）。
+- **响应**：`{ ok, message }`，数据移入回收站，可在「系统设置 → 回收站」恢复（见第 16 节）。
+- 已被流水引用的结账方式返回 `400`，提示可以改为停用。
+
+
+## 21. 教室安排长图与 Excel 导出（3）
+
+第 17.1 节的 PDF 适合打印，这三个接口适合发群与二次加工：长图**不分页**，教室一行、时间横排（07:00–23:00），课程与占用画成圆角色块并带时间与名称，底部有图例；Excel 表头开启自动筛选。
+
+三个接口的权限都是只读（`catalog.view`），**Query** 均为 `date`（默认今日）、`floor` 可选；API Key 需 `schedule:write` 范围。
+
+### 21.1 导出教室安排长图（PNG）
+
+#### GET /api/admin/rooms/overview.png
+
+- **响应**：`image/png` 文件流，`Content-Disposition: attachment`，文件名 `wellness-rooms-{日期}.png`；2 倍分辨率，中文字体内嵌渲染。
+
+### 21.2 导出教室安排长图（JPG）
+
+#### GET /api/admin/rooms/overview.jpg
+
+- **响应**：`image/jpeg` 文件流，文件名 `wellness-rooms-{日期}.jpg`；体积更小，适合手机上看。
+
+### 21.3 导出教室安排 Excel
+
+#### GET /api/admin/rooms/overview.xlsx
+
+- **响应**：`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` 文件流，文件名 `wellness-rooms-{日期}.xlsx`。
+- 工作表名为「教室安排」，列为课程/活动名称、类型、时间、教练、教室、预约人数、备注；首行冻结并开启自动筛选。

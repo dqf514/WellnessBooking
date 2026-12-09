@@ -1,14 +1,46 @@
 // 系统版本与更新日志：后台“系统设置 → 更新日志”展示，按日期为分界列出主要内容。
 export const APP_VERSION = "1.1.0";
-export const APP_RELEASE_DATE = "2026-12-04";
+export const APP_RELEASE_DATE = "2026-12-09";
 export const API_VERSION = "v1.0.0";
-export const API_ENDPOINT_COUNT = 172;
+export const API_ENDPOINT_COUNT = 180;
 
 export interface ChangelogText { zh: string; en: string }
 export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] }
 export interface ChangelogRelease { date: string; version: string; title: ChangelogText; summary: ChangelogText; groups: ChangelogGroup[] }
 
 export const changelogReleases: ChangelogRelease[] = [
+  {
+    date: "2026-12-09",
+    version: APP_VERSION,
+    title: { zh: "教室总览可拖动改约，结账方式进词典，会员导出按卡种细化", en: "Drag to reschedule, a payment-method dictionary, and product-level member exports" },
+    summary: { zh: "四条改动。**教室总览支持拖动改约**：按住一节课或一块教室占用，拖到别的时间、别的教室松手即可改期，只换教室与时间，预约名单原样跟着走；冲突会被拦下并给出中文提示。**「导出安排」多了三种格式**：PDF 固定一页可直接打印，另有不分页的长图 PNG / JPG（发微信群）和表头带筛选的 Excel。**结账方式统一到「系统设置 → 支付方式」**：原来写死的 13 种渠道改为后台维护，并新增「挂账」——钱还没收到，这笔流水自动不计入现金实收。**会员导出按具体卡课产品勾选**：每个产品后面标着「几位会员持有效卡」，单次体验默认不勾，导出的 Excel 两张表都开了表头筛选，卡种统计按人计、失效卡不再计入。", en: "Four changes. **Drag to reschedule in the room overview**: grab a class or a room block and drop it on another time or room — only the room and time change, the booking list follows, and conflicts are blocked with a clear message. **Three more export formats**: the PDF now always fits one page, plus a non-paginated long image (PNG / JPG) and an Excel file with header filters. **Payment methods move into Settings**: the thirteen hard-coded channels are now maintained in the admin console, and “On account” is new — money not yet received, so the entry is automatically excluded from cash received. **Member export by concrete card product**: every product shows how many members hold an active card, single-use trial cards are unchecked by default, both sheets come with header filters, and the card-type statistics count people and skip invalid cards." },
+    groups: [
+      { title: { zh: "教室总览：拖动改约", en: "Room overview: drag to reschedule" }, points: [
+        { zh: "按住色块拖到别的时间或教室，松手即改期", en: "Drag a block to another time or room and drop it" },
+        { zh: "只换教室与时间，预约名单原样跟着走", en: "Only the room and time change; the booking list follows" },
+        { zh: "拖动时显示「教室 · 新时间」，按 15 分钟吸附", en: "A floating label shows the new room and time; snapping to 15 minutes" },
+        { zh: "冲突时段会被拦下并提示，不会覆盖别的课", en: "Conflicting slots are blocked with a message" },
+        { zh: "只是点一下（没拖动）照旧打开编辑弹窗", en: "A plain click still opens the edit dialog" },
+      ] },
+      { title: { zh: "导出安排：PDF / 长图 / Excel", en: "Export: PDF, long image, Excel" }, points: [
+        { zh: "PDF 固定一页，不印合计色带，字号自动缩小", en: "The PDF always fits one page, with no summary band" },
+        { zh: "长图 PNG / JPG 不分页，可直接发微信群", en: "A non-paginated long image, ready to share in chat" },
+        { zh: "Excel 表头带筛选", en: "Excel with header filters" },
+      ] },
+      { title: { zh: "结账方式词典与挂账", en: "Payment-method dictionary and “On account”" }, points: [
+        { zh: "「系统设置 → 支付方式」统一维护，可新增、改名、调序、停用", en: "Maintained under Settings: add, rename, reorder, disable" },
+        { zh: "购卡、消课入账、手动入账与筛选全部取自词典", en: "Card purchase, redemption, manual entry and filters all read from it" },
+        { zh: "新增「挂账」：钱未收到，这笔不计入现金实收", en: "New “On account”: not counted as cash received" },
+      ] },
+      { title: { zh: "会员导出按卡课产品细化", en: "Member export by card product" }, points: [
+        { zh: "列出每一张具体的卡，可多选、全选、清空", en: "Every concrete card product, multi-selectable" },
+        { zh: "每个产品标出「几位会员持有效卡」，单次体验默认不勾", en: "Each product shows its active-card holders; trial cards unchecked by default" },
+        { zh: "默认只算有效卡，失效卡不计入", en: "Active cards only by default" },
+        { zh: "两张表都开表头筛选；卡种统计按人计", en: "Header filters on both sheets; statistics count people" },
+        { zh: "接口总数增至 180 个，本批新增 8 个", en: "180 endpoints in total — 8 new ones in this batch" },
+      ] },
+    ],
+  },
   {
     date: "2026-12-07",
     version: APP_VERSION,

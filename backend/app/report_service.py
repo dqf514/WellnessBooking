@@ -5,6 +5,8 @@ from sqlalchemy.orm import Session
 
 from .category_service import dropdown_options, resolve_label
 from .finance_service import revenue_breakdown
+from .payment_service import dropdown_options as payment_options
+from .payment_service import label as payment_label
 from .models import Booking, ClassSession, Member, Transaction
 from .utils import add_days, minutes, today
 
@@ -16,7 +18,7 @@ def category_label(code: str) -> str:
     return resolve_label(code, CATEGORY_LABELS)
 
 
-PAYMENT_LABELS = {"cash": "现金", "pos": "POS 通", "company_qr": "公司二维码", "alipay": "支付宝", "wechat": "微信", "ar": "AR account", "ent": "ENT", "youzan": "有赞", "dianping": "大众点评", "voucher": "券", "stored_card": "储值卡", "fitness_member": "健身会员", "offline_verify": "到店核销"}
+PAYMENT_LABELS = {"cash": "现金", "pos": "POS 通", "company_qr": "公司二维码", "alipay": "支付宝", "wechat": "微信", "ar": "AR account", "ent": "ENT", "youzan": "有赞", "dianping": "大众点评", "voucher": "券", "stored_card": "储值卡", "fitness_member": "健身会员", "offline_verify": "到店核销", "on_account": "挂账"}
 KIND_LABELS = {"purchase": "购买", "upgrade": "升卡", "manual": "手动入账", "refund": "退款", "consumption": "消课营收", "consumption_reversal": "营收冲销"}
 REVENUE_MODE_LABELS = {"none": "不入营收", "immediate": "购卡即确认", "amortized": "按有效期均摊", "legacy": "历史口径"}
 COURSE_TYPE_LABELS = {"group": "团课", "private": "私教", "assessment": "评估", "all": "不限"}
@@ -122,7 +124,7 @@ def _fact_transactions(db: Session, start: str, end: str) -> list[dict]:
         rows.append({
             "date": item["date"], "month": item["month"], "category": category_label(item["category"]),
             "product": item["product"] or "未指定产品", "member": item["member"] or "非会员", "advisor": item["advisor"] or "无顾问",
-            "payment": PAYMENT_LABELS.get(item["payment"], item["payment"]), "kind": KIND_LABELS.get(item["kind"], item["kind"]),
+            "payment": payment_label(item["payment"]), "kind": KIND_LABELS.get(item["kind"], item["kind"]),
             "member_id": item["member_id"] if "member_id" in item else 0,
             "amount": round(item["amount"], 2), "cash_amount": round(item["cash_amount"], 2), "recognized": 0.0,
             "sales_amount": round(item["sales_amount"], 2), "refund_amount": round(item["refund_amount"], 2), "orders": 1,
@@ -131,7 +133,7 @@ def _fact_transactions(db: Session, start: str, end: str) -> list[dict]:
         rows.append({
             "date": item["date"], "month": item["month"], "category": category_label(item["category"]),
             "product": item["product"] or "未指定产品", "member": item["member"] or "非会员", "advisor": item["advisor"] or "无顾问",
-            "payment": PAYMENT_LABELS.get(item["payment"], item["payment"]), "kind": KIND_LABELS.get(item["kind"], item["kind"]),
+            "payment": payment_label(item["payment"]), "kind": KIND_LABELS.get(item["kind"], item["kind"]),
             "member_id": item["member_id"] if "member_id" in item else 0,
             "amount": 0.0, "cash_amount": 0.0, "recognized": round(item["recognized"], 2),
             "sales_amount": 0.0, "refund_amount": 0.0, "orders": 0,
@@ -234,7 +236,7 @@ def _apply_filters(rows: list[dict], filters: dict) -> list[dict]:
         result = [row for row in result if row.get("course_type") == COURSE_TYPE_LABELS.get(course_type, course_type)]
     payment = str(filters.get("payment") or "").strip()
     if payment:
-        result = [row for row in result if row.get("payment") == PAYMENT_LABELS.get(payment, payment)]
+        result = [row for row in result if row.get("payment") == payment_label(payment)]
     member_id = int(filters.get("member_id") or 0)
     if member_id:
         result = [row for row in result if int(row.get("member_id") or 0) == member_id]
@@ -307,6 +309,6 @@ def report_options() -> dict:
         "filters": [
             {"key": "category", "label": "类别", "options": [{"value": item["value"], "label": item["label"]} for item in dropdown_options()]},
             {"key": "course_type", "label": "课程类型", "options": [{"value": key, "label": label} for key, label in COURSE_TYPE_LABELS.items()]},
-            {"key": "payment", "label": "结账方式", "options": [{"value": key, "label": label} for key, label in PAYMENT_LABELS.items()]},
+            {"key": "payment", "label": "结账方式", "options": [{"value": item["value"], "label": item["label"]} for item in payment_options()]},
         ],
     }

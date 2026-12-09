@@ -4,7 +4,8 @@ import { Empty, Icon, ResponsiveTable, Spinner } from "@/components/UI";
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch, downloadFile } from "@/lib/api";
 import { money, today } from "@/lib/date";
-import { categoryLabel, paymentLabel, paymentMethods } from "@/lib/financeCopy";
+import { categoryLabel, paymentLabel } from "@/lib/financeCopy";
+import { usePaymentMethods } from "@/lib/paymentDictionary";
 
 interface ReportData {
   summary: { revenue: number; cash_received: number; sessions: number; cancelled_sessions: number; attendees: number; booking_count: number; cancelled_bookings: number };
@@ -38,6 +39,8 @@ export function ReportsPage() {
   const [from, setFrom] = useState(today().slice(0, 8) + "01");
   const [to, setTo] = useState(today());
   const [tab, setTab] = useState("overview");
+  // 结账方式来自「系统设置 → 支付方式」，读不到时用静态列表兜底。
+  const paymentOptions = usePaymentMethods();
   const [options, setOptions] = useState<ReportOptions | null>(null);
   const [dataset, setDataset] = useState("transactions");
   const [dimensions, setDimensions] = useState<string[]>(["month", "category"]);
@@ -113,7 +116,7 @@ export function ReportsPage() {
       <div><span>{a("数据源")}</span><select value={dataset} onChange={(event) => selectDataset(event.target.value)}>{(options?.datasets ?? []).map((item) => <option key={item.key} value={item.key}>{local(item.name, item.name_en)}</option>)}</select></div>
       <div><span>{a("分组维度")}</span>{(activeDataset?.dimensions ?? []).map((item) => <button key={item.key} className={dimensions.includes(item.key) ? "picker-chip active" : "picker-chip"} type="button" onClick={() => toggle(dimensions, item.key, setDimensions)}>{item.label}</button>)}</div>
       <div><span>{a("统计指标")}</span>{(activeDataset?.metrics ?? []).map((item) => <button key={item.key} className={metrics.includes(item.key) ? "picker-chip active" : "picker-chip"} type="button" onClick={() => toggle(metrics, item.key, setMetrics)}>{item.label}</button>)}</div>
-      {dataset === "transactions" && <div><span>{a("结账方式")}</span><select value={payment} onChange={(event) => setPayment(event.target.value)}><option value="">{local("全部结账方式", "All payment methods")}</option>{paymentMethods.map((value) => <option key={value} value={value}>{paymentLabel(value, local)}</option>)}</select></div>}
+      {dataset === "transactions" && <div><span>{a("结账方式")}</span><select value={payment} onChange={(event) => setPayment(event.target.value)}><option value="">{local("全部结账方式", "All payment methods")}</option>{paymentOptions.map((value) => <option key={value} value={value}>{paymentLabel(value, local)}</option>)}</select></div>}
       <div><span>{a("统计区间")}</span><input type="date" value={from} onChange={(event) => setFrom(event.target.value)}/><input type="date" value={to} onChange={(event) => setTo(event.target.value)}/><button className="button button-outline" type="button" onClick={() => void loadTable()}>{a("查询报表")}</button></div>
       <p>{activePreset?.description ?? activeDataset?.description ?? ""}</p>
     </section>}

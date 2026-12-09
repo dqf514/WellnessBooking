@@ -19,6 +19,7 @@ from .category_service import resolve_label, tax_label, tax_split
 from .category_service import tax_rate as category_tax_rate
 from .config import UPLOAD_DIR
 from .models import AppSettings, CardProduct, ClassSession, Course, Member, Room, RoomReservation, Transaction
+from .payment_service import label as payment_label
 from .pdf_fonts import register_cjk_font
 from .receipt_service import receipt_settings
 
@@ -39,7 +40,7 @@ def category_label(code: str) -> str:
     """类别名优先取「系统设置 → 类别词典」里的名字。"""
     return resolve_label(code, CATEGORY_LABELS)
 
-PAYMENT_LABELS = {"cash": "现金", "pos": "POS 通", "company_qr": "公司二维码", "alipay": "支付宝", "wechat": "微信", "ar": "AR account", "ent": "ENT", "youzan": "有赞", "dianping": "大众点评", "voucher": "券", "stored_card": "储值卡", "fitness_member": "健身会员", "offline_verify": "到店核销"}
+PAYMENT_LABELS = {"cash": "现金", "pos": "POS 通", "company_qr": "公司二维码", "alipay": "支付宝", "wechat": "微信", "ar": "AR account", "ent": "ENT", "youzan": "有赞", "dianping": "大众点评", "voucher": "券", "stored_card": "储值卡", "fitness_member": "健身会员", "offline_verify": "到店核销", "on_account": "挂账"}
 KIND_LABELS = {"purchase": "购卡", "upgrade": "升卡", "manual": "手动入账", "refund": "退款", "consumption": "消课营收", "consumption_reversal": "营收冲销"}
 STATUS_LABELS = {"paid": "已入账", "pending": "待核销", "cancelled": "已取消", "refunded": "已退款"}
 
@@ -158,12 +159,12 @@ def _summary_flowable(items: list[tuple[str, str]], available_width: float) -> T
     return table
 
 
-def _data_table(headers: list[str], rows: list[list], available_width: float, widths: list[float] | None = None) -> Table:
+def _data_table(headers: list[str], rows: list[list], available_width: float, widths: list[float] | None = None, font_size: float = 8, padding: float = 6) -> Table:
     col_widths = [value * mm for value in widths] if widths else [available_width / len(headers)] * len(headers)
-    data = [[_p(value, 8, WHITE) for value in headers]]
-    data.extend([_p(value, 8) for value in row] for row in rows)
+    data = [[_p(value, font_size, WHITE) for value in headers]]
+    data.extend([_p(value, font_size) for value in row] for row in rows)
     if len(data) == 1:
-        data.append([_p("当前筛选范围暂无数据", 8.5, MUTED)] + [_p("") for _ in headers[1:]])
+        data.append([_p("当前筛选范围暂无数据", font_size + 0.5, MUTED)] + [_p("") for _ in headers[1:]])
     table = Table(data, colWidths=col_widths, repeatRows=1, hAlign="LEFT")
     style = [
         ("BACKGROUND", (0, 0), (-1, 0), PINE),
@@ -172,8 +173,8 @@ def _data_table(headers: list[str], rows: list[list], available_width: float, wi
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("LEFTPADDING", (0, 0), (-1, -1), 5),
         ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-        ("TOPPADDING", (0, 0), (-1, -1), 6),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ("TOPPADDING", (0, 0), (-1, -1), padding),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), padding),
     ]
     for index in range(1, len(data)):
         if index % 2 == 0:
@@ -182,25 +183,43 @@ def _data_table(headers: list[str], rows: list[list], available_width: float, wi
     return table
 
 
-def branded_table_pdf(*, title: str, subtitle: str, settings: AppSettings | None, summary: list[tuple[str, str]] | None = None, sections: list[dict]) -> bytes:
-    output = BytesIO()
+def branded_table_pdf(*, title: str, subtitle: str, settings: AppSettings | None, summary: list[tuple[str, str]] | None = None, sections: list[dict], compact: bool = False) -> bytes:
+    """品牌表头 + 分节表格的通用版式。
+
+    compact=True 是「一页纸」版：去掉汇总条、标题与表格字号整体缩小，并且自动试几档字号，
+    尽量把内容压在一页里（教室安排导出要贴在公告栏上，多一页就得重排）。
+    """
     page_size = landscape(A4)
     width, _ = page_size
     left = right = 14 * mm
     available_width = width - left - right
-    doc = SimpleDocTemplate(output, pagesize=page_size, leftMargin=left, rightMargin=right, topMargin=29 * mm, bottomMargin=18 * mm, title=title, author="音昱 Wellness", subject=subtitle)
-    story = [_p(title, 20, PINE), Spacer(1, 2 * mm), _p(subtitle, 9, MUTED), Spacer(1, 5 * mm)]
-    if summary:
-        story.extend([_summary_flowable(summary, available_width), Spacer(1, 6 * mm)])
-    for section_index, section in enumerate(sections):
-        if section_index and section.get("new_page"):
-            story.append(PageBreak())
-        heading = [_p(section["title"], 13, PINE), Spacer(1, 1.5 * mm), HRFlowable(width="100%", thickness=0.7, color=GOLD), Spacer(1, 3 * mm)]
-        story.extend(heading)
-        story.append(_data_table(section["headers"], section.get("rows", []), available_width, section.get("widths")))
-        story.append(Spacer(1, 7 * mm))
-    doc.build(story, onFirstPage=lambda canvas, current: _brand_header(canvas, current, settings, title), onLaterPages=lambda canvas, current: _brand_header(canvas, current, settings, title))
-    return output.getvalue()
+    # (表格字号, 单元格上下留白)：紧凑版从大到小试，试到不翻页为止。
+    attempts = ((7.5, 4), (7, 3.5), (6.5, 3), (6, 2.5), (5.5, 2)) if compact else ((8, 6),)
+    content = None
+    for font_size, padding in attempts:
+        output = BytesIO()
+        doc = SimpleDocTemplate(output, pagesize=page_size, leftMargin=left, rightMargin=right, topMargin=(26 if compact else 29) * mm, bottomMargin=18 * mm, title=title, author="音昱 Wellness", subject=subtitle)
+        story = [_p(title, 14 if compact else 20, PINE), Spacer(1, 2 * mm), _p(subtitle, 8 if compact else 9, MUTED), Spacer(1, (2 if compact else 5) * mm)]
+        if summary and not compact:
+            story.extend([_summary_flowable(summary, available_width), Spacer(1, 6 * mm)])
+        for section_index, section in enumerate(sections):
+            if section_index and section.get("new_page"):
+                story.append(PageBreak())
+            heading = [_p(section["title"], 10.5 if compact else 13, PINE), Spacer(1, 1.5 * mm), HRFlowable(width="100%", thickness=0.7, color=GOLD), Spacer(1, (1.5 if compact else 3) * mm)]
+            story.extend(heading)
+            story.append(_data_table(section["headers"], section.get("rows", []), available_width, section.get("widths"), font_size, padding))
+            story.append(Spacer(1, (3 if compact else 7) * mm))
+        pages = {"count": 1}
+
+        def on_later(canvas, current, _title=title):
+            pages["count"] = canvas.getPageNumber()
+            _brand_header(canvas, current, settings, _title)
+
+        doc.build(story, onFirstPage=lambda canvas, current: _brand_header(canvas, current, settings, title), onLaterPages=on_later)
+        content = output.getvalue()
+        if pages["count"] <= 1:
+            break
+    return content or b""
 
 
 def entry_type_label(row: Transaction) -> str:
@@ -429,7 +448,7 @@ def _receipt_context(row: Transaction, settings: AppSettings | None, options: di
         "category": category_label(row.category),
         "tax_label": tax_label(rate),
         "entry_type": entry_type_label(row),
-        "payment": PAYMENT_LABELS.get(row.payment_method, row.payment_method),
+        "payment": payment_label(row.payment_method),
         "member": row.member.name if row.member else "",
         # 摘要（备注）可以是可选项：关掉后小票上不出现这一行。
         "note": (row.note or "") if options.get("show_note", True) else "",
@@ -659,33 +678,20 @@ def receipt_pdf(row: Transaction, settings: AppSettings | None) -> bytes:
     return output.getvalue()
 
 
-def room_overview_pdf(db: Session, day: str, floor: str, settings: AppSettings | None) -> bytes:
-    room_query = db.query(Room).filter(Room.active.is_(True), Room.deleted_at.is_(None))
-    if floor:
-        room_query = room_query.filter(Room.floor == floor)
-    rooms = room_query.order_by(Room.floor, Room.sort_order, Room.id).all()
-    sessions = db.query(ClassSession).join(Course).filter(ClassSession.session_date == day, ClassSession.status == "scheduled", ClassSession.deleted_at.is_(None)).order_by(ClassSession.start_time, ClassSession.id).all()
-    reservations = db.query(RoomReservation).filter(RoomReservation.reservation_date == day, RoomReservation.status == "active", RoomReservation.deleted_at.is_(None)).order_by(RoomReservation.start_time, RoomReservation.id).all()
-    room_ids = {room.id for room in rooms}
-    rows = []
-    for session in sessions:
-        if session.room_id not in room_ids:
-            continue
-        rows.append([session.course.name, category_label(session.course.course_type), f"{session.start_time}–{session.end_time}", session.teacher.name, f"{session.room.name} · {session.room.floor}", f"{session.reserved_count}/{session.capacity}", session.notes])
-    for reservation in reservations:
-        if reservation.room_id not in room_ids:
-            continue
-        usage = {"internal": "内部使用", "company": "公司活动", "enterprise": "企业活动"}.get(reservation.usage_type, reservation.usage_type)
-        rows.append([reservation.title, usage, f"{reservation.start_time}–{reservation.end_time}", "—", f"{reservation.room.name} · {reservation.room.floor}", "—", reservation.notes])
-    rows.sort(key=lambda row: (row[2], row[4], row[0]))
-    subtitle = f"安排日期：{day}    楼层：{floor or '全部楼层'}    共 {len(rows)} 项课程 / 活动"
-    return branded_table_pdf(title="教室安排总览", subtitle=subtitle, settings=settings, summary=[("课程 / 活动", str(len(rows))), ("教室数量", str(len(rooms))), ("首项开始", rows[0][2].split("–")[0] if rows else "—"), ("导出日期", datetime.now().strftime("%Y-%m-%d"))], sections=[{"title": "课程与活动安排", "headers": ["课程 / 活动名称", "类型", "时间", "教练", "教室", "预约人数", "备注"], "rows": rows, "widths": [52, 23, 29, 28, 38, 22, 77]}])
+def room_overview_pdf(db: Session, day: str, floor: str, settings: AppSettings | None, compact: bool = False) -> bytes:
+    """教室安排总览 PDF；compact=True 时去掉汇总条并自动缩字号，尽量压在一页里。"""
+    from .room_overview_service import TABLE_HEADERS, TABLE_WIDTHS, collect, subtitle as overview_subtitle, table_rows
+
+    data = collect(db, day, floor)
+    rows = table_rows(data["blocks"])
+    summary = [("课程 / 活动", str(len(rows))), ("教室数量", str(len(data["rooms"]))), ("首项开始", rows[0][2].split("–")[0] if rows else "—"), ("导出日期", datetime.now().strftime("%Y-%m-%d"))]
+    return branded_table_pdf(title="教室安排总览", subtitle=overview_subtitle(day, floor, len(rows)), settings=settings, summary=summary, compact=compact, sections=[{"title": "课程与活动安排", "headers": TABLE_HEADERS, "rows": rows, "widths": TABLE_WIDTHS}])
 
 
 def transactions_pdf(rows: list[Transaction], date_from: str, date_to: str, category: str, settings: AppSettings | None, totals: dict | None = None) -> bytes:
     data = []
     for row in rows:
-        data.append([f"#{row.id}\n{row.occurred_at.strftime('%Y-%m-%d %H:%M')}", row.member.name if row.member else "非会员", category_label(row.category), KIND_LABELS.get(row.kind, row.kind), entry_type_label(row), PAYMENT_LABELS.get(row.payment_method, row.payment_method), _money(row.amount), STATUS_LABELS.get(row.status, row.status), row.note])
+        data.append([f"#{row.id}\n{row.occurred_at.strftime('%Y-%m-%d %H:%M')}", row.member.name if row.member else "非会员", category_label(row.category), KIND_LABELS.get(row.kind, row.kind), entry_type_label(row), payment_label(row.payment_method), _money(row.amount), STATUS_LABELS.get(row.status, row.status), row.note])
     totals = totals or {}
     cash = round(float(totals.get("cash_total", sum(row.amount for row in rows if row.cash_basis and row.status in {"paid", "refunded"}))), 2)
     revenue = round(float(totals.get("revenue_total", 0)), 2)

@@ -154,6 +154,22 @@ class TransactionCategory(Base, TimestampMixin, SoftDeleteMixin):
     active: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
+class PaymentMethod(Base, TimestampMixin, SoftDeleteMixin):
+    """结账方式词典：现金、POS、微信……以及新增的「挂账」，由管理员在系统设置里维护。
+
+    code 是稳定键，流水与会员卡都存它；名称与顺序可以随时改，历史数据按 code 找回名字。
+    """
+
+    __tablename__ = "payment_methods"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(24), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    name_en: Mapped[str] = mapped_column(String(80), default="")
+    description: Mapped[str] = mapped_column(Text, default="")
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
 class CardProduct(Base, TimestampMixin, SoftDeleteMixin):
     __tablename__ = "card_products"
     id: Mapped[int] = mapped_column(primary_key=True)

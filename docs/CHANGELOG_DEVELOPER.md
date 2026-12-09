@@ -3041,3 +3041,51 @@
 - 后端：临时排一节 55 分钟后开的课，预约后取消返回 `400 开课前 120 分钟内不能取消，如需取消请联系前台`；明天的课照常可取消。测试数据已从本机库清除。
 - 小程序：开发者工具自动化实测，日期条为「今天 7 / 明天 8 / 后天 9 / 周四 10 / 周五 11」五个固定按钮，选中后按钮不位移；`app-config` 返回 `cancel_cutoff_minutes: 120`。
 - 后台：浏览器实测「课程取消规则」面板显示在「预约与提醒规则」正下方。
+
+## 七十九、教室总览拖动改约、结账方式词典与挂账、会员导出细化、教室安排长图（2026-12-09，第 69 批）
+
+对应需求单 `1209.docx` 的四条。接口总数 172 → 180（新增 8 个）。
+
+### 1. 教室总览拖动改约（纯前端，复用既有 PATCH）
+
+- 新增 `src/lib/useRoomDrag.ts`：指针按下后监听 window 级 `pointermove` / `pointerup` / `pointercancel`，移动不足 6 像素算点击；用 `document.elementsFromPoint` + `closest("[data-room-slots]")` 找指针下的教室格子，两种视图（纵向教室列 / 交换后的教室行）靠 `data-axis` 区分，时间按 **15 分钟吸附**并夹在 07:00–23:00 之间。
+- 拖动中渲染 `.room-drag-ghost` 浮动标签（教室 · 新时间 · 名称）；松手回调 `onMove`，`RoomsPage.tsx` 发 `PATCH /api/admin/sessions/{id}` 或 `PATCH /api/admin/room-reservations/{id}`，只带 `room_id` / `start_time` / `end_time`——**预约名单原样跟着走，不是删了重排**；冲突由后端 `_validate_session` 拦下并返回中文 `409`。
+- 拖完松手会紧跟一次 `click`：`wasDragged()` 在 300 毫秒内吃掉这次点击，不会误开编辑弹窗。
+- 纵向视图的色块加了 `onTouchStart` 的 `stopPropagation`，避免和 `useSwipeNavigation` 的左右滑动翻日期打架。
+
+### 2. 结账方式（支付方式）词典 + 挂账
+
+- 新表 `payment_methods`（`models.py`，由 `create_all` 建）：`code`（稳定键）/ `name` / `name_en` / `description` / `sort_order` / `active` + 软删除；新服务 `backend/app/payment_service.py` 照 `category_service` 的做法做进程内缓存（`ensure_seed` / `load_cache` / `refresh_cache` / `dropdown_options` / `resolve`），缓存查不到时回退静态表，老数据不会显示成裸 code。
+- 启动时 `main.py` 调 `load_payment_cache(db)`：空表写入 14 条种子（改造前写死的 13 种 + 新增的 `on_account` 挂账）。
+- 保留字 `on_account` / `fitness_member` / `all` 不允许新建；`is_known()` 额外放行「历史流水里已经在用的写法」，财务改勤鸟导入的老流水不会被拒。
+- **挂账口径**：新建与改单两条路径都强制 `cash_basis=False`（`admin_finance.py` 的 `manual_transaction` 与 `update_manual_transaction`），前端 `EntryOptionsFields` 收到 `onAccount` 后把「入流水」置灰并给出说明。
+- 四个接口 `GET/POST/PATCH/DELETE /api/admin/payment-methods` 放在 `admin_settings.py`；读取用 `require_payment_methods_view = require_capability_any("finance.view", "products.view", "settings.view", "members.view", "bookings.view", "reports.view")`，写入 `settings.write`；`deps.py` 的 scope 映射补 `settings:write`；回收站登记 `payment-methods`（`RESOURCE_MODELS` / `RESOURCE_LABELS` / `_title` / `_subtitle` + `RESOURCE_CAPABILITIES` + 前端镜像 + `RecycleBinSettings`）。
+- 报表、导出、小票、PDF 与会员导出里的结账方式名字统一改为先查词典（`resolve_label` / `label` / `name_en`）。
+- 前端：新增 `src/lib/paymentDictionary.ts`（`loadPaymentDictionary` / `usePaymentMethods`）、`src/pages/admin/settings/PaymentMethodSettings.tsx` 与「系统设置 → 支付方式」页签；`financeCopy.ts` 增加词典缓存与 `isOnAccount`；`BookingsPage` / `ReportsPage` / `FinancePage` / `MemberProfileDrawer` 的下拉与筛选全部改用词典。
+
+### 3. 会员导出按卡课产品细化 + Excel 表头筛选
+
+- 新接口 `GET /api/admin/export/members/options`（`require_members_view`，API Key 需 `members:write`）：`export_service.member_product_options()` 给出每个卡课产品的 `valid_members` / `all_members`。
+- `GET /api/admin/export/members.xlsx` 新增 `products`（产品 id 多选，与 `categories` 取交集）与 `active_only`（默认 `true`）。
+- **「有效卡」统一到 `card_state.card_display_status()`**：只有「正常」与「未激活」算有效，已过期 / 已用完 / 已销卡 / 已升卡 / 请假停卡中一律剔除；产品清单用同一口径（`SimpleNamespace` 装列查询结果后复用同一个判断）。
+- 卡种统计按**会员 + 产品**去重（`seen_products`），修掉「卡张数比人多」；统计页附「统计口径 / 失效卡 / 照片」三行说明。
+- 「会员列表」与「卡种统计」两张表都设 `auto_filter.ref`（配合冻结首行）；通用 `sheets_to_workbook` 也一并开启表头筛选。
+- 前端 `MembersPage.tsx`：导出对话框改为按卡种分组的产品多选（全选 / 清空），默认勾选除「单次 / 单节 / 体验」外的全部产品，并新增「只算有效卡」开关。
+
+### 4. 教室安排导出：PDF 一页纸 + 长图 + Excel
+
+- 新增 `backend/app/room_overview_service.py`：`collect()` 把排课与教室占用统一成 blocks，`table_rows()` / `subtitle()` 供 PDF 与 Excel 共用；`room_overview_image()` 用 Pillow 画**不分页长图**（教室一行、07:00–23:00 横排、圆角色块带时间与名称、底部图例），中文字体复用 `pdf_fonts._candidates()`。
+- `pdf_service.branded_table_pdf()` 增加 `compact` 与自动缩放循环：依次用 (7.5, 4) → (5.5, 2) 的字号 / 行距重建文档，直到 `onLaterPages` 不再被调用（= 只有一页）；教室安排 PDF 改为 `compact=True` 且不印抬头合计色带。
+- 新接口 `GET /api/admin/rooms/overview.png` / `.jpg` / `.xlsx`（`require_catalog_view`，API Key 需 `schedule:write`）；前端「导出安排」由单个按钮改成四选一下拉。
+
+### 5. 验证
+
+- `npm run build`（`tsc -b`）通过。
+- 后端冒烟（临时库 `.shot/smoke.db`，38998 端口）：词典 14 条含 `on_account`；保留字与非法 code 返回中文 `400`；挂账在**新建**与**改单**两条路径上 `cash_basis` 均为 `false`；未知结账方式返回「请先在「系统设置 → 支付方式」中新增该方式」；导出产品清单与 `members.xlsx`（两张表均有 `auto_filter`）；`overview.pdf` 1 页、PNG / JPG / XLSX 均 200；`PATCH /api/admin/sessions/{id}` 改教室与时间成功，撞车返回 `409 教室时间冲突：健康评估 14:00-15:00`；`required_api_key_scope` 核对无误。测试数据全部在临时库，本机生产级库未写入。
+- 浏览器（CDP，`.shot/shot_batch69.py`，前后端跑在临时库上）：支付方式页签、挂账锁住「入流水」、导出对话框的产品多选、导出菜单、拖动中的浮动标签、长图成图均已截图（图 207–212），松手位置在表格外，未产生改约请求。
+
+### 6. 文档
+
+- `docs/API.md`：新增 13.12（会员导出产品清单）、第 20 章（结账方式词典，4 个接口）、第 21 章（教室安排长图与 Excel，3 个接口）；13.11 补 `products` / `active_only` / 表头筛选 / 有效卡口径；17.1 补「固定一页」；1.4 / 1.5 补词典读取能力与敏感只读 scope；接口总数 172 → 180。`python docs/build_api_docs.py` 重新生成 `public/api-docs.html`（21 章 / 180 个接口）。
+- `docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`、`public/changelog-details.html`（新增 BATCH 69 章节与概览块，图 207–212）、`src/lib/changelog.ts`（`API_ENDPOINT_COUNT` 172 → 180、`APP_RELEASE_DATE` → 2026-12-09）同步。
+- `public/help.html`：补「系统设置 → 支付方式」、教室总览拖动改约、导出安排菜单与会员导出按产品勾选的操作说明。

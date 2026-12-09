@@ -2,7 +2,7 @@ from .card_state import card_display_status
 from .category_service import label as category_label
 from .category_service import name_en as category_name_en
 from .category_service import tax_rate as category_tax_rate
-from .models import Booking, CardProduct, ClassSession, Course, Member, MemberCard, Room, Teacher, Transaction, TransactionCategory, User
+from .models import Booking, CardProduct, ClassSession, Course, Member, MemberCard, PaymentMethod, Room, Teacher, Transaction, TransactionCategory, User
 from .permissions import role_capabilities
 from .utils import dt, json_loads, today
 from .themes import resolve_theme
@@ -126,3 +126,8 @@ def transaction_dict(row: Transaction) -> dict:
 def transaction_category_dict(row: TransactionCategory) -> dict:
     """入账类别词典条目。"""
     return {"id": row.id, "code": row.code, "name": row.name, "name_en": row.name_en or "", "tax_rate": round(float(row.tax_rate or 0), 4), "description": row.description or "", "sort_order": row.sort_order or 0, "active": bool(row.active)}
+
+
+def payment_method_dict(row: PaymentMethod) -> dict:
+    """结账方式词典条目。"""
+    return {"id": row.id, "code": row.code, "name": row.name, "name_en": row.name_en or "", "description": row.description or "", "sort_order": row.sort_order or 0, "active": bool(row.active)}

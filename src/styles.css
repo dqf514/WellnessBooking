@@ -595,7 +595,10 @@ textarea { resize: vertical; line-height: 1.7; }input[readonly] { background: #e
   .rooms-page-swapped > .room-timeline-swapped { flex: 1; min-height: 320px; }
 }
 .axes-toggle { flex: 0 0 auto; width: 26px; height: 26px; }
-.room-block { width: auto; border-top: 0; border-right: 0; border-bottom: 0; cursor: pointer; text-align: left; }
+.room-block { width: auto; border-top: 0; border-right: 0; border-bottom: 0; cursor: grab; text-align: left; }
+.room-block:active { cursor: grabbing; }
+/* 拖动改约时跟着指针的浮层：显示松手后会落到哪间教室、哪个时段 */
+.room-drag-ghost { position: fixed; z-index: 60; padding: 6px 10px; border-radius: 4px; background: var(--pine-900, #173f35); color: #fff; font-size: 12px; white-space: nowrap; pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); }
 
 .drawer-backdrop { justify-content: flex-end; padding: 0; }
 .modal-drawer { display: flex; flex-direction: column; width: min(1720px, calc(100% - 48px)); height: 100dvh; max-height: 100dvh; border-radius: 0; animation: drawer-in .24s ease-out; }
@@ -651,6 +654,13 @@ textarea { resize: vertical; line-height: 1.7; }input[readonly] { background: #e
 .export-options-title { color: var(--muted); font-size: 12px; font-weight: 600; }
 .export-options label, .export-check { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 13px; }
 .export-check { padding: 9px 11px; border: 1px solid var(--line); border-radius: 4px; background: #f7f9f4; }
+/* 导出对话框里的具体卡课产品：按卡种分组，一屏能看完所有产品 */
+.export-products { max-height: 280px; padding: 10px 12px; overflow-y: auto; border: 1px solid var(--line); border-radius: 4px; background: #f7f9f4; }
+.export-products .export-options-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.export-products-actions { display: inline-flex; gap: 10px; }
+.export-product-group { display: grid; gap: 4px; padding-top: 6px; }
+.export-product-group > em { color: var(--muted); font-size: 12px; font-style: normal; font-weight: 600; }
+.export-product-group label small { margin-left: auto; color: var(--muted); font-size: 12px; }
 /* 群发通知里挑选会员的列表 */
 .notice-member-picker { display: grid; gap: 6px; max-height: 220px; margin-top: 8px; padding: 10px; overflow-y: auto; border: 1px solid var(--line); border-radius: 4px; background: #f7f9f4; }
 .notice-member-picker label { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 13px; }
