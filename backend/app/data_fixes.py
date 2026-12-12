@@ -3,7 +3,8 @@
 import json
 
 from .database import SessionLocal
-from .models import CardProduct, MemberCard
+from .models import CardProduct, MemberCard, SmsSendLog
+from .sms_service import provider_error
 from .utils import add_days
 
 # 旧额度 → 改成不限次时展示用的占位次数。
@@ -50,10 +51,29 @@ def _fix_validity_dates(db) -> None:
             continue
 
 
+def _fix_sms_logs(db) -> None:
+    """把「网关已受理却因 failed_data 记成失败」的短信日志改回已发送。
+
+    旧判定把回包里的 failed_data 直接当成失败；现场核对过这类短信会员都收到了，
+    新判定只看 code 与 msg_id（见 sms_service.provider_error）。只改仍能准确识别的旧规则数据。
+    """
+    rows = db.query(SmsSendLog).filter(SmsSendLog.status == "failed", SmsSendLog.reason.in_(("failed_data", "provider_error"))).all()
+    for row in rows:
+        try:
+            data = json.loads(row.provider_json or "{}")
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(data, dict) or provider_error(data) is not None:
+            continue
+        row.status = "sent"
+        row.reason = "ok"
+
+
 def apply_data_fixes() -> None:
     db = SessionLocal()
     try:
         _fix_validity_dates(db)
+        _fix_sms_logs(db)
         products = db.query(CardProduct).filter(CardProduct.category.in_(PACKAGE_CATEGORIES)).all()
         target_ids: list[int] = []
         for product in products:

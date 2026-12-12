@@ -144,3 +144,20 @@ def valid_benefits(value) -> list[dict]:
 
 def dt(value: datetime | None) -> str | None:
     return value.strftime("%Y-%m-%d %H:%M:%S") if value else None
+
+
+# 文本里的手机号：只认 11 位、以 1 开头的号码，避免误伤 msg_id 之类的长数字。
+PHONE_IN_TEXT_RE = re.compile(r"(?<!\d)1\d{10}(?!\d)")
+
+
+def mask_phone(phone: str) -> str:
+    """手机号脱敏：保留前 3 位与后 4 位，中间 4 位换成 *（日志、导出等展示场景用）。"""
+    value = (phone or "").strip()
+    if len(value) <= 7:
+        return value
+    return f"{value[:3]}****{value[-4:]}"
+
+
+def mask_phones_in_text(text: str) -> str:
+    """把文本里的手机号按同一规则打码——网关回包 JSON 里也会带号码，不能只脱敏单独一列。"""
+    return PHONE_IN_TEXT_RE.sub(lambda match: mask_phone(match.group()), text or "")

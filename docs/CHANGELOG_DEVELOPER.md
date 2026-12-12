@@ -3089,3 +3089,35 @@
 - `docs/API.md`：新增 13.12（会员导出产品清单）、第 20 章（结账方式词典，4 个接口）、第 21 章（教室安排长图与 Excel，3 个接口）；13.11 补 `products` / `active_only` / 表头筛选 / 有效卡口径；17.1 补「固定一页」；1.4 / 1.5 补词典读取能力与敏感只读 scope；接口总数 172 → 180。`python docs/build_api_docs.py` 重新生成 `public/api-docs.html`（21 章 / 180 个接口）。
 - `docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`、`public/changelog-details.html`（新增 BATCH 69 章节与概览块，图 207–212）、`src/lib/changelog.ts`（`API_ENDPOINT_COUNT` 172 → 180、`APP_RELEASE_DATE` → 2026-12-09）同步。
 - `public/help.html`：补「系统设置 → 支付方式」、教室总览拖动改约、导出安排菜单与会员导出按产品勾选的操作说明。
+
+
+## 八十、短信发送状态判定修正、历史回填与日志手机号脱敏（2026-12-12，第 70 批）
+
+对应线上反馈：生产环境的短信日志把「网关已受理并下发」的短信记成 failed，且日志里带明文手机号。接口总数不变（180）。
+
+### 1. 发送成功判定（`backend/app/sms_service.py`）
+
+- `provider_error(result)` 改为只看三件事：缺 `code` → `missing_code`；`code != 0` → `code_not_zero`；缺 `msg_id` → `missing_msg_id`；否则返回 `None`（= 已发送）。**回包里的 `failed_data` 不再参与判定**——欣欣云会把它当作拦截码备注附在成功回包里，现场核对过这类短信会员都收到了。
+- 新增 `gateway_note(provider_json)`：从回包里取出 `failed_data` 的拦截码（去重后用「、」连接）供日志展示；解析不了或没有就返回空串。
+- `deliver()` 用新判定写 `status` / `reason`；`POST /api/admin/sms-settings/test` 同步改用 `provider_error`（原来按 `failed_data` 判失败）。
+
+### 2. 历史记录回填（`backend/app/data_fixes.py`）
+
+- 新增 `_fix_sms_logs(db)`，在 `apply_data_fixes()` 里紧跟 `_fix_validity_dates` 之后调用：筛出 `status="failed"` 且 `reason in ("failed_data", "provider_error")` 的行，回包能解析成 dict 且 `provider_error(data) is None` 的改回 `sent` / `ok`；`code≠0` 与 `reason="exception"` 的行不动。幂等，解析失败直接跳过，**不会阻塞启动**。
+- **线上需要重启后端**才会执行这次回填。
+
+### 3. 日志手机号脱敏（`backend/app/utils.py` + `routers/admin_settings.py`）
+
+- `mask_phone()`：保留前 3 位与后 4 位，中间 4 位换成 `*`（`180****9098`）；`mask_phones_in_text()` 用 `(?<!\d)1\d{10}(?!\d)` 只认 11 位、以 1 开头的号码，避免误伤 `msg_id` 之类的长数字。
+- `GET /api/admin/logs?kind=sms` 的 `phone` / `content` / `provider_json` 一律过脱敏，并新增 `provider_note` 字段；**搜索 `q` 仍按明文手机号匹配**，输入完整号码照样查得到。
+
+### 4. 前端与文档
+
+- `src/pages/admin/settings/LogsSettings.tsx`：「原因」单元格下面补一行「网关回执备注：WL.BSC」；短信日志的筛选条加一句「手机号已脱敏显示，查询时仍可输入完整号码」。
+- `docs/API.md`：11.5 补 `provider_note` 与脱敏说明，11.6 补「发送成功的判定」；`python docs/build_api_docs.py` 重新生成 `public/api-docs.html`（21 章 / 180 个接口）。
+- `public/help.html`：短信通知一节新增「短信日志：怎么算成功、手机号为什么打码」说明块，并把 `data-search` 关键词补上「发送日志 / 状态 / failed_data / 备注 / 脱敏 / 打码 / 手机号」。
+
+### 5. 验证
+
+- 临时库 `.shot/sms.db`（38997 端口，未碰本机生产级库）：`provider_error` 五种回包判定正确；日志接口返回 `phone=180****9098`、`provider_json` 里的号码同样打码、`provider_note='WL.BSC'`；`apply_data_fixes()` 之后「code=0 + failed_data」那条变成 `sent/ok`，`code=10208` 与 `exception` 两条保持 `failed`；按完整号码查询 `total=1`。
+- `npm run build`（`tsc -b`）通过。

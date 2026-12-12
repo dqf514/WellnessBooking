@@ -1,4 +1,5 @@
 import hashlib
+import json
 import os
 import random
 import re
@@ -40,14 +41,36 @@ def sp_id(row: SmsSettings) -> str:
     return (row.sp_id or "").strip() or os.environ.get("SMS_XINXINYUN_SP_ID", "").strip()
 
 
-def _provider_error(result: dict) -> str | None:
-    if result.get("failed_data"):
-        return "failed_data"
+def provider_error(result: dict) -> str | None:
+    """网关是否受理成功；返回 None 表示已发送。
+
+    欣欣云的回包里 `code=0` 且带 `msg_id` 就是「已受理并下发」。回包里的 `failed_data`
+    只是网关附带的拦截码备注（WL:xxx），现场核对过这类短信会员都收到了，
+    所以不再据此判失败——它只作为备注展示（见 `gateway_note`）。
+    """
     if result.get("code") is None:
         return "missing_code"
     if str(result.get("code")) != "0":
         return "code_not_zero"
+    if not result.get("msg_id"):
+        return "missing_msg_id"
     return None
+
+
+def gateway_note(provider_json: str | None) -> str:
+    """从网关回包里取出 failed_data 里的拦截码，供日志展示；解析不了或没有就返回空串。"""
+    try:
+        data = json.loads(provider_json or "{}")
+    except (TypeError, ValueError):
+        return ""
+    failed = data.get("failed_data") if isinstance(data, dict) else None
+    if not failed:
+        return ""
+    if isinstance(failed, dict):
+        codes = sorted({str(value) for value in failed.values() if str(value)})
+    else:
+        codes = [str(failed)]
+    return "、".join(codes)
 
 
 def deliver(db: Session, *, purpose: str, phone: str, content: str, booking_id: int | None = None) -> dict:
@@ -64,7 +87,7 @@ def deliver(db: Session, *, purpose: str, phone: str, content: str, booking_id: 
         return {"sent": False, "reason": "sms_not_configured"}
     try:
         result = send_sms_batch(sp_id=sp, password_md5=pwd, mobiles=phone, content=content, send_url=row.send_url)
-        error = _provider_error(result)
+        error = provider_error(result)
         sms_log(db, purpose=purpose, phone=phone, content=content, status="failed" if error else "sent", reason=error or "ok", booking_id=booking_id, provider=result)
         db.commit()
         return {"sent": not error, "reason": error or "ok", "provider": result}

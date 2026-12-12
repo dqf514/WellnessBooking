@@ -25,8 +25,8 @@ from ..runtime_flags import demo_login_locked
 from ..security import hash_password
 from ..serializers import payment_method_dict, transaction_category_dict, user_dict
 from ..sms_gateway import query_balance, send_sms_batch
-from ..sms_service import DEFAULT_BOOKING, DEFAULT_CANCEL, DEFAULT_REMINDER, get_settings, password_md5, sp_id
-from ..utils import as_bool, as_float, as_int, dt, valid_phone
+from ..sms_service import DEFAULT_BOOKING, DEFAULT_CANCEL, DEFAULT_REMINDER, gateway_note, get_settings, password_md5, provider_error, sp_id
+from ..utils import as_bool, as_float, as_int, dt, mask_phone, mask_phones_in_text, valid_phone
 
 router = APIRouter(prefix="/api/admin", tags=["admin-settings"])
 
@@ -342,11 +342,11 @@ def test_sms(payload: dict = Body(...), db: Session = Depends(get_db), user: Use
         sms_log(db, purpose="connectivity_test", phone=phone, content=content, status="failed", reason="exception", provider={"error": str(exc)})
         db.commit()
         return {"ok": False, "message": "短信网关调用异常", "error": str(exc)}
-    failed = bool(result.get("failed_data")) or str(result.get("code")) != "0"
-    sms_log(db, purpose="connectivity_test", phone=phone, content=content, status="failed" if failed else "sent", reason="provider_error" if failed else "ok", provider=result)
-    audit(db, user, "settings", "test_sms", "sms_settings", 1, {"ok": not failed})
+    error = provider_error(result)
+    sms_log(db, purpose="connectivity_test", phone=phone, content=content, status="failed" if error else "sent", reason=error or "ok", provider=result)
+    audit(db, user, "settings", "test_sms", "sms_settings", 1, {"ok": not error})
     db.commit()
-    return {"ok": not failed, "message": "测试短信已提交" if not failed else "运营商返回失败", "provider": result, "content": content}
+    return {"ok": not error, "message": "测试短信已提交" if not error else "运营商返回失败", "provider": result, "content": content}
 
 
 @router.get("/sms-settings/balance")
@@ -523,7 +523,8 @@ def operation_logs(kind: str = Query("operation"), page: int = Query(1, ge=1), p
     total = query.count()
     rows = query.order_by(model.id.desc()).offset((page - 1) * page_size).limit(page_size).all()
     if kind == "sms":
-        items = [{"id": row.id, "created_at": dt(row.created_at), "purpose": row.purpose, "phone": row.phone, "booking_id": row.booking_id, "content": row.content, "status": row.status, "reason": row.reason, "provider_json": row.provider_json} for row in rows]
+        # 手机号与网关回包里的号码一律脱敏：日志页会被截图、会导出发群，不能带着明文号码。
+        items = [{"id": row.id, "created_at": dt(row.created_at), "purpose": row.purpose, "phone": mask_phone(row.phone), "booking_id": row.booking_id, "content": mask_phones_in_text(row.content), "status": row.status, "reason": row.reason, "provider_note": gateway_note(row.provider_json), "provider_json": mask_phones_in_text(row.provider_json)} for row in rows]
     else:
         items = [{"id": row.id, "created_at": dt(row.created_at), "actor_username": row.actor_username, "actor_role": row.actor_role, "category": row.category, "action": row.action, "entity": row.entity, "entity_id": row.entity_id, "detail_json": row.detail_json} for row in rows]
     return {"items": items, "total": total, "page": page, "page_size": page_size}

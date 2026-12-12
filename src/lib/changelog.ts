@@ -1,6 +1,6 @@
 // 系统版本与更新日志：后台“系统设置 → 更新日志”展示，按日期为分界列出主要内容。
 export const APP_VERSION = "1.1.0";
-export const APP_RELEASE_DATE = "2026-12-09";
+export const APP_RELEASE_DATE = "2026-12-12";
 export const API_VERSION = "v1.0.0";
 export const API_ENDPOINT_COUNT = 180;
 
@@ -9,6 +9,26 @@ export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] 
 export interface ChangelogRelease { date: string; version: string; title: ChangelogText; summary: ChangelogText; groups: ChangelogGroup[] }
 
 export const changelogReleases: ChangelogRelease[] = [
+  {
+    date: "2026-12-12",
+    version: APP_VERSION,
+    title: { zh: "短信日志不再误报失败，手机号一律打码", en: "SMS logs stop reporting false failures, and phone numbers are masked" },
+    summary: { zh: "两处改动。**短信发送成功的判定改对了**：以前网关回包里只要带 failed_data 就记成 failed，而现场核对过这类短信会员其实都收到了；现在**网关回包 code=0 且带 msg_id 就记为已发送**，回包里的 failed_data（如 WL.BSC）只作为「网关回执备注」显示在「原因」下面，只有 code 不是 0、缺 code 或缺 msg_id 才记 failed。**历史记录自动改回已发送**——服务启动时会把「网关已受理却因 failed_data 记成失败」的旧记录改回已发送，真正被拦截或调用异常的保持不变（线上需重启一次后端）。**短信日志里的手机号一律打码**（180****9098），网关回包 JSON 里的号码同样打码，截图或转发日志不会带出明文；**查询仍然可以输入完整手机号**。接口总数仍为 180 个。", en: "Two changes. **The sent/failed rule is corrected**: a gateway reply containing failed_data used to be logged as failed, yet those messages were in fact delivered; now **a reply with code=0 and a msg_id counts as sent**, failed_data (for example WL.BSC) is only shown under the reason as a “Gateway note”, and only a non-zero code, a missing code or a missing msg_id is recorded as failed. **Older rows are corrected automatically** when the service starts — rows the gateway accepted but that were logged as failed because of failed_data become sent, while genuinely blocked or errored rows stay failed (restart the backend once to apply this). **Phone numbers in the SMS log are always masked** (180****9098), including the numbers inside the raw gateway reply, so screenshots and forwarded logs never carry plain numbers; **searching with the full number still works**. Still 180 endpoints." },
+    groups: [
+      { title: { zh: "短信发送状态：不再误报失败", en: "SMS status: no more false failures" }, points: [
+        { zh: "网关回包 code=0 且带 msg_id 即记为已发送", en: "A reply with code=0 and a msg_id counts as sent" },
+        { zh: "failed_data 只作「网关回执备注」展示，不再判失败", en: "failed_data is shown only as a gateway note" },
+        { zh: "只有 code 非 0、缺 code 或缺 msg_id 才记 failed", en: "Only a non-zero code, a missing code or a missing msg_id is failed" },
+        { zh: "历史误报记录启动时自动改回已发送（线上需重启后端）", en: "Older mis-logged rows are corrected at startup (restart the backend)" },
+      ] },
+      { title: { zh: "短信日志：手机号脱敏", en: "SMS log: masked phone numbers" }, points: [
+        { zh: "手机号显示为 180****9098，中间 4 位打码", en: "Numbers show as 180****9098 — the middle four digits are masked" },
+        { zh: "网关回包 JSON 里的号码同样打码", en: "Numbers inside the raw gateway reply are masked too" },
+        { zh: "查询时仍可输入完整手机号", en: "You can still search with the full number" },
+        { zh: "接口总数仍为 180 个，本批未新增接口", en: "Still 180 endpoints — none added in this batch" },
+      ] },
+    ],
+  },
   {
     date: "2026-12-09",
     version: APP_VERSION,

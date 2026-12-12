@@ -1529,11 +1529,15 @@ ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提�
 - **Query**：`kind=operation|sms`（默认 `operation`）、`page`（≥1）、`page_size`（10–200，默认 50）、`q`（操作人用户名或短信手机号模糊搜索）。
 - **响应**：`{ items, total, page, page_size }`，`total` 为符合筛选条件的总条数。
 - 操作日志项：`id`、`created_at`、`actor_username`、`actor_role`、`category`、`action`、`entity`、`entity_id`、`detail_json`。
-- 短信日志项：`id`、`created_at`、`purpose`、`phone`、`booking_id`、`content`、`status`、`reason`、`provider_json`。两个 JSON 字段当前是字符串，不是已解析对象。
+- 短信日志项：`id`、`created_at`、`purpose`、`phone`、`booking_id`、`content`、`status`、`reason`、`provider_note`、`provider_json`。两个 JSON 字段当前是字符串，不是已解析对象。
+- **手机号脱敏**：`phone`、`content` 与 `provider_json` 里的手机号一律打码（`180****9098`），避免截图或转发日志时带出明文；按完整号码查询（`q`）仍然可用。
+- **`provider_note`**：网关回包里 `failed_data` 的拦截码（如 `WL.BSC`），只作备注展示，不参与成功判定（见 11.6）。
 
 ### 11.6 自动通知说明
 
 预约成功、取消和课前提醒没有独立“立即发送”业务 API，分别由预约/取消接口和后台调度任务触发。提醒只处理 `booked`，按 `reminder_hours` 时间窗筛选，并依据短信日志避免同一预约重复提醒。
+
+**发送成功的判定**（`sms_service.provider_error`）：网关回包 `code=0` 且带 `msg_id` 即记为 `sent`（`reason=ok`）。回包里的 `failed_data` 只是网关附带的拦截码备注（`WL:xxx`），现场核对过这类短信会员都收到了，因此**不再据此判失败**，只在日志里以 `provider_note` 展示。只有 `code` 非 0、缺 `code` 或缺 `msg_id` 才记 `failed`（`reason` 依次为 `code_not_zero` / `missing_code` / `missing_msg_id`）。启动时的数据修正（`data_fixes._fix_sms_logs`）会把历史里「网关已受理却因 `failed_data` 记成 `failed`」的记录改回 `sent`，真正被拦截（`code≠0`）或调用异常（`reason=exception`）的记录保持不变。
 
 调度任务每 20 秒轮询一次，提醒的重试规则如下（避免命中黑词或配置有误时反复重发）：
 
