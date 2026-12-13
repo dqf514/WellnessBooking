@@ -851,9 +851,15 @@ input[type="number"] { -moz-appearance: textfield; }
 .searchable-options button strong { font-size: 14px; }
 .searchable-options button small { flex: 0 0 auto; color: var(--muted); font-size: 11px; }
 .searchable-options > p { margin: 0; padding: 15px; color: var(--muted); font-size: 12px; }
+.searchable-options > p.searchable-hint { padding: 9px 13px; border-bottom: 1px solid var(--line); background: var(--sage-100); font-size: 11px; }
 .searchable-options .searchable-group-title { display: block; padding: 7px 13px; border-bottom: 1px solid var(--line); background: var(--sage-100); color: var(--muted); font-size: 10px; letter-spacing: .04em; }
 .searchable-options .searchable-group button { border-bottom: 0; }
 .searchable-options .searchable-group:last-child button { border-bottom: 1px solid var(--line); }
+/* 权益行里的可检索选择器：贴着弹窗底部时改为向上展开，行高与同排输入框一致。 */
+.searchable-select.drop-up .searchable-options { top: auto; bottom: calc(100% + 6px); }
+.benefit-editor .searchable-select { margin-bottom: 0; }
+.benefit-editor .searchable-select > input { min-height: 44px; padding: 10px 38px 10px 12px; }
+.benefit-editor .searchable-select > svg { top: 14px; }
 .product-options { max-height: 340px; }
 
 /* 可排序表头：点击表头切换升序/降序 */

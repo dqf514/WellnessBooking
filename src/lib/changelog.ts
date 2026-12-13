@@ -33,6 +33,7 @@ export const changelogReleases: ChangelogRelease[] = [
         { zh: "消课时按课程对上号优先扣这项专属权益，别的课不会误扣", en: "Consumption matches the course itself; other classes never consume it" },
         { zh: "次数用完自动让位给卡上其它权益或会员的其它卡", en: "It falls through to the card's other benefits when used up" },
         { zh: "课程改名后，产品与会员卡里的权益名称跟着变", en: "Renaming a course updates the benefit name everywhere" },
+        { zh: "课程多时不用翻长下拉：选择框可直接输入名称或类别检索，并按类别分组", en: "With many courses, type a name or a class type to search; options are grouped by class type" },
         { zh: "专属权益不适用时，拒卡原因会写明是哪一项", en: "Rejection messages name the benefit that does not apply" },
         { zh: "接口总数增至 183 个，本批新增 3 个", en: "183 endpoints in total — 3 new ones in this batch" },
       ] },
