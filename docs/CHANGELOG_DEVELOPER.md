@@ -3154,7 +3154,8 @@
 
 - `src/types.ts`：`Benefit` 增加 `course_id?` / `course_name?`。
 - `src/lib/financeCopy.ts`：`benefitKey(benefit)`（`course:<id>` 或 `course_type`）与 `benefitLabel(benefit, local)`（专属权益显示课程名，兜底「指定课程」）。
-- `src/pages/admin/ProductsPage.tsx`：新增 `courses` 状态，启动时拉 `/api/admin/products/benefit-courses`；权益下拉拆成两个 `optgroup`——「课程类别」与**「指定课程」**（课程库里的课，值 `course:<id>`，选项带类别），课程不在列表里（已停用 / 已删除）时补一个回退 `<option>`；`changeBenefit(index, value)` 负责切换时写入 / 清空 `course_id`、`course_name`、`course_type`。
+- `src/pages/admin/ProductsPage.tsx`：新增 `courses` 状态，启动时拉 `/api/admin/products/benefit-courses`；权益行改成**「先类别 → 联动课程」**——左边原生 `<select>` 选课程类别，右边 `<input list>` + `<datalist>` 只列该类别下的课（**不占弹窗空间**，建议列表由浏览器自带层弹出，课程再多也不用翻长下拉）。`changeBenefitType` 换类别时清掉已选课程；`changeBenefitCourse` 在输入正好等于某门课的中 / 英文名时记下 `course_id` + `course_name`，否则只把文字留在框里并加 `.benefit-course-typing` 描边；`settleBenefitCourse`（失焦）若只模糊命中一门课就自动选中，否则清空输入＝该类别下全部课程。保存时 `course_id` 为空则不带 `course_name`（与后端「未指定课程」一致）。
+- `src/styles.css`：`.benefit-editor > div` 基础规则与 700px / 960px 媒体查询同步改成 5 列（类别 / 课程 / 次数 / 不限次 / 删除），新增 `.benefit-editor input.benefit-course-typing` 描边。
 - `src/components/MemberProfileDrawer.tsx`：剩余次数的 key 与提交 payload 改用 `benefitKey`，摘要用 `benefitLabel`。
 - `src/pages/PublicHome.tsx`：会员端卡权益标签显示 `course_name`（key `course-<id>`）。
 - `src/lib/adminTranslations.ts`：「指定卡课产品」改成「指定课程」的英文。
@@ -3163,7 +3164,7 @@
 
 - `docs/API.md`：新增 8.34（排课预约者名单）、8.35（取消预约并删除排课）、9.17（权益可选课程），第 8 章 33 → 35、第 9 章 16 → 17；2.4 补「专属权益（指定课程）」说明；8.9 补专属权益匹配与拒卡提示；8.15 补课程改名同步；9.2 / 9.3 / 6.6 补 `course_id` 回填；1.5 的 `bookings:write` 补「取消预约并删除排课」；接口总数 180 → 183。`python docs/build_api_docs.py` 重新生成 `public/api-docs.html`（21 章 / 183 个接口）。
 - `docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`（本章）、`public/changelog-details.html`（BATCH 71 章节、概览块与目录项；ENDPOINTS 183、批次 71）、`src/lib/changelog.ts`（`API_ENDPOINT_COUNT` 180 → 183、`APP_RELEASE_DATE` → 2026-12-13）同步。
-- `public/help.html`：私教预约列表、编辑排课、取消确认框与「添加权益 → 指定课程」的操作说明。
+- `public/help.html`：私教预约列表、编辑排课、取消确认框与「添加权益 → 先选类别、课程框输入课程名检索（留空＝全部此类课程）」的操作说明。
 
 ### 6. 验证
 
@@ -3174,4 +3175,8 @@
   - 让位与优先级：专属权益 1 次用完后，同一门课再签到落到 `benefit:private`（3 → 2），另一门私教课同样扣 `benefit:private`。
   - 课程改名后，产品与会员卡里的 `course_name` 快照同步；权益指定不存在的课程返回 `400`「权益指定的课程 #999999 不存在，请重新选择」。
   - 回归：预约者名单返回 1 条；`cancel-with-session` 返回「预约已取消，排课已移入回收站并释放教室」。
+- 课程库灌到 123 门课后用 CDP 实测权益行（`.shot/shot_benefit_cascade.py` / `.shot/dbg_cascade_loose.py`，截图 `.shot/b72-cascade-*.png`）：
+  - 联动：切到「私教」后 datalist 候选从 25（团课）变成 26（私教）；输入「量子时光波咨询（30分钟）」保存得到 `{"course_type": "private", "course_id": 1, "course_name": "…", "quantity": 1}`；课程框留空保存为 `{"course_type": "group", "quantity": 1}`；重新打开编辑时课程框回显课程名。
+  - 未匹配输入：框带 `.benefit-course-typing` 描边，保存时自动剔除未匹配的名称（退回类别权益）；真实点击 + 输入「1:1」+ Tab 失焦后自动选中唯一命中的「1:1 私教」。
+  - 布局：5 列 grid 下类别 / 课程 / 次数 / 不限次 / 删除按钮完整可见，无溢出裁切。
 - `npm run build`（`tsc -b`）通过。

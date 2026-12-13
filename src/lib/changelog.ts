@@ -28,8 +28,8 @@ export const changelogReleases: ChangelogRelease[] = [
         { zh: "也可以选「只取消预约，保留排课」", en: "“Cancel the booking only” is still available" },
       ] },
       { title: { zh: "会员卡权益：可以指定某一门课程", en: "Card benefits: point at a specific course" }, points: [
-        { zh: "「添加权益」下拉新增「指定课程」分组，直接列出课程库里的课，例如量子时光波咨询（30分钟）", en: "The benefit selector gains a “Specific course” group listing the course library" },
-        { zh: "选课程后填次数即可：赠课，或课程包里含这门课多少节", en: "Pick a course and a count: a free class, or N sessions of it inside a package" },
+        { zh: "「添加权益」一行分两格：先选课程类别，再在课程框里输入课程名检索该类别下的课，例如量子时光波咨询（30分钟）", en: "A benefit row has two cells: pick the class type, then type a course name in the course box to search the courses of that type" },
+        { zh: "课程框留空 = 该类别下全部课程；选中某门课再填次数即可：赠课，或课程包里含这门课多少节", en: "Leave the box empty for all classes of that type, or pick a course and a count: a free class, or N sessions of it inside a package" },
         { zh: "消课时按课程对上号优先扣这项专属权益，别的课不会误扣", en: "Consumption matches the course itself; other classes never consume it" },
         { zh: "次数用完自动让位给卡上其它权益或会员的其它卡", en: "It falls through to the card's other benefits when used up" },
         { zh: "课程改名后，产品与会员卡里的权益名称跟着变", en: "Renaming a course updates the benefit name everywhere" },
