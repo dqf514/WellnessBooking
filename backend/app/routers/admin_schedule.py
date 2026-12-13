@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, joinedload
 
 logger = logging.getLogger(__name__)
 
-from ..booking_service import create_booking, transition_booking
+from ..booking_service import ACTIVE_BOOKING_STATUSES, create_booking, transition_booking
 from ..config import UPLOAD_DIR
 from ..database import get_db
 from ..deps import require_bookings_view, require_bookings_write, require_catalog_view, require_catalog_write
@@ -106,6 +106,20 @@ def list_sessions(date_from: str = Query(""), date_to: str = Query(""), detailed
         query = query.join(Course).filter(Course.course_type.in_(course_type.split(",")))
     rows = query.order_by(ClassSession.session_date, ClassSession.start_time).all()
     return {"items": [session_dict(row, detailed=detailed) for row in rows]}
+
+
+@router.get("/sessions/{session_id}/bookers")
+def session_bookers(session_id: int, db: Session = Depends(get_db), _: User = Depends(require_bookings_view)):
+    """这节课的预约者名单（不含已取消与回收站里的预约），供「编辑排课」直接显示是哪位客人。"""
+    row = db.get(ClassSession, session_id)
+    if not row or row.deleted_at is not None:
+        raise HTTPException(404, "排课不存在")
+    items = []
+    for booking in sorted(row.bookings, key=lambda item: item.booked_at):
+        if booking.deleted_at is not None or booking.status == "cancelled":
+            continue
+        items.append({"booking_id": booking.id, "member_id": booking.member_id, "name": booking.member.name, "name_en": booking.member.name_en, "phone": booking.member.phone, "status": booking.status})
+    return {"items": items, "total": len(items)}
 
 
 @router.post("/sessions")
@@ -312,6 +326,35 @@ def admin_create_booking(session_id: int, payload: dict = Body(...), db: Session
     db.commit()
     notify_booking(db, booking)
     return booking_dict(booking)
+
+
+@router.post("/bookings/{booking_id}/cancel-with-session")
+def cancel_booking_with_session(booking_id: int, db: Session = Depends(get_db), user: User = Depends(require_bookings_write)):
+    """1 对 1 私教 / 评估：取消预约的同时把排课移入回收站，教室随之释放。
+
+    必须声明在通用的 `/bookings/{booking_id}/{action}` 之前，否则会被它抢先匹配。
+    """
+    booking = db.get(Booking, booking_id)
+    if not booking or booking.deleted_at is not None:
+        raise HTTPException(404, "预约不存在")
+    session = booking.session
+    if not session or session.deleted_at is not None:
+        raise HTTPException(404, "排课不存在")
+    if session.course.course_type not in {"private", "assessment"}:
+        raise HTTPException(400, "只有 1 对 1 的私教 / 评估排课可以连同排课一起取消")
+    if booking.status not in {"booked", "cancelled"}:
+        raise HTTPException(400, "该预约已消课或已爽约，不能删除排课；请先取消签到")
+    with SCHEDULE_WRITE_LOCK:
+        if booking.status == "booked":
+            transition_booking(db, booking, "cancel", user.username)
+        others = db.query(Booking).filter(Booking.session_id == session.id, Booking.id != booking.id, Booking.status.in_(ACTIVE_BOOKING_STATUSES), Booking.deleted_at.is_(None)).count()
+        if others:
+            raise HTTPException(400, "这节课还有其它有效预约，不能删除排课")
+        audit(db, user, "booking", "cancel_with_session", "booking", booking_id, {"member_id": booking.member_id, "session_id": session.id})
+        db.commit()
+        recycled = move_to_recycle(db, "sessions", session.id, user)
+    notify_booking(db, booking, cancelled=True)
+    return {"ok": True, "booking": booking_dict(booking), "session": recycled["item"], "message": "预约已取消，排课已移入回收站并释放教室"}
 
 
 @router.post("/bookings/{booking_id}/{action}")

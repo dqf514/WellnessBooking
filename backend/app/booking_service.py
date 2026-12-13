@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import datetime, timedelta
 
 from fastapi import HTTPException
@@ -47,43 +48,118 @@ def session_categories(course: Course) -> list[str]:
     return [course.course_type]
 
 
-def _benefit_type_for(card: MemberCard, categories: list[str]) -> str:
-    """本次要扣的分项权益类别；没有匹配的分项权益时返回空串（扣卡的总次数）。"""
+_CN_DIGITS = {"零": 0, "一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
+
+
+def _cn_number(text: str) -> str:
+    """把「三十」「四十五」这类中文数字换成阿拉伯数字，让「（三十分钟）」与「（30分钟）」对得上。"""
+
+    def convert(match: re.Match) -> str:
+        total, current = 0, 0
+        for char in match.group():
+            if char == "十":
+                total += (current or 1) * 10
+                current = 0
+            else:
+                current = _CN_DIGITS[char]
+        return str(total + current)
+
+    return re.sub(r"[零一二两三四五六七八九十]+", convert, text)
+
+
+def normalize_name(value: str) -> str:
+    """名称归一化：去空白、全角括号转半角、忽略大小写、中文数字转阿拉伯数字。"""
+    text = str(value or "").strip().lower().replace("（", "(").replace("）", ")")
+    return _cn_number(re.sub(r"\s+", "", text))
+
+
+def base_name(value: str) -> str:
+    """去掉结尾的括号说明：「悬浮疗愈（初次体验）」→「悬浮疗愈」。"""
+    return re.sub(r"\([^)]*\)$", "", normalize_name(value))
+
+
+def _benefit_key(benefit: dict) -> str:
+    """分项权益的标识：指定了卡课产品的用 product:<id>，其余用课程类别。"""
+    product_id = str(benefit.get("product_id", "") or "").strip()
+    return f"product:{product_id}" if product_id and product_id != "0" else str(benefit.get("course_type", ""))
+
+
+def _benefit_quantity(benefit: dict) -> int:
+    if benefit.get("unlimited"):
+        # 不限次权益：有效期内一直可用。
+        return UNLIMITED_QUANTITY
+    try:
+        return int(benefit.get("remaining", benefit.get("quantity", 0)) or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _product_benefit_rank(benefit: dict, course: Course | None) -> int | None:
+    """指定了卡课产品的权益是否适用于本节课：完全同名最优先（-2），主名相同次之（-1），不适用返回 None。"""
+    if not course:
+        return None
+    name = str(benefit.get("product_name", "") or "")
+    if not name:
+        return None
+    candidates = [value for value in (course.name, course.name_en) if value]
+    target = normalize_name(name)
+    if any(normalize_name(value) == target for value in candidates):
+        return -2
+    base = base_name(name)
+    if base and any(base_name(value) == base for value in candidates):
+        return -1
+    return None
+
+
+def _benefit_match(benefit: dict, categories: list[str], course: Course | None) -> tuple[int, str] | None:
+    """这项权益是否适用于本节课；返回（贴合度, 标识），数字越小越优先，不适用返回 None。"""
+    if benefit.get("product_id"):
+        rank = _product_benefit_rank(benefit, course)
+        if rank is None:
+            return None
+        # 专属权益用完就不再占位，交给卡上其它适用权益或别的卡。
+        if _benefit_quantity(benefit) <= 0:
+            return None
+        return (rank, _benefit_key(benefit))
+    benefit_type = str(benefit.get("course_type", ""))
+    if not benefit_type:
+        return None
+    if benefit_type in categories:
+        return (categories.index(benefit_type), benefit_type)
+    if benefit_type == "all":
+        return (len(categories), benefit_type)
+    return None
+
+
+def _benefit_type_for(card: MemberCard, categories: list[str], course: Course | None = None) -> str:
+    """本次要扣的分项权益；没有匹配的分项权益时返回空串（扣卡的总次数）。"""
     benefits = json_loads(card.benefits_json, [])
     best = ""
     best_rank = len(categories) + 1
     for benefit in benefits:
-        benefit_type = str(benefit.get("course_type", ""))
-        if not benefit_type:
+        matched = _benefit_match(benefit, categories, course)
+        if not matched:
             continue
-        if benefit_type in categories:
-            rank = categories.index(benefit_type)
-        elif benefit_type == "all":
-            rank = len(categories)
-        else:
-            rank = len(categories) + 1
+        rank, key = matched
         if rank < best_rank:
             best_rank = rank
-            best = benefit_type
+            best = key
     return best
 
 
-def _card_quantity_for(card: MemberCard, categories: list[str]) -> int | None:
+def _card_quantity_for(card: MemberCard, categories: list[str], course: Course | None = None) -> int | None:
     benefits = json_loads(card.benefits_json, [])
-    benefit_type = _benefit_type_for(card, categories)
+    benefit_type = _benefit_type_for(card, categories, course)
     if benefit_type:
         for benefit in benefits:
-            if benefit.get("course_type") == benefit_type:
-                if benefit.get("unlimited"):
-                    # 不限次权益：有效期内一直可用。
-                    return UNLIMITED_QUANTITY
-                return int(benefit.get("remaining", benefit.get("quantity", 0)))
+            if _benefit_key(benefit) == benefit_type:
+                return _benefit_quantity(benefit)
     if product_categories(card.product) & set(categories):
         return card.remaining_sessions
     return -1
 
 
-def _card_usable(card: MemberCard, categories: list[str], on_date: str) -> bool:
+def _card_usable(card: MemberCard, categories: list[str], on_date: str, course: Course | None = None) -> bool:
     if card.deleted_at is not None or card.status != "active":
         return False
     if not card.start_pending:
@@ -96,38 +172,44 @@ def _card_usable(card: MemberCard, categories: list[str], on_date: str) -> bool:
         # 请假 / 停卡只在冻结区间内停用权益：冻结开始日之前、结束日之后照常可用。
         if not card.frozen_from or card.frozen_from <= on_date:
             return False
-    quantity = _card_quantity_for(card, categories)
+    quantity = _card_quantity_for(card, categories, course)
     return quantity is None or quantity > 0
 
 
-def _category_rank(card: MemberCard, categories: list[str]) -> int:
+def _category_rank(card: MemberCard, categories: list[str], course: Course | None = None) -> int:
     """卡与本节课的贴合度：数字越小越优先用于消课。"""
+    benefits = json_loads(card.benefits_json, [])
+    # 指定了卡课产品的专属权益最贴合，其次才轮到产品类别与分项类别。
+    for benefit in benefits:
+        if benefit.get("product_id") and _benefit_quantity(benefit) > 0:
+            rank = _product_benefit_rank(benefit, course)
+            if rank is not None:
+                return rank
     own = product_categories(card.product)
     for index, category in enumerate(categories):
         if category in own:
             return index
-    benefits = json_loads(card.benefits_json, [])
     for index, category in enumerate(categories):
         for benefit in benefits:
-            if benefit.get("course_type") in {category, "all"}:
+            if not benefit.get("product_id") and benefit.get("course_type") in {category, "all"}:
                 return index
     return len(categories)
 
 
-def find_available_card(db: Session, member: Member, categories: list[str], on_date: str) -> MemberCard | None:
+def find_available_card(db: Session, member: Member, categories: list[str], on_date: str, course: Course | None = None) -> MemberCard | None:
     filters = [MemberCard.status == "active", or_(MemberCard.start_pending.is_(True), MemberCard.expires_on == "", MemberCard.expires_on >= on_date), MemberCard.deleted_at.is_(None)]
     own = db.query(MemberCard).filter(MemberCard.member_id == member.id, *filters).all()
     shared = db.query(MemberCard).join(MemberCardShare, MemberCardShare.card_id == MemberCard.id).filter(MemberCardShare.member_id == member.id, MemberCardShare.deleted_at.is_(None), *filters).all()
     # 已开卡的卡优先使用，开卡日期待定的卡排到最后，避免提前把待定卡打开；类别越贴合本节课的越优先。
-    ordered = sorted({card.id: card for card in [*own, *shared]}.values(), key=lambda item: (bool(item.start_pending), _category_rank(item, categories), item.expires_on or "9999-12-31", item.id))
+    ordered = sorted({card.id: card for card in [*own, *shared]}.values(), key=lambda item: (bool(item.start_pending), _category_rank(item, categories, course), item.expires_on or "9999-12-31", item.id))
     for card in ordered:
-        if _card_usable(card, categories, on_date):
+        if _card_usable(card, categories, on_date, course):
             return card
     return None
 
 
-def has_available_entitlement(db: Session, member: Member, categories: list[str], on_date: str) -> bool:
-    return bool(find_available_card(db, member, categories, on_date) or find_available_voucher(db, member, categories, on_date))
+def has_available_entitlement(db: Session, member: Member, categories: list[str], on_date: str, course: Course | None = None) -> bool:
+    return bool(find_available_card(db, member, categories, on_date, course) or find_available_voucher(db, member, categories, on_date))
 
 
 def create_booking(db: Session, *, session: ClassSession, member: Member, source: str, public: bool = False) -> Booking:
@@ -152,7 +234,7 @@ def create_booking(db: Session, *, session: ClassSession, member: Member, source
         raise HTTPException(400, "该会员已预约此课程")
     if session.reserved_count >= session.capacity:
         raise HTTPException(400, "课程已约满")
-    if public and session.course.price > 0 and not has_available_entitlement(db, member, session_categories(session.course), session.session_date):
+    if public and session.course.price > 0 and not has_available_entitlement(db, member, session_categories(session.course), session.session_date, session.course):
         raise HTTPException(400, "暂无可用会员卡或体验券，请先购卡或联系前台")
     booking = Booking(session_id=session.id, member_id=member.id, source=source)
     try:
@@ -174,12 +256,12 @@ def _consume(db: Session, card: MemberCard, categories: list[str], benefit_type:
     changed = False
     if benefit_type:
         for benefit in benefits:
-            if benefit.get("course_type") == benefit_type:
+            if _benefit_key(benefit) == benefit_type:
                 if benefit.get("unlimited"):
                     # 不限次权益：只占位不扣次数。
                     changed = True
                     break
-                remaining = int(benefit.get("remaining", benefit.get("quantity", 0)))
+                remaining = _benefit_quantity(benefit)
                 if remaining <= 0:
                     raise HTTPException(400, "会员卡对应权益次数不足")
                 benefit["remaining"] = remaining - 1
@@ -201,20 +283,20 @@ def _consume(db: Session, card: MemberCard, categories: list[str], benefit_type:
     card.version = expected_version + 1
 
 
-def _restore(db: Session, card: MemberCard, categories: list[str], benefit_type: str = "", plain: bool = False) -> None:
+def _restore(db: Session, card: MemberCard, categories: list[str], benefit_type: str = "", plain: bool = False, course: Course | None = None) -> None:
     benefits = json_loads(card.benefits_json, [])
     remaining_sessions = card.remaining_sessions
     changed = False
     if not plain:
-        target = benefit_type or _benefit_type_for(card, categories)
+        target = benefit_type or _benefit_type_for(card, categories, course)
         for benefit in benefits:
-            if target and benefit.get("course_type") == target:
+            if target and _benefit_key(benefit) == target:
                 if benefit.get("unlimited"):
                     # 不限次权益本来就没扣次数，撤销签到时也不用还。
                     changed = True
                     break
-                quantity = int(benefit.get("quantity", 0))
-                benefit["remaining"] = min(quantity, int(benefit.get("remaining", 0)) + 1)
+                quantity = int(benefit.get("quantity", 0) or 0)
+                benefit["remaining"] = min(quantity, _benefit_quantity(benefit) + 1)
                 changed = True
                 break
     if not changed and remaining_sessions is not None:
@@ -272,7 +354,7 @@ def _revert_pending_card(db: Session, card: MemberCard, booking: Booking) -> Non
         transaction.revenue_start_on = ""
 
 
-def _card_reject_reason(card: MemberCard, categories: list[str], on_date: str) -> str:
+def _card_reject_reason(card: MemberCard, categories: list[str], on_date: str, course: Course | None = None) -> str:
     """这张卡为什么不能用于本节课；返回空串表示卡本身没有问题。"""
     if card.status != "active":
         return "已停用"
@@ -283,22 +365,33 @@ def _card_reject_reason(card: MemberCard, categories: list[str], on_date: str) -
             return f"{card.starts_on} 才生效"
     if card.frozen_until and card.frozen_until >= on_date and (not card.frozen_from or card.frozen_from <= on_date):
         return "停卡冻结中"
-    quantity = _card_quantity_for(card, categories)
+    quantity = _card_quantity_for(card, categories, course)
     if quantity == -1:
+        benefits = json_loads(card.benefits_json, [])
+        product_benefits = [benefit for benefit in benefits if benefit.get("product_id")]
+        # 这节课对应的专属权益已经用完：比「卡类别不适用」更贴近实际。
+        for benefit in product_benefits:
+            if _product_benefit_rank(benefit, course) is not None:
+                return f"专属权益「{benefit.get('product_name') or '指定产品'}」剩余次数不足"
         category = card.product.category if card.product else ""
-        return f"卡类别「{CATEGORY_LABELS.get(category, category or '未知')}」不适用于本节课"
+        reason = f"卡类别「{CATEGORY_LABELS.get(category, category or '未知')}」不适用于本节课"
+        if product_benefits:
+            # 卡上只有同名课程才能用的专属权益：前台需要知道为什么这张卡刷不上。
+            names = "、".join(str(benefit.get("product_name") or "指定产品") for benefit in product_benefits)
+            reason = f"专属权益「{names}」只适用于同名课程" if not [benefit for benefit in benefits if not benefit.get("product_id")] else f"专属权益「{names}」只适用于同名课程；{reason}"
+        return reason
     if quantity is not None and quantity <= 0:
         return "剩余次数不足"
     return ""
 
 
-def _no_entitlement_hint(db: Session, member: Member, categories: list[str], on_date: str) -> str:
+def _no_entitlement_hint(db: Session, member: Member, categories: list[str], on_date: str, course: Course | None = None) -> str:
     """消课失败时给出可执行的提示：列出会员现有卡以及被拒原因。"""
     text = "会员无可用卡、体验券或对应权益不足，请先购卡/续卡"
     hints = []
     cards = db.query(MemberCard).filter(MemberCard.member_id == member.id, MemberCard.deleted_at.is_(None)).order_by(MemberCard.id).all()
     for card in cards:
-        reason = _card_reject_reason(card, categories, on_date)
+        reason = _card_reject_reason(card, categories, on_date, course)
         if reason:
             name = card.product.name if card.product else "会员卡"
             hints.append(f"{name}（{reason}）")
@@ -310,11 +403,12 @@ def _no_entitlement_hint(db: Session, member: Member, categories: list[str], on_
 def consume_booking(db: Session, booking: Booking) -> None:
     if booking.consumed:
         return
-    categories = session_categories(booking.session.course)
+    course = booking.session.course
+    categories = session_categories(course)
     on_date = booking.session.session_date
     card = db.get(MemberCard, booking.member_card_id) if booking.member_card_id else None
-    if not card or not _card_usable(card, categories, on_date):
-        card = find_available_card(db, booking.member, categories, on_date)
+    if not card or not _card_usable(card, categories, on_date, course):
+        card = find_available_card(db, booking.member, categories, on_date, course)
     if card:
         if card.start_pending:
             _open_pending_card(db, card, on_date, booking)
@@ -323,7 +417,7 @@ def consume_booking(db: Session, booking: Booking) -> None:
             card.starts_on = on_date
             days = (datetime.fromisoformat(previous_start) - datetime.fromisoformat(on_date)).days
             card.expires_on = add_days(card.expires_on, -days)
-        benefit_type = _benefit_type_for(card, categories)
+        benefit_type = _benefit_type_for(card, categories, course)
         _consume(db, card, categories, benefit_type)
         booking.member_card = card
         booking.experience_voucher = None
@@ -331,7 +425,7 @@ def consume_booking(db: Session, booking: Booking) -> None:
     else:
         voucher = db.get(ExperienceVoucher, booking.experience_voucher_id) if booking.experience_voucher_id else find_available_voucher(db, booking.member, categories, on_date)
         if not voucher or voucher.status != "active" or voucher.expires_on < on_date or voucher.course_type not in set(categories) | {"all"}:
-            raise HTTPException(400, _no_entitlement_hint(db, booking.member, categories, on_date))
+            raise HTTPException(400, _no_entitlement_hint(db, booking.member, categories, on_date, course))
         _consume_voucher(db, voucher)
         booking.member_card = None
         booking.experience_voucher = voucher
@@ -342,7 +436,8 @@ def consume_booking(db: Session, booking: Booking) -> None:
 def restore_consumption(db: Session, booking: Booking) -> None:
     if not booking.consumed:
         return
-    categories = session_categories(booking.session.course)
+    course = booking.session.course
+    categories = session_categories(course)
     consumed_type = booking.consumed_type or ""
     if consumed_type == "voucher":
         if booking.experience_voucher:
@@ -350,12 +445,12 @@ def restore_consumption(db: Session, booking: Booking) -> None:
     elif consumed_type:
         if booking.member_card:
             if consumed_type.startswith("benefit:"):
-                _restore(db, booking.member_card, categories, consumed_type[len("benefit:"):])
+                _restore(db, booking.member_card, categories, consumed_type[len("benefit:"):], course=course)
             else:
-                _restore(db, booking.member_card, categories, plain=True)
+                _restore(db, booking.member_card, categories, plain=True, course=course)
             _revert_pending_card(db, booking.member_card, booking)
     elif booking.member_card:
-        _restore(db, booking.member_card, categories)
+        _restore(db, booking.member_card, categories, course=course)
         _revert_pending_card(db, booking.member_card, booking)
     elif booking.experience_voucher:
         _restore_voucher(db, booking.experience_voucher)

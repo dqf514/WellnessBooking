@@ -6,7 +6,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from ..card_service import issue_card
+from ..card_service import issue_card, resolve_benefits, sync_benefit_product_names
 from ..category_service import tax_rate as category_tax_rate
 from ..database import get_db
 from ..deps import require_finance, require_finance_view, require_products_view, require_products_write, require_reports, require_revenue
@@ -17,7 +17,7 @@ from ..payment_service import is_on_account
 from ..payment_service import resolve as resolve_payment_method
 from ..recycle_service import move_to_recycle
 from ..serializers import product_dict, transaction_dict
-from ..utils import as_float, as_int, clean_payload, minutes, today, valid_benefits, valid_date
+from ..utils import as_float, as_int, clean_payload, minutes, today, valid_date
 
 router = APIRouter(prefix="/api/admin", tags=["admin-finance"])
 PRODUCT_FIELDS = {"name", "name_en", "category", "price", "original_price", "validity_days", "total_sessions", "description", "description_en", "online_sale", "active", "sort_order"}
@@ -99,7 +99,7 @@ def create_product(payload: dict = Body(...), db: Session = Depends(get_db), use
         raise HTTPException(400, "总次数不能为负数")
     data["category"] = resolve_category(db, str(data.get("category", "group")), "产品类别")
     data["sort_order"] = as_int(data.get("sort_order", db.query(CardProduct).filter(CardProduct.deleted_at.is_(None)).count()), "排序编号")
-    row = CardProduct(**data, benefits_json=json.dumps(valid_benefits(payload.get("benefits", [])), ensure_ascii=False))
+    row = CardProduct(**data, benefits_json=json.dumps(resolve_benefits(db, payload.get("benefits", [])), ensure_ascii=False))
     db.add(row)
     db.flush()
     audit(db, user, "product", "create", "card_product", row.id, payload)
@@ -130,7 +130,10 @@ def update_product(product_id: int, payload: dict = Body(...), db: Session = Dep
     for key, value in changes.items():
         setattr(row, key, value)
     if "benefits" in payload:
-        row.benefits_json = json.dumps(valid_benefits(payload["benefits"]), ensure_ascii=False)
+        row.benefits_json = json.dumps(resolve_benefits(db, payload["benefits"]), ensure_ascii=False)
+    if "name" in changes:
+        # 别的产品与已发出的会员卡可能把本产品写进了专属权益，改名后要把快照一起改掉。
+        sync_benefit_product_names(db, row)
     audit(db, user, "product", "update", "card_product", product_id, payload)
     db.commit()
     return product_dict(row)

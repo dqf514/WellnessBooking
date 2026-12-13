@@ -1,14 +1,42 @@
 // 系统版本与更新日志：后台“系统设置 → 更新日志”展示，按日期为分界列出主要内容。
 export const APP_VERSION = "1.1.0";
-export const APP_RELEASE_DATE = "2026-12-12";
+export const APP_RELEASE_DATE = "2026-12-13";
 export const API_VERSION = "v1.0.0";
-export const API_ENDPOINT_COUNT = 180;
+export const API_ENDPOINT_COUNT = 182;
 
 export interface ChangelogText { zh: string; en: string }
 export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] }
 export interface ChangelogRelease { date: string; version: string; title: ChangelogText; summary: ChangelogText; groups: ChangelogGroup[] }
 
 export const changelogReleases: ChangelogRelease[] = [
+  {
+    date: "2026-12-13",
+    version: APP_VERSION,
+    title: { zh: "私教与评估一眼看到预约者，取消即可释放教室；会员卡可加专属权益", en: "See who booked a 1:1 session, cancel it in one step, and add product-specific benefits to cards" },
+    summary: { zh: "按 1213 需求单的四条。**私教 / 评估预约列表直接显示预约者姓名**：原来那一列是「可约人数」，1 对 1 的课只有一个人，这列没有意义，前台签到或取消时得一个个点进去看是谁；现在这一列换成**预约者姓名**，搜索框也能按姓名找。**从教室总览点进「编辑排课」也能看到预约者姓名**，不用再翻预约名单。**取消 1 对 1 预约时可以直接连排课一起删掉**：点「取消」会弹出确认框，默认**「取消预约并删除排课」**——预约取消、排课移入回收站（需要时可在回收站恢复）、教室随之释放；也可以选「只取消预约，保留排课」。**会员卡的权益可以指定某一张卡课产品**：例如会员年卡加一项「量子时光波咨询（30分钟）」，预约同名私教服务时优先扣这项专属权益，别的课不会误扣，次数用完自动让位给卡上其它权益。接口总数增至 182 个。", en: "Four items from the 1213 request. **The private / assessment booking list now shows the booker's name**: the column used to be “seats available”, which is meaningless for a one-on-one class, so the front desk had to open every row to see who booked; it now shows the **booker's name**, and search matches names too. **The “Edit class” dialog opened from the room overview also shows who booked it.** **Cancelling a 1:1 booking can delete the class as well**: a confirmation dialog offers **“Cancel the booking and delete the class”** by default — the booking is cancelled, the class goes to the recycle bin (restorable) and the room is released — or “Cancel the booking only”. **Card benefits can now point at a specific card product**: for example an annual card can carry “Quantum Wave Consult (30 min)”, which is consumed first when that same-named private service is booked, never by other classes, and falls through to the card's other benefits when used up. 182 endpoints in total." },
+    groups: [
+      { title: { zh: "私教 / 评估预约：直接看到预约者", en: "Private / assessment bookings: see the booker" }, points: [
+        { zh: "「可约人数」列换成「预约者姓名」（1 对 1 只有一人，这列本来没用）", en: "The “seats available” column becomes “Booked by”" },
+        { zh: "搜索框可以直接输入预约者姓名", en: "Search matches the booker's name" },
+        { zh: "教室总览点进「编辑排课」新增「预约者姓名」一栏", en: "The “Edit class” dialog gains a “Booked by” field" },
+        { zh: "评估预约的显示与操作同理", en: "Assessment bookings behave the same way" },
+      ] },
+      { title: { zh: "取消 1 对 1 预约：连排课一起删，教室自动释放", en: "Cancelling a 1:1 booking: delete the class and free the room" }, points: [
+        { zh: "点「取消」弹确认框，默认「取消预约并删除排课」", en: "A confirmation dialog defaults to “Cancel the booking and delete the class”" },
+        { zh: "排课移入回收站，需要时可以在回收站恢复", en: "The class goes to the recycle bin and can be restored" },
+        { zh: "教室随之释放，教室总览不再占用", en: "The room is released and no longer shows as occupied" },
+        { zh: "也可以选「只取消预约，保留排课」", en: "“Cancel the booking only” is still available" },
+      ] },
+      { title: { zh: "会员卡权益：可以指定卡课产品", en: "Card benefits: point at a specific product" }, points: [
+        { zh: "「添加权益」下拉新增「指定卡课产品」分组，例如量子时光波咨询（30分钟）", en: "The benefit selector gains a “Specific product” group" },
+        { zh: "消课时按课程名称 = 产品名称优先扣这项专属权益", en: "Consumption prefers the benefit whose product name matches the class name" },
+        { zh: "别的课程不会误扣；次数用完自动让位给卡上其它权益", en: "Other classes never consume it; it falls through when used up" },
+        { zh: "专属权益用完或课程不同名时，拒卡原因会写明", en: "Rejection messages explain that the benefit only applies to the same-named class" },
+        { zh: "课程库里需要有同名的私教服务，预约私教时选它即可", en: "The course library needs a private service with the same name" },
+        { zh: "接口总数增至 182 个，本批新增 2 个", en: "182 endpoints in total — 2 new ones in this batch" },
+      ] },
+    ],
+  },
   {
     date: "2026-12-12",
     version: APP_VERSION,

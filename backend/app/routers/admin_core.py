@@ -6,7 +6,7 @@ from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, Upload
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from ..card_service import issue_card
+from ..card_service import issue_card, resolve_benefits
 from ..card_state import card_status_condition
 from ..database import get_db
 from ..deps import require_cards_write, require_catalog_view, require_dashboard, require_members_view, require_members_write, require_records_write, require_revenue
@@ -20,7 +20,7 @@ from ..payment_service import resolve as resolve_payment_method
 from ..permissions import has_capability
 from ..serializers import booking_dict, card_dict, course_dict, member_dict, no_show_dict, product_dict, profile_booking_dict, room_dict, session_dict, teacher_dict, transaction_dict, user_dict
 from ..upload_service import image_size, remove_upload, save_image
-from ..utils import add_days, as_bool, as_float, as_int, clean_payload, today, valid_benefits, valid_date, valid_phone
+from ..utils import add_days, as_bool, as_float, as_int, clean_payload, today, valid_date, valid_phone
 
 router = APIRouter(prefix="/api/admin", tags=["admin-core"])
 MEMBER_FIELDS = {"name", "name_en", "phone", "gender", "id_number", "birth_date", "source", "advisor_id", "emergency_phone", "wechat", "email", "notes", "active"}
@@ -416,7 +416,7 @@ def update_card(card_id: int, payload: dict = Body(...), db: Session = Depends(g
                 remaining = min(remaining, card.total_sessions)
             updates["remaining_sessions"] = remaining
         if "benefits" in payload:
-            updates["benefits_json"] = json.dumps(valid_benefits(payload["benefits"]), ensure_ascii=False)
+            updates["benefits_json"] = json.dumps(resolve_benefits(db, payload["benefits"]), ensure_ascii=False)
         updates["note"] = str(payload.get("note", card.note))
     else:
         raise HTTPException(400, "不支持的卡操作")

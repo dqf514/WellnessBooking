@@ -3121,3 +3121,55 @@
 
 - 临时库 `.shot/sms.db`（38997 端口，未碰本机生产级库）：`provider_error` 五种回包判定正确；日志接口返回 `phone=180****9098`、`provider_json` 里的号码同样打码、`provider_note='WL.BSC'`；`apply_data_fixes()` 之后「code=0 + failed_data」那条变成 `sent/ok`，`code=10208` 与 `exception` 两条保持 `failed`；按完整号码查询 `total=1`。
 - `npm run build`（`tsc -b`）通过。
+
+
+## 八十一、私教与评估显示预约者姓名、取消预约连同删除排课、会员卡专属权益（2026-12-13，第 71 批）
+
+对应 1213 需求单的四条：私教预约界面看不到预约者姓名、从教室总览进「编辑排课」看不出是谁订的、取消 1 对 1 预约后排课与教室仍被占用、会员年卡想加「量子时光波咨询（30分钟）」这项权益。评估预约同理。接口总数 180 → 182。
+
+### 1. 预约者姓名（`routers/admin_schedule.py` + 前端两处）
+
+- 新增 `GET /api/admin/sessions/{session_id}/bookers`（`bookings.view`，API Key 走 `read`）：返回这节课未取消、未进回收站的预约者 `{ booking_id, member_id, name, name_en, phone, status }`，按 `booked_at` 升序；排课不存在或已回收返回 `404`「排课不存在」。必须声明在 `POST /sessions` 之前的位置无关紧要，但 `POST /bookings/{booking_id}/cancel-with-session` 必须声明在通用的 `POST /bookings/{booking_id}/{action}` **之前**。
+- `src/pages/admin/BookingsPage.tsx`：`private` / `assessment` 列表把「可约人数」列换成**普通 `<th>预约者姓名</th>`**（1 对 1 排序无意义，不再用 `SortableTh`），单元格显示 `bookerNames(session).join("、") || "—"`，仍然可点开名单；搜索框的过滤条件加上 `bookerNames(session).join(" ")`。
+- `src/components/SessionEditor.tsx`：新增只读 `Field`「预约者姓名」（`span-two`，在备注之后），打开排课时拉一次 `/bookers`，没有排课时清空；已取消的预约不显示。
+
+### 2. 取消 1 对 1 预约并删除排课
+
+- 新增 `POST /api/admin/bookings/{booking_id}/cancel-with-session`（`bookings.write`，API Key 走 `bookings:write`）：`transition_booking(..., "cancel")` → 校验这节课没有其它有效预约 → `move_to_recycle(db, "sessions", ...)`。**教室占用是由 `status="scheduled" AND deleted_at IS NULL` 的排课推导出来的**，所以排课进回收站后教室自动释放。`SCHEDULE_WRITE_LOCK` 是 `RLock`，嵌套安全。
+- 校验：非 `private` / `assessment` 返回 `400`「只有 1 对 1 的私教 / 评估排课可以连同排课一起取消」；已消课或已爽约返回 `400`「该预约已消课或已爽约，不能删除排课；请先取消签到」；还有其它有效预约返回 `400`「这节课还有其它有效预约，不能删除排课」；预约已 `cancelled` 时仍可调用（只删排课）。
+- 前端：名单里的「取消」按 `canCancelWithSession()` 决定是否带出连删选项（1 对 1、该预约是唯一有效预约、状态为 `booked`）；确认框改成三个纵向按钮（`logout-confirmation-actions stacked`）：**「取消预约并删除排课」**（危险、默认）/「只取消预约，保留排课」/「返回」。成功后提示「…的预约已取消，排课已移入回收站并释放教室（需要时可在回收站恢复）」。
+
+### 3. 会员卡专属权益（指定卡课产品）
+
+- `utils.valid_benefits`：分项权益允许带 `product_id` / `product_name`；`course_type` 退化为展示用类别。空值 / `0` / `"0"` / `False` 视为未指定并清掉这两个字段。
+- `card_service.resolve_benefits(db, value)`：校验后按产品库回填 `product_name` 与 `course_type`，产品不存在或已删除返回 `400`「权益指定的产品 #N 不存在，请重新选择」。`create_product` / `update_product` / 卡 `adjust` 三处改用它。
+- `card_service.sync_benefit_product_names(db, product)`：产品改名时，用 `LIKE '%"product_id": <id>%'` 预筛 `card_products` 与 `member_cards`，把引用它的权益快照一起改掉。
+- `booking_service` 新增 `normalize_name`（去空白、全角括号转半角、小写、中文数字转阿拉伯数字）、`base_name`（去掉结尾括号说明）、`_benefit_key`（`product:<id>` 或 `course_type`）、`_product_benefit_rank`（完全同名 `-2` / 主名相同 `-1` / 不匹配 `None`）、`_benefit_match`。`find_available_card` / `has_available_entitlement` / `_card_quantity_for` / `_card_usable` / `_category_rank` / `_card_reject_reason` / `_no_entitlement_hint` / `consume_booking` / `restore_consumption` 全部新增 `course: Course | None = None` 并透传 `session.course`。
+- 语义：**专属权益优先级最高**，扣减后 `consumed_type = "benefit:product:<id>"`，撤销签到按 `_benefit_key` 原路返还；**不会被其它课程核销**；**次数用完（`quantity <= 0`）自动让位**给卡上其它适用权益或会员的其它卡。类别权益的既有语义（自有产品类别优先、再看分项类别）保持不变。
+- `_card_reject_reason` 补充拒卡原因：专属权益用完返回「专属权益「X」剩余次数不足」；课程不同名时返回「专属权益「X」只适用于同名课程」（卡上还有类别权益时把类别原因一并带上）。
+- `member_export_service._card_benefits` 的标签优先取 `product_name`。
+
+### 4. 前端权益选择
+
+- `src/types.ts`：`Benefit` 增加 `product_id?` / `product_name?`。
+- `src/lib/financeCopy.ts`：新增 `benefitKey(benefit)`（`product:<id>` 或 `course_type`）与 `benefitLabel(benefit, local)`。
+- `src/pages/admin/ProductsPage.tsx`：权益下拉拆成两个 `optgroup`——「课程类别」与「指定卡课产品」（在售产品，值 `product:<id>`），产品已被删除时补一个回退 `<option>`；`changeBenefit(index, value)` 负责切换时写入 / 清空产品字段；卡标签改用 `benefitKey` / `benefitLabel`。
+- `src/components/MemberProfileDrawer.tsx`：剩余次数的 key 与提交 payload 改用 `benefitKey`，摘要用 `benefitLabel`。
+- `src/pages/PublicHome.tsx`：会员端卡权益标签显示 `product_name`。
+- `src/lib/adminTranslations.ts`：补「指定卡课产品」「预约者姓名」的英文。
+
+### 5. 文档
+
+- `docs/API.md`：新增 8.34（排课预约者名单）、8.35（取消预约并删除排课），第 8 章 33 → 35；2.4 补「专属权益」说明；8.9 补专属权益匹配与拒卡提示；9.2 / 9.3 / 6.6 补 `product_id` 回填与改名同步；1.5 的 `bookings:write` 补「取消预约并删除排课」；接口总数 180 → 182。`python docs/build_api_docs.py` 重新生成 `public/api-docs.html`（21 章 / 182 个接口）。
+- `docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`（本章）、`public/changelog-details.html`（新增 BATCH 71 章节、概览块与目录项；ENDPOINTS 182、批次 71）、`src/lib/changelog.ts`（`API_ENDPOINT_COUNT` 180 → 182、`APP_RELEASE_DATE` → 2026-12-13）同步。
+- `public/help.html`：私教预约列表、编辑排课、取消确认框与「添加权益 → 指定卡课产品」的操作说明。
+
+### 6. 验证
+
+- 临时库 `.shot/b71.db`（38996 端口，脚本 `.shot/smoke71.py` / `smoke71b.py` / `smoke71c.py`，未碰本机生产级库）：
+  - 专属权益：课程「量子时光波咨询（30分钟）」签到 → `consumed_type=benefit:product:1`、卡权益 `remaining` 1 → 0；撤销签到原路返还；课程「量子时光波咨询」（主名相同）同样命中；课程「1:1 私教」签到被拒，提示「专属权益「量子时光波咨询（30分钟）」只适用于同名课程」，权益次数不变。
+  - 让位与优先级：专属权益置 0 后同名课程签到落到另一张卡的 `benefit:private`；专属权益恢复后优先扣 `benefit:product:1`，类别卡次数不变。
+  - 预约者名单：返回 1 条（含姓名与手机号）；不存在的排课 `404`；排课进回收站后 `404`。
+  - 取消并删除排课：预约 `cancelled`、教室总览占用 1 → 0、回收站出现该排课且可恢复；团课返回 `400`；通用 `POST /bookings/{id}/cancel` 仍可用；已取消的预约再调用仍可删排课。
+  - 产品改名后，产品与会员卡里的 `product_name` 快照同步；权益指定不存在的产品返回 `400`。
+- `npm run build`（`tsc -b`）通过。

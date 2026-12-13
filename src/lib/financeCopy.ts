@@ -114,6 +114,16 @@ export function courseTypeLabel(value: string, local: (zh: string, en?: string) 
   return local(copy[0], copy[1]);
 }
 
+/** 分项权益的标识：指定了卡课产品的用 product:<id>，其余用课程类别（与后端 _benefit_key 一致）。 */
+export function benefitKey(benefit: { course_type: string; product_id?: number }) {
+  return benefit.product_id ? `product:${benefit.product_id}` : benefit.course_type;
+}
+
+/** 分项权益的显示名：专属权益显示产品名，普通权益显示课程类别。 */
+export function benefitLabel(benefit: { course_type: string; product_id?: number; product_name?: string }, local: (zh: string, en?: string) => string) {
+  return benefit.product_id ? benefit.product_name || local("指定产品", "Specific product") : courseTypeLabel(benefit.course_type, local);
+}
+
 export function paymentLabel(value: string, local: (zh: string, en?: string) => string) {
   // 词典里的名称优先（管理员可以随时改名），词典没有再用静态表。
   const item = paymentDictionary.find((entry) => entry.code === value);

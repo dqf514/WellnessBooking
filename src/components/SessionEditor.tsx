@@ -12,6 +12,7 @@ import type { Meta, Room, Session } from "@/types";
 interface SessionForm { course_id: string; teacher_id: string; room_id: string; session_date: string; start_time: string; end_time: string; capacity: string; notes: string }
 interface RoomConflict { kind: "class" | "reservation"; title: string; title_en: string; teacher_name: string; teacher_name_en: string; start_time: string; end_time: string }
 interface RoomAvailability extends Room { available: boolean; conflicts: RoomConflict[] }
+interface SessionBooker { booking_id: number; member_id: number; name: string; name_en: string; phone: string; status: string }
 
 export interface SessionEditorInitial { course_id?: string; teacher_id?: string; room_id?: string; session_date?: string; start_time?: string; end_time?: string; capacity?: string; notes?: string }
 
@@ -40,6 +41,17 @@ export function SessionEditor({ meta, session, initial = {}, courseType = "", on
   const [availability, setAvailability] = useState<Record<number, RoomAvailability>>({});
   const [checkingRooms, setCheckingRooms] = useState(false);
   const [roomError, setRoomError] = useState("");
+  // 预约者名单：教室总览进来的排课只有排课本身的信息，这里补一栏看是谁订的。
+  const [bookers, setBookers] = useState<SessionBooker[]>([]);
+
+  useEffect(() => {
+    if (!session) { setBookers([]); return undefined; }
+    let active = true;
+    apiFetch<{ items: SessionBooker[] }>(`/api/admin/sessions/${session.id}/bookers`)
+      .then((result) => { if (active) setBookers(result.items); })
+      .catch(() => { if (active) setBookers([]); });
+    return () => { active = false; };
+  }, [session?.id]);
 
   useEffect(() => {
     let active = true;
@@ -114,6 +126,7 @@ export function SessionEditor({ meta, session, initial = {}, courseType = "", on
         <Field label={local("教室", "Room")} hint={roomHint}><select required value={form.room_id} onChange={(event) => update("room_id", event.target.value)}>{meta.rooms.filter((item) => item.active).map((room) => { const conflicts = availability[room.id]?.conflicts ?? []; return <option key={room.id} value={room.id} disabled={conflicts.length > 0}>{local(room.name, room.name_en)} · {room.floor}{conflicts.length ? ` · ${local("冲突", "Conflict")}: ${conflicts.map(conflictText).join(local("；", "; "))}` : ""}</option>; })}</select></Field>
         <Field label={local("最大人数", "Capacity")} hint={isPrivateService ? local("私教 / 评估为 1 对 1，人数固定为 1", "Private training and assessments are one-on-one, so capacity is fixed at 1") : undefined}><NumberInput required min={1} value={form.capacity} readOnly={isPrivateService} onChange={(value) => update("capacity", value)}/></Field>
         <Field label={local("备注", "Notes")}><input value={form.notes} onChange={(event) => update("notes", event.target.value)}/></Field>
+        {session && <Field label={local("预约者姓名", "Booked by")} className="span-two" hint={local("已取消的预约不显示；要改预约请到预约名单里操作", "Cancelled bookings are hidden; manage bookings from the roster")}><input readOnly value={bookers.length ? bookers.map((booker) => local(booker.name, booker.name_en || booker.name)).join("、") : local("暂无预约", "No bookings yet")}/></Field>}
         <div className="form-footer span-two">
           {session && <><button className="button button-danger-ghost" type="button" disabled={busy} onClick={() => setConfirm("cancel")}>{local("取消课程", "Cancel class")}</button><button className="text-button danger" type="button" disabled={busy} onClick={() => setConfirm("delete")}>{local("删除排课", "Delete schedule")}</button></>}
           <span/><button className="button button-outline" type="button" onClick={onClose}>{local("返回", "Back")}</button><button className="button button-primary" disabled={busy || !courses.length} type="submit">{busy ? local("保存中…", "Saving…") : local("保存排课", "Save class")}</button>
