@@ -30,7 +30,7 @@ def room_dict(row: Room) -> dict:
 
 
 def course_dict(row: Course) -> dict:
-    return {"id": row.id, "course_type": row.course_type, "name": row.name, "name_en": row.name_en, "description": row.description, "description_en": row.description_en, "duration_minutes": row.duration_minutes, "price": row.price, "color": row.color, "image_url": row.image_url, "active": row.active}
+    return {"id": row.id, "course_type": row.course_type, "name": row.name, "name_en": row.name_en, "description": row.description, "description_en": row.description_en, "duration_minutes": row.duration_minutes, "price": row.price, "color": row.color, "image_url": row.image_url, "active": row.active, "product_id": row.product_id or 0}
 
 
 def product_dict(row: CardProduct) -> dict:

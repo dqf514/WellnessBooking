@@ -43,7 +43,7 @@ def _card_benefits(card: MemberCard) -> str:
     parts = []
     for item in benefits:
         # 指定了卡课产品的专属权益导出产品名，否则只写「私教」看不出是哪一项。
-        label = item.get("course_name") if item.get("course_id") else COURSE_TYPE_LABELS.get(item.get("course_type"), item.get("course_type") or "")
+        label = item.get("product_name") if item.get("product_id") else COURSE_TYPE_LABELS.get(item.get("course_type"), item.get("course_type") or "")
         remaining = item.get("remaining")
         quantity = item.get("quantity")
         parts.append(f"{label} {remaining if remaining is not None else quantity}" + (f"/{quantity}" if remaining is not None and quantity is not None else ""))

@@ -3139,44 +3139,46 @@
 - 校验：非 `private` / `assessment` 返回 `400`「只有 1 对 1 的私教 / 评估排课可以连同排课一起取消」；已消课或已爽约返回 `400`「该预约已消课或已爽约，不能删除排课；请先取消签到」；还有其它有效预约返回 `400`「这节课还有其它有效预约，不能删除排课」；预约已 `cancelled` 时仍可调用（只删排课）。
 - 前端：名单里的「取消」按 `canCancelWithSession()` 决定是否带出连删选项（1 对 1、该预约是唯一有效预约、状态为 `booked`）；确认框改成三个纵向按钮（`logout-confirmation-actions stacked`）：**「取消预约并删除排课」**（危险、默认）/「只取消预约，保留排课」/「返回」。成功后提示「…的预约已取消，排课已移入回收站并释放教室（需要时可在回收站恢复）」。
 
-### 3. 会员卡专属权益（指定课程库里的某一门课）
+### 3. 会员卡专属权益（指定某一个卡课产品）
 
-- `utils.valid_benefits`：分项权益允许带 `course_id` / `course_name`；`course_type` 退化为展示用类别。空值 / `0` / `"0"` / `False` 视为未指定并清掉这两个字段。
-- `card_service.resolve_benefits(db, value)`：校验后按**课程库**回填 `course_name` 与 `course_type`（不信前端传来的名字），课程不存在或已删除返回 `400`「权益指定的课程 #N 不存在，请重新选择」。`create_product` / `update_product` / 卡 `adjust` 三处改用它。
-- `card_service.sync_benefit_course_names(db, course)`：课程改名时，用 `LIKE '%"course_id": <id>%'` 预筛 `card_products` 与 `member_cards`，把引用它的权益快照一起改掉；`routers/admin_schedule.update_course` 在 `name` 变更时调用。
-- 新增 `GET /api/admin/products/benefit-courses`（`products.view`，API Key 走 `read`）：返回课程库里启用且未删除的课程 `{ id, name, name_en, course_type, duration_minutes }`，按类别、编号排序。不依赖 `catalog.view`，财务角色改了权限也不会拿不到选项。
-- `booking_service` 新增 `normalize_name`（去空白、全角括号转半角、小写、中文数字转阿拉伯数字）、`_benefit_key`（`course:<id>` 或 `course_type`）、`_course_benefit_rank`（`course_id` 对得上 `-2` / 名称归一化后对得上 `-1` / 不匹配 `None`）、`_benefit_match`。`find_available_card` / `has_available_entitlement` / `_card_quantity_for` / `_card_usable` / `_category_rank` / `_card_reject_reason` / `_no_entitlement_hint` / `consume_booking` / `restore_consumption` 全部新增 `course: Course | None = None` 并透传 `session.course`。
-- 语义：**专属权益优先级最高**，扣减后 `consumed_type = "benefit:course:<id>"`，撤销签到按 `_benefit_key` 原路返还；**不会被其它课程核销**；**次数用完（`quantity <= 0`）自动让位**给卡上其它适用权益或会员的其它卡。类别权益的既有语义（自有产品类别优先、再看分项类别）保持不变。
+- `utils.valid_benefits`：分项权益允许带 `product_id` / `product_name`；`course_type` 退化为展示用类别。空值 / `0` / `"0"` / `False` 视为未指定并清掉这两个字段。
+- `card_service.resolve_benefits(db, value)`：校验后按**卡课产品**回填 `product_name` 与 `course_type`（不信前端传来的名字），产品不存在或已删除返回 `400`「权益指定的卡课产品 #N 不存在，请重新选择」。`create_product` / `update_product` / 卡 `adjust` 三处改用它。
+- `card_service.sync_benefit_product_names(db, product)`：卡课产品改名时，用 `LIKE '%"product_id": <id>%'` 预筛 `card_products` 与 `member_cards`，把引用它的权益快照一起改掉；`routers/admin_finance.update_product` 在 `name` 变更时调用。
+- 新增 `GET /api/admin/products/options`（任一能力 `products.view` / `catalog.view`，API Key 走 `read`）：返回未删除的卡课产品 `{ id, name, name_en, category, total_sessions, validity_days, active }`，按类别、排序编号、编号排序；「添加权益 → 指定产品」与课程编辑的「关联卡课产品」共用。
+- `courses` 新增 `product_id`（`models.py` + `database.ensure_schema` 的 `additions` 两处都改）：课程关联的卡课产品；`serializers.course_dict` 带出 `product_id`；`admin_schedule` 的新建 / 修改课程接受 `product_id`，产品不存在返回 `400`「关联的卡课产品不存在，请重新选择」。
+- `booking_service` 新增 `normalize_name`（去空白、全角括号转半角、小写、中文数字转阿拉伯数字）、`_benefit_key`（`product:<id>` 或 `course_type`）、`_product_benefit_rank`（课程关联的产品对得上 `-2` / 课程没关联产品时按名称归一化对得上 `-1` / 不匹配 `None`；课程一旦关联了产品就只认产品，同名的课不误扣）、`_benefit_match`。`find_available_card` / `has_available_entitlement` / `_card_quantity_for` / `_card_usable` / `_category_rank` / `_card_reject_reason` / `_no_entitlement_hint` / `consume_booking` / `restore_consumption` 全部新增 `course: Course | None = None` 并透传 `session.course`。
+- 语义：**专属权益优先级最高**，扣减后 `consumed_type = "benefit:product:<id>"`，撤销签到按 `_benefit_key` 原路返还；**不会被其它课程核销**；**次数用完（`quantity <= 0`）自动让位**给卡上其它适用权益或会员的其它卡。类别权益的既有语义（自有产品类别优先、再看分项类别）保持不变。
 - `_card_reject_reason` 补充拒卡原因：专属权益用完返回「专属权益「X」剩余次数不足」；课程对不上时返回「专属权益「X」只适用于指定的课程」（卡上还有类别权益时把类别原因一并带上）。
-- `member_export_service._card_benefits` 的标签优先取 `course_name`。
+- `member_export_service._card_benefits` 的标签优先取 `product_name`。
 
 ### 4. 前端权益选择
 
-- `src/types.ts`：`Benefit` 增加 `course_id?` / `course_name?`。
-- `src/lib/financeCopy.ts`：`benefitKey(benefit)`（`course:<id>` 或 `course_type`）与 `benefitLabel(benefit, local)`（专属权益显示课程名，兜底「指定课程」）。
-- `src/pages/admin/ProductsPage.tsx`：新增 `courses` 状态，启动时拉 `/api/admin/products/benefit-courses`；权益行改成**「先类别 → 联动课程」**——左边原生 `<select>` 选课程类别，右边 `<input list>` + `<datalist>` 只列该类别下的课（**不占弹窗空间**，建议列表由浏览器自带层弹出，课程再多也不用翻长下拉）。`changeBenefitType` 换类别时清掉已选课程；`changeBenefitCourse` 在输入正好等于某门课的中 / 英文名时记下 `course_id` + `course_name`，否则只把文字留在框里并加 `.benefit-course-typing` 描边；`settleBenefitCourse`（失焦）若只模糊命中一门课就自动选中，否则清空输入＝该类别下全部课程。保存时 `course_id` 为空则不带 `course_name`（与后端「未指定课程」一致）。
-- `src/styles.css`：`.benefit-editor > div` 基础规则与 700px / 960px 媒体查询同步改成 5 列（类别 / 课程 / 次数 / 不限次 / 删除），新增 `.benefit-editor input.benefit-course-typing` 描边。
+- `src/types.ts`：`Benefit` 改为 `product_id?` / `product_name?`；`Course` 增加 `product_id?`。
+- `src/lib/financeCopy.ts`：`benefitKey(benefit)`（`product:<id>` 或 `course_type`）与 `benefitLabel(benefit, local)`（专属权益显示产品名，兜底「指定产品」；普通权益改用 `categoryLabel`，与卡课产品的分类同一套名称）。
+- `src/pages/admin/ProductsPage.tsx`：新增 `productOptions` 状态，启动时拉 `/api/admin/products/options`；权益行改成**「先类别 → 联动产品」**——左边原生 `<select>` 选类别（取自类别词典，去掉年卡 / 组合套餐），右边 `<input list>` + `<datalist>` 只列该类别下的卡课产品（**不占弹窗空间**，建议列表由浏览器自带层弹出，产品再多也不用翻长下拉）。类别比较走 `canonicalCategory`（历史 `assessment` / `package` 归并）。`changeBenefitType` 换类别时清掉已选产品；`changeBenefitProduct` 在输入正好等于某个产品的中 / 英文名时记下 `product_id` + `product_name`，否则只把文字留在框里并加 `.benefit-product-typing` 描边；`settleBenefitProduct`（失焦）若只模糊命中一个产品就自动选中，否则清空输入＝该类别下全部课程。保存时 `product_id` 为空则不带 `product_name`（与后端「未指定产品」一致）。
+- `src/pages/admin/CoursesPage.tsx`：课程表单新增「关联卡课产品」下拉（按产品类别分 `optgroup`，停用产品带标注），列表与卡片显示关联的产品名；保存时 `product_id` 为空传 `0`。
+- `src/styles.css`：`.benefit-editor > div` 基础规则与 700px / 960px 媒体查询同步改成 5 列（类别 / 课程 / 次数 / 不限次 / 删除），新增 `.benefit-editor input.benefit-product-typing` 描边。
 - `src/components/MemberProfileDrawer.tsx`：剩余次数的 key 与提交 payload 改用 `benefitKey`，摘要用 `benefitLabel`。
-- `src/pages/PublicHome.tsx`：会员端卡权益标签显示 `course_name`（key `course-<id>`）。
-- `src/lib/adminTranslations.ts`：「指定卡课产品」改成「指定课程」的英文。
+- `src/pages/PublicHome.tsx`：会员端卡权益标签显示 `product_name`（key `product-<id>`）。
+- `src/lib/adminTranslations.ts`：「指定产品」的英文。
 
 ### 5. 文档
 
-- `docs/API.md`：新增 8.34（排课预约者名单）、8.35（取消预约并删除排课）、9.17（权益可选课程），第 8 章 33 → 35、第 9 章 16 → 17；2.4 补「专属权益（指定课程）」说明；8.9 补专属权益匹配与拒卡提示；8.15 补课程改名同步；9.2 / 9.3 / 6.6 补 `course_id` 回填；1.5 的 `bookings:write` 补「取消预约并删除排课」；接口总数 180 → 183。`python docs/build_api_docs.py` 重新生成 `public/api-docs.html`（21 章 / 183 个接口）。
+- `docs/API.md`：新增 8.34（排课预约者名单）、8.35（取消预约并删除排课）、9.17（卡课产品选项），第 8 章 33 → 35、第 9 章 16 → 17；2.3 补 `Course.product_id`；2.4 补「专属权益（指定卡课产品）」说明；8.9 补专属权益匹配与拒卡提示；8.14 / 8.15 补课程关联产品；9.2 / 9.3 / 6.6 补 `product_id` 回填；1.5 的 `bookings:write` 补「取消预约并删除排课」；接口总数 180 → 183。`python docs/build_api_docs.py` 重新生成 `public/api-docs.html`（21 章 / 183 个接口）。
 - `docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`（本章）、`public/changelog-details.html`（BATCH 71 章节、概览块与目录项；ENDPOINTS 183、批次 71）、`src/lib/changelog.ts`（`API_ENDPOINT_COUNT` 180 → 183、`APP_RELEASE_DATE` → 2026-12-13）同步。
-- `public/help.html`：私教预约列表、编辑排课、取消确认框与「添加权益 → 先选类别、课程框输入课程名检索（留空＝全部此类课程）」的操作说明。
+- `public/help.html`：私教预约列表、编辑排课、取消确认框、「添加权益 → 先选类别、产品框输入卡课产品名检索（留空＝全部此类课程）」与「课程编辑 → 关联卡课产品」的操作说明。
 
 ### 6. 验证
 
-- 临时库 `.shot/b72.db`（38997 端口，脚本 `.shot/smoke72.py`，未碰本机生产级库）：
-  - 指定课程选项：`GET /api/admin/products/benefit-courses` 返回课程库里的 3 门课。
-  - 专属权益：课程「量子时光波咨询（30分钟）」签到 → `consumed_type=benefit:course:1`、卡权益 `remaining` 1 → 0；撤销签到原路返还；课程「1:1 私教」签到被拒，提示「专属权益「量子时光波咨询（30分钟）」只适用于指定的课程」，权益次数不变。
+- 临时库 `.shot/b73.db`（38997 端口，脚本 `.shot/smoke73.py`，未碰本机生产级库）：
+  - 产品选项：`GET /api/admin/products/options` 返回 3 个卡课产品；课程列表带出 `product_id`；课程关联不存在的产品返回 `400`「关联的卡课产品不存在，请重新选择」。
+  - 专属权益：关联到产品「量子时光波咨询（三十分钟）」的课程签到 → `consumed_type=benefit:product:1`、卡权益 `remaining` 2 → 1；撤销签到原路返还；关联到别的产品的「1:1私教」签到被拒，提示「专属权益「量子时光波咨询（三十分钟）」只适用于指定的课程」。
+  - 只认产品：课程名与产品名相同但关联了别的产品时同样被拒（不按名称兜底）；没关联产品且同名的课程按名称兜底扣专属权益。
   - 类别权益照常：团课签到 `consumed_type=benefit:group`，次数 5 → 4。
   - 让位与优先级：专属权益 1 次用完后，同一门课再签到落到 `benefit:private`（3 → 2），另一门私教课同样扣 `benefit:private`。
-  - 课程改名后，产品与会员卡里的 `course_name` 快照同步；权益指定不存在的课程返回 `400`「权益指定的课程 #999999 不存在，请重新选择」。
+  - 产品改名后，产品与会员卡里的 `product_name` 快照同步；权益指定不存在的产品返回 `400`「权益指定的卡课产品 #999999 不存在，请重新选择」。
   - 回归：预约者名单返回 1 条；`cancel-with-session` 返回「预约已取消，排课已移入回收站并释放教室」。
-- 课程库灌到 123 门课后用 CDP 实测权益行（`.shot/shot_benefit_cascade.py` / `.shot/dbg_cascade_loose.py`，截图 `.shot/b72-cascade-*.png`）：
-  - 联动：切到「私教」后 datalist 候选从 25（团课）变成 26（私教）；输入「量子时光波咨询（30分钟）」保存得到 `{"course_type": "private", "course_id": 1, "course_name": "…", "quantity": 1}`；课程框留空保存为 `{"course_type": "group", "quantity": 1}`；重新打开编辑时课程框回显课程名。
-  - 未匹配输入：框带 `.benefit-course-typing` 描边，保存时自动剔除未匹配的名称（退回类别权益）；真实点击 + 输入「1:1」+ Tab 失焦后自动选中唯一命中的「1:1 私教」。
-  - 布局：5 列 grid 下类别 / 课程 / 次数 / 不限次 / 删除按钮完整可见，无溢出裁切。
+- CDP 实测界面（`.shot/shot_b73.py`，截图 `.shot/b73-*.png`）：
+  - 权益行：类别下拉与卡课产品同一套分类（团课 / 私教/评估 / 工作坊 / 培训课 / 企业课 / 杂项，无年卡）；切到「私教/评估」后 datalist 只剩该类别的产品；真实点击输入「量子」带 `.benefit-product-typing` 描边，Tab 失焦后自动选中唯一命中的产品；保存得到 `{"course_type": "private", "product_id": 1, "product_name": "…", "quantity": 1}`；重新打开编辑时产品框回显产品名。
+  - 课程库：编辑课程弹窗出现「关联卡课产品」下拉（按产品类别分组），选中保存后列表与卡片显示「关联 量子时光波咨询（三十分钟）」，接口返回 `product_id=1`。
 - `npm run build`（`tsc -b`）通过。

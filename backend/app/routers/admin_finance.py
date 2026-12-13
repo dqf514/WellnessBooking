@@ -6,10 +6,10 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from ..card_service import issue_card, resolve_benefits
+from ..card_service import issue_card, resolve_benefits, sync_benefit_product_names
 from ..category_service import tax_rate as category_tax_rate
 from ..database import get_db
-from ..deps import require_finance, require_finance_view, require_products_view, require_products_write, require_reports, require_revenue
+from ..deps import require_capability_any, require_finance, require_finance_view, require_products_view, require_products_write, require_reports, require_revenue
 from ..finance_service import PRODUCT_GROUP_ORDER, create_consumption_revenue, normalized_category, recognized_revenue, resolve_entry_options, resolve_purchase_revenue_mode, resolve_revenue_details, revenue_breakdown, system_revenue_mode
 from ..log_util import audit
 from ..models import Booking, CardProduct, ClassSession, Course, Member, Room, RoomReservation, Transaction, TransactionCategory, User
@@ -77,15 +77,15 @@ def list_products(db: Session = Depends(get_db), _: User = Depends(require_produ
     return {"items": [product_dict(row) for row in rows]}
 
 
-@router.get("/products/benefit-courses")
-def benefit_course_options(db: Session = Depends(get_db), _: User = Depends(require_products_view)):
-    """「添加权益 → 指定课程」的选项：课程库里在用的课程。
+@router.get("/products/options")
+def product_options(db: Session = Depends(get_db), _: User = Depends(require_capability_any("products.view", "catalog.view"))):
+    """卡课产品的精简清单：「添加权益 → 指定产品」与课程编辑里的「关联卡课产品」共用。
 
-    权益要绑定到某一门具体的课（赠课、课程包里含某门课多少节），所以单独给产品页一份课程清单，
-    不依赖 `catalog.view`，避免财务角色被改权限后下拉变空。
+    产品页与课程库分属两个能力（`products.view` / `catalog.view`），任一能力即可读取，
+    避免某个岗位被改权限后下拉变空。停用的产品也列出来（带 `active`），否则历史关联会显示成空。
     """
-    rows = db.query(Course).filter(Course.deleted_at.is_(None), Course.active.is_(True)).order_by(Course.course_type, Course.id).all()
-    return {"items": [{"id": row.id, "name": row.name, "name_en": row.name_en, "course_type": row.course_type, "duration_minutes": row.duration_minutes} for row in rows]}
+    rows = db.query(CardProduct).filter(CardProduct.deleted_at.is_(None)).order_by(CardProduct.category, CardProduct.sort_order, CardProduct.id).all()
+    return {"items": [{"id": row.id, "name": row.name, "name_en": row.name_en, "category": row.category, "total_sessions": row.total_sessions, "validity_days": row.validity_days, "active": row.active} for row in rows]}
 
 
 @router.get("/revenue-policy")
@@ -142,6 +142,9 @@ def update_product(product_id: int, payload: dict = Body(...), db: Session = Dep
         setattr(row, key, value)
     if "benefits" in payload:
         row.benefits_json = json.dumps(resolve_benefits(db, payload["benefits"]), ensure_ascii=False)
+    if "name" in changes:
+        # 别的产品与已发出的会员卡可能把这个产品写进了专属权益，改名后要把快照一起改掉。
+        sync_benefit_product_names(db, row)
     audit(db, user, "product", "update", "card_product", product_id, payload)
     db.commit()
     return product_dict(row)

@@ -3,12 +3,12 @@ export type Role = "admin" | "finance" | "frontdesk" | "teacher" | "viewer";
 
 export interface User { id: number; username: string; full_name: string; phone: string; role: Role; active: boolean; created_at?: string; capabilities?: string[]; theme?: string; board_axes?: "rooms" | "swapped" }
 export interface Venue { name: string; name_en: string; address: string; address_en: string; phone: string; logo_url: string; favicon_url: string; booking_cutoff_minutes: number }
-export interface Course { id: number; course_type: CourseType; name: string; name_en: string; description: string; description_en: string; duration_minutes: number; price: number; color: string; image_url: string; active: boolean }
+export interface Course { id: number; course_type: CourseType; name: string; name_en: string; description: string; description_en: string; duration_minutes: number; price: number; color: string; image_url: string; active: boolean; product_id?: number }
 export interface Teacher { id: number; user_id?: number; name: string; name_en: string; phone: string; gender: string; specialties: string; specialties_en: string; bio: string; bio_en: string; image_url: string; visible: boolean; active: boolean; sort_order?: number }
 export interface Room { id: number; name: string; name_en: string; capacity: number; floor: string; sort_order: number; color: string; active: boolean }
 export interface Product { id: number; name: string; name_en: string; category: string; category_name?: string; category_name_en?: string; price: number; original_price: number; validity_days: number; total_sessions: number | null; benefits: Benefit[]; description: string; description_en: string; online_sale: boolean; active: boolean; sort_order?: number }
-/** 分项权益：指定了课程库里的某门课（course_id）时只用于那门课（赠课，或课程包里含多少节），course_type 仅作展示用的类别。 */
-export interface Benefit { course_type: string; quantity: number; remaining?: number; unlimited?: boolean; course_id?: number; course_name?: string }
+/** 分项权益：指定了某个卡课产品（product_id）时只用于关联到该产品的课程（赠课，或套餐里含多少节），course_type 仅作展示用的类别。 */
+export interface Benefit { course_type: string; quantity: number; remaining?: number; unlimited?: boolean; product_id?: number; product_name?: string }
 export interface MemberCard { id: number; member_id: number; product_id: number; product_name: string; product_name_en: string; category: string; card_no: string; purchase_price: number; purchased_at: string; starts_on: string; expires_on: string; total_sessions: number | null; remaining_sessions: number | null; benefits: Benefit[]; status: string; display_status?: string; frozen_from: string; frozen_until: string; is_renewal: boolean; start_pending: boolean; note: string; version?: number; shared_with?: Array<{ id: number; name: string; phone: string }> }
 export interface ExperienceVoucher { id: number; member_id: number; course_type: string; total_sessions: number; remaining_sessions: number; expires_on: string; status: string; note: string; issued_by: string; created_at: string }
 export interface MemberReminder { id: number; member_id: number; content: string; remind_on: string; active: boolean; created_by: string; created_at: string }

@@ -10,14 +10,13 @@ from sqlalchemy.orm import Session, joinedload
 logger = logging.getLogger(__name__)
 
 from ..booking_service import ACTIVE_BOOKING_STATUSES, create_booking, transition_booking
-from ..card_service import sync_benefit_course_names
 from ..config import UPLOAD_DIR
 from ..database import get_db
 from ..deps import require_bookings_view, require_bookings_write, require_catalog_view, require_catalog_write
 from ..ics_service import parse_ics
 from ..log_util import audit
 from ..membership_service import due_reminders
-from ..models import Booking, ClassSession, Course, Member, Room, RoomReservation, Teacher, User
+from ..models import Booking, CardProduct, ClassSession, Course, Member, Room, RoomReservation, Teacher, User
 from ..recycle_service import move_to_recycle
 from ..schedule_service import SCHEDULE_WRITE_LOCK, schedule_write_locked
 from ..serializers import booking_dict, course_dict, room_dict, session_dict, teacher_dict
@@ -605,10 +604,22 @@ def list_courses(course_type: str = Query(""), q: str = Query(""), active_only: 
     return {"items": [course_dict(row) for row in rows], "total": len(rows)}
 
 
+def _course_product_id(db: Session, value) -> int | None:
+    """课程关联的卡课产品：留空 / 0 表示不关联；产品不存在或已删除返回中文提示。"""
+    product_id = as_int(value or 0, "关联卡课产品")
+    if not product_id:
+        return None
+    product = db.get(CardProduct, product_id)
+    if not product or product.deleted_at is not None:
+        raise HTTPException(400, "关联的卡课产品不存在，请重新选择")
+    return product_id
+
+
 @router.post("/courses")
 def create_course(payload: dict = Body(...), db: Session = Depends(get_db), user: User = Depends(require_catalog_write)):
-    allowed = {"course_type", "name", "name_en", "description", "description_en", "duration_minutes", "price", "color", "image_url", "active"}
+    allowed = {"course_type", "name", "name_en", "description", "description_en", "duration_minutes", "price", "color", "image_url", "active", "product_id"}
     data = clean_payload(payload, allowed)
+    data["product_id"] = _course_product_id(db, data.get("product_id"))
     data["name"] = str(data.get("name", "")).strip()
     if not data["name"]:
         raise HTTPException(400, "课程名称不能为空")
@@ -634,8 +645,10 @@ def update_course(course_id: int, payload: dict = Body(...), db: Session = Depen
     row = db.get(Course, course_id)
     if not row or row.deleted_at is not None:
         raise HTTPException(404, "课程不存在")
-    allowed = {"course_type", "name", "name_en", "description", "description_en", "duration_minutes", "price", "color", "image_url", "active"}
+    allowed = {"course_type", "name", "name_en", "description", "description_en", "duration_minutes", "price", "color", "image_url", "active", "product_id"}
     changes = clean_payload(payload, allowed)
+    if "product_id" in changes:
+        changes["product_id"] = _course_product_id(db, changes["product_id"])
     if "name" in changes:
         changes["name"] = str(changes["name"]).strip()
         if not changes["name"]:
@@ -652,9 +665,6 @@ def update_course(course_id: int, payload: dict = Body(...), db: Session = Depen
             raise HTTPException(400, "单节价格不能为负数")
     for key, value in changes.items():
         setattr(row, key, value)
-    if "name" in changes:
-        # 卡课产品与已发出的会员卡可能把这门课写进了专属权益，改名后要把快照一起改掉。
-        sync_benefit_course_names(db, row)
     audit(db, user, "catalog", "update", "course", course_id, payload)
     db.commit()
     return course_dict(row)

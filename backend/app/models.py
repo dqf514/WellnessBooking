@@ -114,6 +114,8 @@ class Course(Base, TimestampMixin, SoftDeleteMixin):
     image_url: Mapped[str] = mapped_column(String(600), default="")
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     external_id: Mapped[str] = mapped_column(String(64), default="", index=True)
+    # 这门课对应哪个卡课产品：排课 / 预约这门课时，签到优先扣「指定了这个产品」的专属权益。
+    product_id: Mapped[int | None] = mapped_column(ForeignKey("card_products.id"), nullable=True)
 
 
 class ClassSession(Base, TimestampMixin, SoftDeleteMixin):
