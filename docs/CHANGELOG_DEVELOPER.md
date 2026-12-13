@@ -3157,8 +3157,6 @@
 - `src/pages/admin/ProductsPage.tsx`：新增 `courses` 状态，启动时拉 `/api/admin/products/benefit-courses`；权益下拉拆成两个 `optgroup`——「课程类别」与**「指定课程」**（课程库里的课，值 `course:<id>`，选项带类别），课程不在列表里（已停用 / 已删除）时补一个回退 `<option>`；`changeBenefit(index, value)` 负责切换时写入 / 清空 `course_id`、`course_name`、`course_type`。
 - `src/components/MemberProfileDrawer.tsx`：剩余次数的 key 与提交 payload 改用 `benefitKey`，摘要用 `benefitLabel`。
 - `src/pages/PublicHome.tsx`：会员端卡权益标签显示 `course_name`（key `course-<id>`）。
-- 新增 `src/components/SearchableBenefitSelect.tsx`：沿用现有 `SearchableProductSelect` 的检索式选择器形状，选项 = 5 个课程类别 + 课程库里的课（值 `course:<id>` 或类别名），按「课程类别 / 指定课程 · 类别」分组，支持键盘上下键与回车；超过 80 条时顶部提示先输入关键词；贴近弹窗底部时改为向上展开（`drop-up`）。权益行里的原生 `<select>` 换成它，课程多时不必翻长下拉。
-- `src/styles.css`：补 `.searchable-select.drop-up`、`.searchable-options > p.searchable-hint` 与权益行内的尺寸对齐。
 - `src/lib/adminTranslations.ts`：「指定卡课产品」改成「指定课程」的英文。
 
 ### 5. 文档
@@ -3176,5 +3174,4 @@
   - 让位与优先级：专属权益 1 次用完后，同一门课再签到落到 `benefit:private`（3 → 2），另一门私教课同样扣 `benefit:private`。
   - 课程改名后，产品与会员卡里的 `course_name` 快照同步；权益指定不存在的课程返回 `400`「权益指定的课程 #999999 不存在，请重新选择」。
   - 回归：预约者名单返回 1 条；`cancel-with-session` 返回「预约已取消，排课已移入回收站并释放教室」。
-  - 可检索选择器（临时库灌到 83 门课，CDP 脚本 `.shot/shot_benefit_search.py`）：点开列出 5 个类别 + 按类别分组的课程（上限 80 条并提示检索）；输入「私教」只留私教类课程，输入「测试课程1」缩到 20 条；键盘 ↓ + Enter 选中后输入框显示「课程名 · 类别 · 时长」。
 - `npm run build`（`tsc -b`）通过。
