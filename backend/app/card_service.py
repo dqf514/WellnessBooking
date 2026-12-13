@@ -8,40 +8,40 @@ from sqlalchemy.orm import Session
 
 from .category_service import tax_rate as category_tax_rate
 from .finance_service import default_revenue_mode
-from .models import CardProduct, Member, MemberCard, Transaction
+from .models import CardProduct, Course, Member, MemberCard, Transaction
 from .utils import add_days, json_loads, today, valid_benefits
 
 
 def resolve_benefits(db: Session, value) -> list[dict]:
-    """校验分项权益，并按产品库回填「指定卡课产品」的名称与类别。
+    """校验分项权益，并按课程库回填「指定课程」的名称与类别。
 
-    权益里存的是产品名称快照：消课时靠它与课程名称对上号，所以不能信前端传来的名字。
+    权益里存的是课程名称快照（消课时优先按 course_id 对号，名称只作兜底），所以不能信前端传来的名字。
     """
     benefits = valid_benefits(value)
     for benefit in benefits:
-        product_id = benefit.get("product_id")
-        if not product_id:
+        course_id = benefit.get("course_id")
+        if not course_id:
             continue
-        product = db.get(CardProduct, product_id)
-        if not product or product.deleted_at is not None:
-            raise HTTPException(400, f"权益指定的产品 #{product_id} 不存在，请重新选择")
-        benefit["product_name"] = product.name
-        benefit["course_type"] = product.category
+        course = db.get(Course, course_id)
+        if not course or course.deleted_at is not None:
+            raise HTTPException(400, f"权益指定的课程 #{course_id} 不存在，请重新选择")
+        benefit["course_name"] = course.name
+        benefit["course_type"] = course.course_type
     return benefits
 
 
-def sync_benefit_product_names(db: Session, product: CardProduct) -> None:
-    """产品改名后，把所有引用它的分项权益里的名称一并改掉，否则专属权益会消不到课。"""
-    rows = db.query(CardProduct).filter(CardProduct.id != product.id, CardProduct.benefits_json.like(f'%"product_id": {product.id}%')).all()
-    rows += db.query(MemberCard).filter(MemberCard.benefits_json.like(f'%"product_id": {product.id}%')).all()
+def sync_benefit_course_names(db: Session, course: Course) -> None:
+    """课程改名后，把所有引用它的分项权益里的名称一并改掉，否则列表与导出会显示旧名字。"""
+    rows = db.query(CardProduct).filter(CardProduct.benefits_json.like(f'%"course_id": {course.id}%')).all()
+    rows += db.query(MemberCard).filter(MemberCard.benefits_json.like(f'%"course_id": {course.id}%')).all()
     for row in rows:
         benefits = json_loads(row.benefits_json, [])
         if not isinstance(benefits, list):
             continue
         changed = False
         for benefit in benefits:
-            if isinstance(benefit, dict) and str(benefit.get("product_id", "")) == str(product.id) and benefit.get("product_name") != product.name:
-                benefit["product_name"] = product.name
+            if isinstance(benefit, dict) and str(benefit.get("course_id", "")) == str(course.id) and benefit.get("course_name") != course.name:
+                benefit["course_name"] = course.name
                 changed = True
         if changed:
             row.benefits_json = json.dumps(benefits, ensure_ascii=False)

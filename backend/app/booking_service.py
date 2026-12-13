@@ -73,15 +73,10 @@ def normalize_name(value: str) -> str:
     return _cn_number(re.sub(r"\s+", "", text))
 
 
-def base_name(value: str) -> str:
-    """去掉结尾的括号说明：「悬浮疗愈（初次体验）」→「悬浮疗愈」。"""
-    return re.sub(r"\([^)]*\)$", "", normalize_name(value))
-
-
 def _benefit_key(benefit: dict) -> str:
-    """分项权益的标识：指定了卡课产品的用 product:<id>，其余用课程类别。"""
-    product_id = str(benefit.get("product_id", "") or "").strip()
-    return f"product:{product_id}" if product_id and product_id != "0" else str(benefit.get("course_type", ""))
+    """分项权益的标识：指定了课程的用 course:<id>，其余用课程类别。"""
+    course_id = str(benefit.get("course_id", "") or "").strip()
+    return f"course:{course_id}" if course_id and course_id != "0" else str(benefit.get("course_type", ""))
 
 
 def _benefit_quantity(benefit: dict) -> int:
@@ -94,27 +89,26 @@ def _benefit_quantity(benefit: dict) -> int:
         return 0
 
 
-def _product_benefit_rank(benefit: dict, course: Course | None) -> int | None:
-    """指定了卡课产品的权益是否适用于本节课：完全同名最优先（-2），主名相同次之（-1），不适用返回 None。"""
+def _course_benefit_rank(benefit: dict, course: Course | None) -> int | None:
+    """指定了课程的权益是否适用于本节课：课程编号对得上最优先（-2），名称对得上次之（-1），不适用返回 None。"""
     if not course:
         return None
-    name = str(benefit.get("product_name", "") or "")
+    course_id = str(benefit.get("course_id", "") or "").strip()
+    if course_id and course_id == str(course.id):
+        return -2
+    name = str(benefit.get("course_name", "") or "")
     if not name:
         return None
-    candidates = [value for value in (course.name, course.name_en) if value]
     target = normalize_name(name)
-    if any(normalize_name(value) == target for value in candidates):
-        return -2
-    base = base_name(name)
-    if base and any(base_name(value) == base for value in candidates):
+    if any(normalize_name(value) == target for value in (course.name, course.name_en) if value):
         return -1
     return None
 
 
 def _benefit_match(benefit: dict, categories: list[str], course: Course | None) -> tuple[int, str] | None:
     """这项权益是否适用于本节课；返回（贴合度, 标识），数字越小越优先，不适用返回 None。"""
-    if benefit.get("product_id"):
-        rank = _product_benefit_rank(benefit, course)
+    if benefit.get("course_id"):
+        rank = _course_benefit_rank(benefit, course)
         if rank is None:
             return None
         # 专属权益用完就不再占位，交给卡上其它适用权益或别的卡。
@@ -179,10 +173,10 @@ def _card_usable(card: MemberCard, categories: list[str], on_date: str, course: 
 def _category_rank(card: MemberCard, categories: list[str], course: Course | None = None) -> int:
     """卡与本节课的贴合度：数字越小越优先用于消课。"""
     benefits = json_loads(card.benefits_json, [])
-    # 指定了卡课产品的专属权益最贴合，其次才轮到产品类别与分项类别。
+    # 指定了课程的专属权益最贴合，其次才轮到产品类别与分项类别。
     for benefit in benefits:
-        if benefit.get("product_id") and _benefit_quantity(benefit) > 0:
-            rank = _product_benefit_rank(benefit, course)
+        if benefit.get("course_id") and _benefit_quantity(benefit) > 0:
+            rank = _course_benefit_rank(benefit, course)
             if rank is not None:
                 return rank
     own = product_categories(card.product)
@@ -191,7 +185,7 @@ def _category_rank(card: MemberCard, categories: list[str], course: Course | Non
             return index
     for index, category in enumerate(categories):
         for benefit in benefits:
-            if not benefit.get("product_id") and benefit.get("course_type") in {category, "all"}:
+            if not benefit.get("course_id") and benefit.get("course_type") in {category, "all"}:
                 return index
     return len(categories)
 
@@ -368,17 +362,18 @@ def _card_reject_reason(card: MemberCard, categories: list[str], on_date: str, c
     quantity = _card_quantity_for(card, categories, course)
     if quantity == -1:
         benefits = json_loads(card.benefits_json, [])
-        product_benefits = [benefit for benefit in benefits if benefit.get("product_id")]
+        course_benefits = [benefit for benefit in benefits if benefit.get("course_id")]
         # 这节课对应的专属权益已经用完：比「卡类别不适用」更贴近实际。
-        for benefit in product_benefits:
-            if _product_benefit_rank(benefit, course) is not None:
-                return f"专属权益「{benefit.get('product_name') or '指定产品'}」剩余次数不足"
+        for benefit in course_benefits:
+            if _course_benefit_rank(benefit, course) is not None:
+                return f"专属权益「{benefit.get('course_name') or '指定课程'}」剩余次数不足"
         category = card.product.category if card.product else ""
         reason = f"卡类别「{CATEGORY_LABELS.get(category, category or '未知')}」不适用于本节课"
-        if product_benefits:
-            # 卡上只有同名课程才能用的专属权益：前台需要知道为什么这张卡刷不上。
-            names = "、".join(str(benefit.get("product_name") or "指定产品") for benefit in product_benefits)
-            reason = f"专属权益「{names}」只适用于同名课程" if not [benefit for benefit in benefits if not benefit.get("product_id")] else f"专属权益「{names}」只适用于同名课程；{reason}"
+        if course_benefits:
+            # 卡上的专属权益只对指定的那几门课生效：前台需要知道为什么这张卡刷不上。
+            names = "、".join(str(benefit.get("course_name") or "指定课程") for benefit in course_benefits)
+            note = f"专属权益「{names}」只适用于指定的课程"
+            reason = note if not [benefit for benefit in benefits if not benefit.get("course_id")] else f"{note}；{reason}"
         return reason
     if quantity is not None and quantity <= 0:
         return "剩余次数不足"

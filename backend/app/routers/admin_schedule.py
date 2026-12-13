@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, joinedload
 logger = logging.getLogger(__name__)
 
 from ..booking_service import ACTIVE_BOOKING_STATUSES, create_booking, transition_booking
+from ..card_service import sync_benefit_course_names
 from ..config import UPLOAD_DIR
 from ..database import get_db
 from ..deps import require_bookings_view, require_bookings_write, require_catalog_view, require_catalog_write
@@ -651,6 +652,9 @@ def update_course(course_id: int, payload: dict = Body(...), db: Session = Depen
             raise HTTPException(400, "单节价格不能为负数")
     for key, value in changes.items():
         setattr(row, key, value)
+    if "name" in changes:
+        # 卡课产品与已发出的会员卡可能把这门课写进了专属权益，改名后要把快照一起改掉。
+        sync_benefit_course_names(db, row)
     audit(db, user, "catalog", "update", "course", course_id, payload)
     db.commit()
     return course_dict(row)

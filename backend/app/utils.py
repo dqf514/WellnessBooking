@@ -130,13 +130,14 @@ def valid_benefits(value) -> list[dict]:
         if quantity < 0:
             raise HTTPException(400, "权益次数不能为负数")
         entry = {**item, "course_type": course_type, "quantity": quantity}
-        # 指定卡课产品的专属权益：course_type 只是展示用的类别，消课时按 product_name 与课程名称匹配。
-        if item.get("product_id") in (None, "", 0, "0", False):
-            entry.pop("product_id", None)
-            entry.pop("product_name", None)
+        # 指定课程的专属权益（赠课 / 课程包里的某门课多少节）：course_type 只是展示用的类别，
+        # 消课时按 course_id 与排课的课程对上号，名称只作兜底。
+        if item.get("course_id") in (None, "", 0, "0", False):
+            entry.pop("course_id", None)
+            entry.pop("course_name", None)
         else:
-            entry["product_id"] = as_int(item.get("product_id"), "权益指定产品")
-            entry["product_name"] = str(item.get("product_name", "") or "").strip()
+            entry["course_id"] = as_int(item.get("course_id"), "权益指定课程")
+            entry["course_name"] = str(item.get("course_name", "") or "").strip()
         # 不限次权益：有效期内随便用，次数不再作为限制条件。
         if item.get("unlimited") not in (None, ""):
             entry["unlimited"] = as_bool(item.get("unlimited"), "权益不限次")

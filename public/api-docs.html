@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#173f35">
-  <meta name="description" content="音昱 Wellness 完整 API 对接文档，覆盖 182 个接口、权限、字段、业务规则与示例。">
+  <meta name="description" content="音昱 Wellness 完整 API 对接文档，覆盖 183 个接口、权限、字段、业务规则与示例。">
   <meta name="generator" content="docs/build_api_docs.py">
   <link id="api-favicon" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='18' fill='%23173f35'/%3E%3Cpath d='M28 6C15 7 8 13 8 23c7 1 15-2 20-17ZM8 29c3-8 8-12 16-17' fill='none' stroke='%23e9efe7' stroke-width='1.5'/%3E%3C/svg%3E">
   <title>API 对接文档 · 音昱 Wellness</title>
@@ -33,7 +33,7 @@
     <aside class="sidebar" aria-label="API 文档目录">
       <label class="search-label"><span>搜索接口、字段或业务规则</span><input class="search-input" id="api-search" type="search" placeholder="例如：签到、退款、bookings" autocomplete="off"><span class="search-hint">按 / 快速搜索，Esc 清空</span></label>
       <p class="search-results" id="search-results" aria-live="polite"></p>
-      <p class="toc-title">API REFERENCE · 182 ENDPOINTS</p>
+      <p class="toc-title">API REFERENCE · 183 ENDPOINTS</p>
       <nav><ul class="toc-list"><li><a href="#1-接入基础">1. 接入基础</a></li>
 <li><a href="#2-通用数据结构">2. 通用数据结构</a></li>
 <li><a href="#3-健康检查与员工认证-9">3. 健康检查与员工认证（9）</a></li>
@@ -42,7 +42,7 @@
 <li><a href="#6-会员档案-会员卡-权益与爽约-23">6. 会员档案、会员卡、权益与爽约（23）</a></li>
 <li><a href="#7-会员合同与评估文件-7">7. 会员合同与评估文件（7）</a></li>
 <li><a href="#8-排课-预约-教室与目录-35">8. 排课、预约、教室与目录（35）</a></li>
-<li><a href="#9-产品-财务与报表-16">9. 产品、财务与报表（16）</a></li>
+<li><a href="#9-产品-财务与报表-17">9. 产品、财务与报表（17）</a></li>
 <li><a href="#10-场馆-品牌与账号-13">10. 场馆、品牌与账号（13）</a></li>
 <li><a href="#11-短信与审计日志-5">11. 短信与审计日志（5）</a></li>
 <li><a href="#12-api-key-管理与调用日志-6">12. API Key 管理与调用日志（6）</a></li>
@@ -66,7 +66,7 @@
 <option value="6-会员档案-会员卡-权益与爽约-23">6. 会员档案、会员卡、权益与爽约（23）</option>
 <option value="7-会员合同与评估文件-7">7. 会员合同与评估文件（7）</option>
 <option value="8-排课-预约-教室与目录-35">8. 排课、预约、教室与目录（35）</option>
-<option value="9-产品-财务与报表-16">9. 产品、财务与报表（16）</option>
+<option value="9-产品-财务与报表-17">9. 产品、财务与报表（17）</option>
 <option value="10-场馆-品牌与账号-13">10. 场馆、品牌与账号（13）</option>
 <option value="11-短信与审计日志-5">11. 短信与审计日志（5）</option>
 <option value="12-api-key-管理与调用日志-6">12. API Key 管理与调用日志（6）</option>
@@ -81,7 +81,7 @@
 <option value="21-教室安排长图与-excel-导出-3">21. 教室安排长图与 Excel 导出（3）</option></select></label>
       <div class="search-empty" id="search-empty" hidden>没有匹配的接口。可尝试“预约”“卡”“settings”或清空搜索。</div>
       <h1 id="音昱-wellness-api-对接文档">音昱 Wellness API 对接文档<a class="anchor" href="#音昱-wellness-api-对接文档" aria-label="链接到此节">#</a></h1>
-<aside class="callout">版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 <strong>182 个 HTTP 接口</strong>。 文档更新：2026-12-13 · 功能基线：预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税、结账方式词典与挂账、会员导出按卡课产品细化、教室安排长图与 Excel 导出、教室总览拖动改约、排课预约者名单与取消预约并删除排课、会员卡专属权益（指定卡课产品）。 在线交互文档：<code>/docs</code>（Swagger UI）、<code>/redoc</code>（ReDoc）；原始 OpenAPI 3 定义：<code>/openapi.json</code>。接口路径、方法、参数和实时响应结构以同版本 <code>/openapi.json</code> 为最终依据。</aside>
+<aside class="callout">版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 <strong>183 个 HTTP 接口</strong>。 文档更新：2026-12-13 · 功能基线：预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税、结账方式词典与挂账、会员导出按卡课产品细化、教室安排长图与 Excel 导出、教室总览拖动改约、排课预约者名单与取消预约并删除排课、会员卡专属权益（指定卡课产品）。 在线交互文档：<code>/docs</code>（Swagger UI）、<code>/redoc</code>（ReDoc）；原始 OpenAPI 3 定义：<code>/openapi.json</code>。接口路径、方法、参数和实时响应结构以同版本 <code>/openapi.json</code> 为最终依据。</aside>
 <h2 id="1-接入基础">1. 接入基础<a class="anchor" href="#1-接入基础" aria-label="链接到此节">#</a></h2>
 <h3 id="1-1-服务地址">1.1 服务地址<a class="anchor" href="#1-1-服务地址" aria-label="链接到此节">#</a></h3>
 <div class="table-wrap"><table>
@@ -244,7 +244,7 @@
 </tbody>
 </table></div>
 <p><code>benefits[]</code> 的典型结构为 <code>{ &quot;course_type&quot;: &quot;group&quot;, &quot;quantity&quot;: 10, &quot;remaining&quot;: 8 }</code>；<code>course_type=&quot;all&quot;</code> 表示全类型适用。存在匹配权益时优先扣减权益，否则使用产品 <code>category</code> 和卡的总剩余次数。<code>quantity</code> 是返还上限。</p>
-<p><strong>专属权益（指定卡课产品）</strong>：分项权益可以指定某一张卡课产品，写成 <code>{ &quot;course_type&quot;: &quot;private&quot;, &quot;quantity&quot;: 1, &quot;remaining&quot;: 1, &quot;product_id&quot;: 17, &quot;product_name&quot;: &quot;量子时光波咨询（三十分钟）&quot; }</code>。此时 <code>course_type</code> 只是展示用的类别，<strong>消课时按 <code>product_name</code> 与课程名称匹配</strong>（去掉空白、全角括号与中文数字后比较，「量子时光波咨询（三十分钟）」与「量子时光波咨询（30分钟）」等价；去掉结尾括号说明后的主名相同也算）。专属权益优先级最高，扣减后 <code>consumed_type</code> 记为 <code>benefit:product:&lt;product_id&gt;</code>，撤销签到时原路返还。专属权益<strong>不会被其它课程</strong>核销；次数用完后自动让位给卡上其它适用权益或会员的其它卡。<code>product_name</code> 是保存时的快照，产品改名后服务端会同步更新所有引用它的产品与会员卡。</p>
+<p><strong>专属权益（指定课程）</strong>：分项权益可以指定课程库里的某一门具体课程，写成 <code>{ &quot;course_type&quot;: &quot;private&quot;, &quot;quantity&quot;: 1, &quot;remaining&quot;: 1, &quot;course_id&quot;: 17, &quot;course_name&quot;: &quot;量子时光波咨询（30分钟）&quot; }</code>，用来表达赠课或课程包里含这门课多少节。此时 <code>course_type</code> 只是展示用的类别（服务端按课程回填），<strong>消课时按 <code>course_id</code> 与排课的课程对上号</strong>；<code>course_id</code> 对不上时再按 <code>course_name</code> 与课程名称归一化匹配作兜底（去掉空白、全角括号与中文数字后比较，「量子时光波咨询（三十分钟）」与「量子时光波咨询（30分钟）」等价）。专属权益优先级最高，扣减后 <code>consumed_type</code> 记为 <code>benefit:course:&lt;course_id&gt;</code>，撤销签到时原路返还。专属权益<strong>不会被其它课程</strong>核销；次数用完后自动让位给卡上其它适用权益或会员的其它卡。<code>course_name</code> 是保存时的快照，课程改名后服务端会同步更新所有引用它的产品与会员卡。可选课程见 <code>GET /api/admin/products/benefit-courses</code>（9.17）。</p>
 <h3 id="2-5-classsession-与-booking">2.5 ClassSession 与 Booking<a class="anchor" href="#2-5-classsession-与-booking" aria-label="链接到此节">#</a></h3>
 <p><strong>ClassSession</strong>：</p>
 <div class="table-wrap"><table>
@@ -529,7 +529,7 @@
 <tr><td><code>adjust</code></td><td><code>remaining_sessions</code>、<code>benefits</code>、<code>note</code></td><td>人工校正次数或权益，剩余次数不低于 0</td></tr>
 </tbody>
 </table></div>
-<p>每次成功操作增加卡版本。调整权益应传完整 <code>benefits</code> 数组；此接口不会反向修改历史预约或财务流水。带 <code>product_id</code> 的专属权益同样按产品库回填名称与类别。冻结只在 <code>frozen_from</code> ~ <code>frozen_until</code> 区间内停用权益，区间之前与之后照常可用；冻结不会自动顺延有效期，需要顺延请用 <code>edit</code> 修改 <code>expires_on</code>。</p>
+<p>每次成功操作增加卡版本。调整权益应传完整 <code>benefits</code> 数组；此接口不会反向修改历史预约或财务流水。带 <code>course_id</code> 的专属权益同样按课程库回填名称与类别，课程不存在或已删除返回 <code>400</code>。冻结只在 <code>frozen_from</code> ~ <code>frozen_until</code> 区间内停用权益，区间之前与之后照常可用；冻结不会自动顺延有效期，需要顺延请用 <code>edit</code> 修改 <code>expires_on</code>。</p>
 </section>
 <h3 id="6-7-批量延期会员卡">6.7 批量延期会员卡<a class="anchor" href="#6-7-批量延期会员卡" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/cards/batch-extend">
@@ -715,8 +715,8 @@
 </tbody>
 </table></div>
 <p>卡选择按到期日、ID 升序，需活动、已生效、未过期、未冻结且权益适用；优先使用有效卡，无可用卡时才选择有效体验券。扣次与返还均使用版本号做并发校验。</p>
-<p>权益适用范围按“课程类别”判定，而不是单一课程类型：健康评估类课程（课程名或产品名包含「健康评估」「体测」或 <code>assessment</code>）可核销对应产品，名称为健康评估的产品即使归在团课类别也能用于评估课；课程名带健康评估的团课会优先匹配评估类产品。卡未设置有效期时不再按过期处理。找不到可用权益时返回 <code>400</code>，并列出会员现有卡及不适用的原因（含「专属权益「X」只适用于同名课程」）。</p>
-<p>分项权益指定了卡课产品时（见 2.4「专属权益」），<strong>按产品名称与课程名称匹配</strong>，优先级高于类别权益，且不会被其它课程核销；次数用完后自动让位给卡上其它适用权益或会员的其它卡。</p>
+<p>权益适用范围按“课程类别”判定，而不是单一课程类型：健康评估类课程（课程名或产品名包含「健康评估」「体测」或 <code>assessment</code>）可核销对应产品，名称为健康评估的产品即使归在团课类别也能用于评估课；课程名带健康评估的团课会优先匹配评估类产品。卡未设置有效期时不再按过期处理。找不到可用权益时返回 <code>400</code>，并列出会员现有卡及不适用的原因（含「专属权益「X」只适用于指定的课程」）。</p>
+<p>分项权益指定了课程库里的某一门课时（见 2.4「专属权益」），<strong>按 <code>course_id</code> 与排课的课程匹配</strong>，优先级高于类别权益，且不会被其它课程核销；次数用完后自动让位给卡上其它适用权益或会员的其它卡。</p>
 <p>1 对 1 私教 / 评估要「取消预约并连同排课一起删除、释放教室」时，用 <code>POST /api/admin/bookings/{booking_id}/cancel-with-session</code>（见 8.35）。</p>
 </section>
 <h3 id="8-10-教室总览-单日-区间-单教室">8.10 教室总览（单日 / 区间 / 单教室）<a class="anchor" href="#8-10-教室总览-单日-区间-单教室" aria-label="链接到此节">#</a></h3>
@@ -747,7 +747,7 @@
 <h3 id="8-15-修改课程">8.15 修改课程<a class="anchor" href="#8-15-修改课程" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="patch /api/admin/courses/{course_id}">
 <h4 id="patch-api-admin-courses-course-id"><span class="method method-patch">PATCH</span><a href="#patch-api-admin-courses-course-id" class="route">/api/admin/courses/{course_id}</a></h4>
-<ul><li><strong>权限</strong>：管理员；<strong>Body</strong>：与新建相同，部分更新。</li><li><strong>响应</strong>：Course；不存在返回 <code>404</code>。</li></ul>
+<ul><li><strong>权限</strong>：管理员；<strong>Body</strong>：与新建相同，部分更新。</li><li><strong>响应</strong>：Course；不存在返回 <code>404</code>。</li><li>改了 <code>name</code> 时，服务端会同步更新所有把它写进专属权益的产品与会员卡里的 <code>course_name</code> 快照。</li></ul>
 </section>
 <h3 id="8-16-新建教室">8.16 新建教室<a class="anchor" href="#8-16-新建教室" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/rooms">
@@ -870,7 +870,7 @@
 <h4 id="post-api-admin-bookings-booking-id-cancel-with-session"><span class="method method-post">POST</span><a href="#post-api-admin-bookings-booking-id-cancel-with-session" class="route">/api/admin/bookings/{booking_id}/cancel-with-session</a></h4>
 <ul><li><strong>权限</strong>：前台（<code>bookings.write</code>）；<strong>Body</strong>：无。</li><li><strong>响应</strong>：<code>{ ok, booking, session, message }</code>；<code>session</code> 为回收站条目。</li><li>一步完成三件事：取消该预约（返还已扣权益、释放席位、发送取消短信）→ 把这节排课<strong>移入回收站</strong>（可在回收站恢复）→ <strong>教室随之释放</strong>（教室总览不再占用）。</li><li>仅适用于 <code>course_type</code> 为 <code>private</code> 或 <code>assessment</code> 的 1 对 1 排课，其它类别返回 <code>400</code>「只有 1 对 1 的私教 / 评估排课可以连同排课一起取消」。</li><li>预约已消课或已爽约时返回 <code>400</code>「该预约已消课或已爽约，不能删除排课；请先取消签到」；同一节课还有其它有效预约时返回 <code>400</code>「这节课还有其它有效预约，不能删除排课」。</li><li>预约已经是 <code>cancelled</code> 时仍可调用（只删排课）。API Key 走 <code>bookings:write</code> 范围。</li></ul>
 </section>
-<h2 id="9-产品-财务与报表-16">9. 产品、财务与报表（16）<a class="anchor" href="#9-产品-财务与报表-16" aria-label="链接到此节">#</a></h2>
+<h2 id="9-产品-财务与报表-17">9. 产品、财务与报表（17）<a class="anchor" href="#9-产品-财务与报表-17" aria-label="链接到此节">#</a></h2>
 <h3 id="9-1-产品列表">9.1 产品列表<a class="anchor" href="#9-1-产品列表" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/products">
 <h4 id="get-api-admin-products"><span class="method method-get">GET</span><a href="#get-api-admin-products" class="route">/api/admin/products</a></h4>
@@ -879,12 +879,12 @@
 <h3 id="9-2-新建产品">9.2 新建产品<a class="anchor" href="#9-2-新建产品" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/products">
 <h4 id="post-api-admin-products"><span class="method method-post">POST</span><a href="#post-api-admin-products" class="route">/api/admin/products</a></h4>
-<ul><li><strong>权限</strong>：财务。</li><li><strong>Body</strong>：<code>name</code> 必填；<code>name_en</code>、<code>category</code>、<code>price</code>、<code>original_price</code>、<code>validity_days</code>、<code>total_sessions</code>、<code>benefits</code>、<code>description</code>、<code>description_en</code>、<code>online_sale</code>、<code>active</code>、<code>sort_order</code> 可选。</li><li>价格不能为负，有效期至少 1 天；<strong>响应</strong>：CardProduct。</li><li><code>sort_order</code> 为同类产品内的排序编号，数字小的排在前面；省略时按当前产品数量生成。</li><li><code>benefits</code> 里可以带 <code>product_id</code> 指定卡课产品（专属权益，见 2.4）：服务端按产品库回填 <code>product_name</code> 与 <code>course_type</code>，产品不存在或已删除返回 <code>400</code>「权益指定的产品 #N 不存在，请重新选择」。</li></ul>
+<ul><li><strong>权限</strong>：财务。</li><li><strong>Body</strong>：<code>name</code> 必填；<code>name_en</code>、<code>category</code>、<code>price</code>、<code>original_price</code>、<code>validity_days</code>、<code>total_sessions</code>、<code>benefits</code>、<code>description</code>、<code>description_en</code>、<code>online_sale</code>、<code>active</code>、<code>sort_order</code> 可选。</li><li>价格不能为负，有效期至少 1 天；<strong>响应</strong>：CardProduct。</li><li><code>sort_order</code> 为同类产品内的排序编号，数字小的排在前面；省略时按当前产品数量生成。</li><li><code>benefits</code> 里可以带 <code>course_id</code> 指定课程库里的某一门课（专属权益，见 2.4）：服务端按课程库回填 <code>course_name</code> 与 <code>course_type</code>，课程不存在或已删除返回 <code>400</code>「权益指定的课程 #N 不存在，请重新选择」。可选课程用 <code>GET /api/admin/products/benefit-courses</code>（9.17）取。</li></ul>
 </section>
 <h3 id="9-3-修改产品">9.3 修改产品<a class="anchor" href="#9-3-修改产品" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="patch /api/admin/products/{product_id}">
 <h4 id="patch-api-admin-products-product-id"><span class="method method-patch">PATCH</span><a href="#patch-api-admin-products-product-id" class="route">/api/admin/products/{product_id}</a></h4>
-<ul><li><strong>权限</strong>：财务；<strong>Body</strong>：与新建相同，部分更新。</li><li><strong>响应</strong>：CardProduct。修改不会自动重算已售出会员卡的权益、价格或有效期。</li><li>改了 <code>name</code> 时，服务端会同步更新所有把它写进专属权益的产品与会员卡里的 <code>product_name</code> 快照。</li></ul>
+<ul><li><strong>权限</strong>：财务；<strong>Body</strong>：与新建相同，部分更新。</li><li><strong>响应</strong>：CardProduct。修改不会自动重算已售出会员卡的权益、价格或有效期。</li><li>改产品名不会改动任何权益：专属权益锚定的是课程（<code>course_id</code>），课程改名时由 <code>PATCH /api/admin/courses/{course_id}</code> 同步快照。</li></ul>
 </section>
 <h3 id="9-4-查询财务流水">9.4 查询财务流水<a class="anchor" href="#9-4-查询财务流水" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/transactions">
@@ -953,6 +953,11 @@
 </section>
 <div class="code-block"><button class="copy-code" type="button">复制</button><pre><code class="language-json">{ &quot;product_ids&quot;: [5, 1, 2, 3, 4] }</code></pre></div>
 <p>ID 必须覆盖当前全部产品且不能重复，否则返回 <code>400</code>「请提交完整的产品排序」。列表仍先按类别归拢，同一类别内按 <code>sort_order</code> 升序排列。</p>
+<h3 id="9-17-权益可选课程">9.17 权益可选课程<a class="anchor" href="#9-17-权益可选课程" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/admin/products/benefit-courses">
+<h4 id="get-api-admin-products-benefit-courses"><span class="method method-get">GET</span><a href="#get-api-admin-products-benefit-courses" class="route">/api/admin/products/benefit-courses</a></h4>
+<ul><li><strong>权限</strong>：只读（<code>products.view</code>）。</li><li><strong>响应</strong>：<code>{ items: [{ id, name, name_en, course_type, duration_minutes }] }</code>，只含课程库里启用且未删除的课程，按类别、编号排序。</li><li>供「卡课产品 → 套餐分项权益 → 指定课程」下拉使用：把某一门具体的课写成权益（赠课，或课程包里含这门课多少节）。选项不依赖 <code>catalog.view</code>，财务角色改了权限也不会拿不到。</li></ul>
+</section>
 <h2 id="10-场馆-品牌与账号-13">10. 场馆、品牌与账号（13）<a class="anchor" href="#10-场馆-品牌与账号-13" aria-label="链接到此节">#</a></h2>
 <h3 id="10-1-读取系统设置">10.1 读取系统设置<a class="anchor" href="#10-1-读取系统设置" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/settings">
@@ -1390,7 +1395,7 @@ const dashboard = await api(&quot;/api/admin/dashboard&quot;, {
 <h4 id="get-api-admin-rooms-overview-xlsx"><span class="method method-get">GET</span><a href="#get-api-admin-rooms-overview-xlsx" class="route">/api/admin/rooms/overview.xlsx</a></h4>
 <ul><li><strong>响应</strong>：<code>application/vnd.openxmlformats-officedocument.spreadsheetml.sheet</code> 文件流，文件名 <code>wellness-rooms-{日期}.xlsx</code>。</li><li>工作表名为「教室安排」，列为课程/活动名称、类型、时间、教练、教室、预约人数、备注；首行冻结并开启自动筛选。</li></ul>
 </section>
-      <footer class="docs-footer"><span>音昱 Wellness · API v1.0.0 · 182 个业务接口</span><span><a href="/help.html">系统操作指南</a> · <a href="/openapi.json">OpenAPI 3</a> · 文档源：<a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md">docs/API.md</a></span></footer>
+      <footer class="docs-footer"><span>音昱 Wellness · API v1.0.0 · 183 个业务接口</span><span><a href="/help.html">系统操作指南</a> · <a href="/openapi.json">OpenAPI 3</a> · 文档源：<a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md">docs/API.md</a></span></footer>
     </main>
   </div>
   <script>
