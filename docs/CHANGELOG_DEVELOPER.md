@@ -3254,3 +3254,50 @@
   - 401：无效 token → 提示并跳登录页；未登录点预约 → 登录后自动续办成功。
 - 桌面回归（1440×900，`.shot/m72_desktop.py post`）：`.public-header` 存在、`.mobile-bottom-nav` 为 `display: none`、「我的」仍是 5 个 tab 的弹窗、周视图 `week cells: 7`、hero 图正常；`tall-home.png`（1440×4200 视口截图）与基线一致。
   - **截图工具注意**：CDP `Page.captureScreenshot` 带 `captureBeyondViewport: true` 时，Chrome 会把视口瞬间压成 1×1 再恢复，触发 `matchMedia("(max-width: 700px)")` 翻转 → `MobileSite` 挂载、`DesktopHome` 卸载 → 恢复后 `DesktopHome` 全新重挂载，截到的就是刚挂载的空态。这是截图工具的假象（真实浏览器不会把视口变成 1×1），要截全页请用高视口 + 普通视口截图。
+
+---
+
+## 八十三、电脑版页头二维码与语言短名称（2026-12-15，第 73 批）
+
+电脑版页头右上角原来只有语言切换与「会员 / 登录」两个元素，没有任何把电脑上的会员引到手机上的入口。这一批在语言切换旁边加了一个常驻二维码（内容是站点根地址，手机扫码后按视口自动进 `MobileSite`），点击弹出大码面板，可复制链接或保存二维码图片；语言切换按钮改用短名称腾出位置。**后端无改动，接口总数仍为 183。**
+
+### 1. `src/components/QrCode.tsx`（小重构，对外行为不变）
+
+- 抽出导出函数 `qrDataUrl(value)`：`import("qrcode")` 动态加载 + `toDataURL(value, { width: 560, margin: 2, errorCorrectionLevel: "M", color: { dark: "#102e27", light: "#ffffff" } })`，返回 PNG data URL。`QrCode` 改用它，props / DOM / className 全部不变（`CheckInPanels`、`MobileCode`、`BookingsPage` 三处调用点不受影响）。`qrcode@^1.5.4` 与 `@types/qrcode` 早已在依赖里，本批没有新增任何依赖。
+
+### 2. 新增 `src/components/SiteShare.tsx`
+
+- `url` = `useMemo(() => `${window.location.origin}/`, [])`：只取站点根地址，不带 hash 与查询参数。全仓此前没有任何站点 URL 配置（`vite.config.ts` 无 `base`，后端把 `dist/` 挂在 `/`），因此直接用 origin。
+- 挂载后调一次 `qrDataUrl(url)`，页头小码与弹层大码共用同一张 560px 的图；生成失败时静默，按钮退回 `Icon name="qr"`，复制链接照常可用。
+- 页头按钮 `.header-qr`（`aria-label` / `title`「手机扫码打开网站」/ "Scan to open on your phone"，里面 `<img alt="">`），点击打开 `Modal`。
+- **弹层用 `createPortal(..., document.body)` 挂到 body**：`.public-header` 有 `backdrop-filter: blur(18px)`，会给 `position: fixed` 的后代当包含块，弹层留在页头里会被裁掉一半（实测 backdrop 只有 79px 高、弹层顶部在视口外）。`Modal` 本身不 portal，所以这里必须自己挂出去。
+- 面板内容：`.site-share-qr`（260px 大码，未就绪时 `Spinner`）→ 说明 → `.site-share-url` → 两个按钮：**复制链接**（复用 `src/pages/public/mobile/shared.ts` 的 `copyText`，成功 / 失败各一条提示）与**保存二维码图片**（`<a download="yinyu-wellness-qr.png" href={dataUrl}>`，只在图就绪后渲染）。
+- props `{ onNotice: (message, isError?) => void }`，由 `DesktopHome` 接到 `setMessage` / `setError`（走现成的 `.public-notice` 浮层，5 秒自动消失）。
+
+### 3. `src/pages/PublicHome.tsx`（只改页头那一行）
+
+- `.header-actions` 内、语言按钮之后、账号按钮之前插入 `<SiteShare onNotice={(text, isError) => (isError ? setError(text) : setMessage(text))}/>`。
+- 语言按钮文案 `{t("language")}` 换成 `{language === "zh" ? "En" : "中文"}`，并补 `aria-label`（与 `src/layouts/AdminLayout.tsx` 的既有做法一致）。**没有改 `LanguageContext` 的字典**——`t("language")` 还被员工登录页 `src/pages/LoginPage.tsx` 用着，改字典会连带改掉登录页。
+
+### 4. `src/styles.css`（新增桌面规则，不进任何媒体查询）
+
+- `.header-qr`（64×64、1px 边框、8px 圆角、白底，hover 描边变 `--sage-500`）、`.site-share` / `.site-share-qr` / `.site-share-url` / `.site-share-actions`（`grid-auto-flow: column` 等分，图片没就绪只渲染一个按钮时也占满整行）。
+- 页头固定 80px 高，64px 的按钮上下各留 8px；`DesktopHome` 只在 >700px 渲染，手机版天然不受影响。
+
+### 5. 文档
+
+- `public/help.html` 会员章节新增一条（中英 `data-zh` / `data-en` 同步），`#member` 的 `data-search` 补「二维码 扫码 分享 复制链接 … qr share」；已校验标签平衡。
+- `public/changelog-details.html`：目录项 `#batch-1215b`、BATCH 73 概览块、详情章节（A1–A4）、hero-note 改「73 个交付批次」、FIXES 72 → 73、ENDPOINTS 说明改为「第 72、73 批均未新增接口」。
+- `docs/CHANGELOG_CLIENT.md`（更新范围追加一项、顶部新增 2026-12-15 一节）、`docs/CHANGELOG_DEVELOPER.md`（本章）、`src/lib/changelog.ts`（新增一条 2026-12-15 发布记录，`APP_VERSION` 1.2.0 → 1.2.1，第 72 批那条的 `version` 固定成 `"1.2.0"` 以免跟着版本号一起变）。
+
+### 6. 验证
+
+- `npm run build`（`tsc -b` strict + `noUnusedLocals` + `noUnusedParameters`）通过。
+- CDP（`.shot/m73_share.py`，1440×900，真实鼠标点击）：
+  - `.header-qr` 64×64，图片 `naturalWidth` 560，`aria-label`「手机扫码打开网站」；`.header-actions` 子元素顺序 `text-button → header-qr → account-button`。
+  - 语言按钮文案 `En`（宽 26px，原 `English` 为 55px）；点击后变 `中文`（36px）、`aria-label`「切换为中文」、二维码 `aria-label` 同步变英文；再点回 `En`。
+  - 弹层：标题「手机扫码打开网站」、大码 260×260、网址文本等于 `location.origin + "/"`、`download="yinyu-wellness-qr.png"` 且 `href` 是 `data:image/png;base64,…`（约 12.8 KB）。
+  - 点「复制链接」→ `.public-notice` 出现「操作成功 · 链接已复制，可直接粘贴到微信发送」，`navigator.clipboard.readText()` 读到的就是站点根地址；ESC 关闭弹层。
+  - 回归：1440×4200 高视口截图仍是桌面整页；390×844 手机视口没有 `.header-qr`，底部仍是四个 tab。
+  - 另用 `.shot/m73_probe.py` 量过弹层几何：修 portal 之前 backdrop 只有 79px 高、弹层顶部在视口外；修完后 backdrop 铺满 900px 视口、弹层居中（186–714）。
+- 真机扫码无法在本机验证：二维码内容取自 `window.location.origin`，线上域名下扫码即打开手机版。

@@ -1,5 +1,5 @@
 // 系统版本与更新日志：后台“系统设置 → 更新日志”展示，按日期为分界列出主要内容。
-export const APP_VERSION = "1.2.0";
+export const APP_VERSION = "1.2.1";
 export const APP_RELEASE_DATE = "2026-12-15";
 export const API_VERSION = "v1.0.0";
 export const API_ENDPOINT_COUNT = 183;
@@ -12,6 +12,21 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-12-15",
     version: APP_VERSION,
+    title: { zh: "电脑版右上角加二维码，手机扫码打开手机版网站", en: "A QR code in the desktop header opens the mobile site on a phone" },
+    summary: { zh: "电脑版网页右上角、语言切换旁边多了一个**常驻二维码**：用手机相机或微信扫一扫，就打开手机版网站（两边是同一个网址，手机上自动显示手机版界面）。点一下二维码会弹出大码面板，可以**复制链接**（直接粘贴到微信发送）或**保存二维码图片**（发到微信群、印在物料上）。语言切换按钮改成短名称——中文界面显示「En」、英文界面显示「中文」，把位置腾给二维码。手机版与员工后台不受影响；后端无改动，接口总数仍为 183 个。", en: "A **permanent QR code** now sits in the top-right corner of the desktop site, next to the language switch: scanning it with a phone camera or WeChat opens the mobile site (both share the same address, and a phone shows the mobile interface automatically). Clicking the code opens a panel with a large code, where you can **copy the link** (paste it straight into WeChat) or **save the QR image** (for a group chat or printed material). The language switch now uses short labels — “En” on the Chinese interface and “中文” on the English one — freeing up room for the code. The mobile site and the staff console are untouched; no backend changes, still 183 endpoints." },
+    groups: [
+      { title: { zh: "电脑版页头：二维码与语言短名称", en: "Desktop header: QR code and short language label" }, points: [
+        { zh: "二维码常驻在右上角、语言切换旁边，手机扫码直接打开手机版网站", en: "The code sits next to the language switch in the top-right corner; scanning it opens the mobile site" },
+        { zh: "点击二维码弹出大码面板：复制链接、保存二维码图片（yinyu-wellness-qr.png）", en: "Clicking it opens a panel with a large code: copy the link or save the image (yinyu-wellness-qr.png)" },
+        { zh: "二维码内容就是网站首页地址，不带任何参数，扫码回到首页", en: "The code holds the site's home address with no parameters, so a scan lands on the home page" },
+        { zh: "语言切换改短名称：中文界面显示「En」，英文界面显示「中文」，比原来窄一半", en: "The language switch uses short labels — “En” on the Chinese interface, “中文” on the English one — about half as wide as before" },
+        { zh: "手机版（四个 tab）与员工后台不变", en: "The mobile site (four tabs) and the staff console are unchanged" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-15",
+    version: "1.2.0",
     title: { zh: "手机浏览器打开网站，界面与微信小程序完全一致", en: "On a phone, the website now looks and works exactly like the WeChat mini program" },
     summary: { zh: "会员端在手机视口下换成了一套全新的界面，**页面结构、导航、卡片样式、文案与按钮位置都照微信小程序来**：顶部深绿标题栏、底部四个 tab（首页 / 课表 / 我的 / 设置），二级页带返回箭头且不再显示底部导航。**首页**是轮播图 + 深绿四宫格（到店签到 / 预约 / 引导者 / 我的）+「今日安排」+「我的预约」。**课表**是五格日期条 + 日历按钮 + 每节课一张卡。**我的**分个人信息 / 我的预约 / 我的卡 / 卡预约四段，头像卡带三个入口，新增体验券。**设置**页有场馆导航与拨号、语言切换、软件版本。电脑浏览器打开仍是原来的宽屏整页，两边互不影响。登录仍是手机号 + 短信验证码。接口总数仍为 183 个。", en: "The member site gets a brand-new interface on phone viewports, with **page structure, navigation, card styling, wording and button placement matching the WeChat mini program**: a deep-green title bar on top, four tabs at the bottom (Home / Schedule / Me / Settings), and sub-pages with a back arrow and no tab bar. **Home** shows a carousel, a deep-green quick grid (check-in / book / coaches / me), “Today” and “My bookings”. **Schedule** has a five-cell date bar, a calendar button and one card per class. **Me** is split into Profile / My bookings / My cards / Card requests, with an avatar card, three shortcuts and experience vouchers. **Settings** holds venue navigation and dialling, language and the app version. Desktop browsers keep the original wide layout, untouched. Sign-in is still mobile number + SMS code. Still 183 endpoints." },
     groups: [

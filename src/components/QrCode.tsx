@@ -4,6 +4,11 @@ import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch, type TokenKind } from "@/lib/api";
 import type { CheckInCode } from "@/types";
 
+/** 把一段文本渲染成二维码 PNG（data URL）。qrcode 按需动态加载，不进主包。 */
+export function qrDataUrl(value: string) {
+  return import("qrcode").then(({ default: generator }) => generator.toDataURL(value, { width: 560, margin: 2, errorCorrectionLevel: "M", color: { dark: "#102e27", light: "#ffffff" } }));
+}
+
 export function QrCode({ value, alt }: { value: string; alt: string }) {
   const [image, setImage] = useState("");
   const [failed, setFailed] = useState(false);
@@ -11,7 +16,7 @@ export function QrCode({ value, alt }: { value: string; alt: string }) {
   useEffect(() => {
     let active = true;
     setFailed(false);
-    void import("qrcode").then(({ default: generator }) => generator.toDataURL(value, { width: 560, margin: 2, errorCorrectionLevel: "M", color: { dark: "#102e27", light: "#ffffff" } })).then((dataUrl) => {
+    void qrDataUrl(value).then((dataUrl) => {
       if (active) setImage(dataUrl);
     }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };

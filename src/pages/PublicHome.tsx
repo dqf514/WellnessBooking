@@ -4,6 +4,7 @@ import { Empty, Icon, LogoutConfirm, Modal, Spinner } from "@/components/UI";
 import { BrandLogo } from "@/components/BrandLogo";
 import { MemberCheckInPanel } from "@/components/CheckInPanels";
 import { MemberProfilePanel } from "@/components/MemberProfilePanel";
+import { SiteShare } from "@/components/SiteShare";
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch, downloadFile, getToken } from "@/lib/api";
 import { addDays, isoDate, money, shortDate, today, weekday, weekStart } from "@/lib/date";
@@ -328,7 +329,7 @@ function DesktopHome() {
     <header className="public-header">
       <a href="#top" className="brand" aria-label="Yinyu Wellness"><BrandLogo/><span><strong>{data ? local(data.venue.name, data.venue.name_en) : "音昱 Wellness"}</strong><small>MIND · BODY · EVERYDAY</small></span></a>
       <nav className="public-nav" aria-label="Main"><a href="#schedule">{t("schedule")}</a><a href="#teachers">{t("teachers")}</a><a href="#membership">{t("membership")}</a></nav>
-      <div className="header-actions"><button className="text-button" type="button" onClick={() => setLanguage(language === "zh" ? "en" : "zh")}>{t("language")}</button><button className="account-button" type="button" aria-label={me?.member.name ?? t("login")} onClick={() => getToken("member") ? openMe() : setLoginOpen(true)}><Icon name="user" size={18}/><span>{me?.member.name ?? t("login")}</span></button></div>
+      <div className="header-actions"><button className="text-button" type="button" aria-label={language === "zh" ? "Switch to English" : "切换为中文"} onClick={() => setLanguage(language === "zh" ? "en" : "zh")}>{language === "zh" ? "En" : "中文"}</button><SiteShare onNotice={(text, isError) => (isError ? setError(text) : setMessage(text))}/><button className="account-button" type="button" aria-label={me?.member.name ?? t("login")} onClick={() => getToken("member") ? openMe() : setLoginOpen(true)}><Icon name="user" size={18}/><span>{me?.member.name ?? t("login")}</span></button></div>
     </header>
 
     <a className="skip-link" href="#main-content">{local("跳到主要内容", "Skip to main content")}</a>
