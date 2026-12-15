@@ -8,12 +8,12 @@ import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch, downloadFile, getToken } from "@/lib/api";
 import { addDays, isoDate, money, shortDate, today, weekday, weekStart } from "@/lib/date";
 import { useSwipeNavigation } from "@/lib/useSwipeNavigation";
+import { MobileSite } from "@/pages/public/mobile/MobileSite";
+import { seatStatus, shiftMonth } from "@/pages/public/mobile/shared";
+import { useCompact } from "@/lib/useCompact";
 import type { Booking, Bootstrap, CourseType, MemberBooking, MemberMe, Product, Session, Teacher, Transaction } from "@/types";
 
 type ScheduleView = "day" | "week" | "month";
-type SeatStatus = "available" | "limited" | "full";
-// 手机端把会员端拆成若干页面，底部导航按钮切换；桌面端仍是整页滚动。
-type MobilePage = "home" | "schedule" | "guides" | "cards" | "me";
 const PHONE_KEY = "wellness_member_phone";
 
 function monthStart(value: string) { return `${value.slice(0, 7)}-01`; }
@@ -22,17 +22,9 @@ function monthEnd(value: string) {
   date.setMonth(date.getMonth() + 1, 0);
   return isoDate(date);
 }
-function shiftMonth(value: string, amount: number) {
-  const date = new Date(`${monthStart(value)}T12:00:00`);
-  date.setMonth(date.getMonth() + amount);
-  return isoDate(date);
-}
-function seatStatus(session: Session): SeatStatus {
-  if (session.available <= 0) return "full";
-  return session.available <= Math.max(1, Math.ceil(session.capacity * .25)) ? "limited" : "available";
-}
 
-export function PublicHome() {
+/** 桌面端会员端：整页滚动。手机视口走 MobileSite（与微信小程序一致的页面结构）。 */
+function DesktopHome() {
   const { language, setLanguage, t, local } = useLanguage();
   const [data, setData] = useState<Bootstrap | null>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
@@ -66,8 +58,6 @@ export function PublicHome() {
   const [pendingProduct, setPendingProduct] = useState<number | null>(null);
   const [confirmProduct, setConfirmProduct] = useState<Product | null>(null);
   const [cancelOrderTarget, setCancelOrderTarget] = useState<Transaction | null>(null);
-  const [mobilePage, setMobilePage] = useState<MobilePage>("home");
-  const [compact, setCompact] = useState(() => window.matchMedia("(max-width: 700px)").matches);
   const scheduleSwipe = useSwipeNavigation(() => navigatePeriod(-1), () => navigatePeriod(1));
   const codeSent = useRef("");
   const days = useMemo(() => {
@@ -173,26 +163,14 @@ export function PublicHome() {
     if (!loginOpen || codeSent.current === phone || !/^1[0-9]{10}$/.test(phone)) return;
     void sendCode();
   }, [loginOpen, phone]);
-  useEffect(() => {
-    const media = window.matchMedia("(max-width: 700px)");
-    const update = () => setCompact(media.matches);
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
 
-  /** 手机端切换底部导航页面；桌面端不使用，仅回退到整页滚动。 */
-  function goPage(page: MobilePage) {
-    setMobilePage(page);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-  /** 打开“我的”：手机端切到独立页面，桌面端仍用弹窗。 */
+  /** 打开“我的”弹窗（桌面端）。 */
   function openMe(tab?: typeof meTab) {
     if (tab) setMeTab(tab);
-    if (compact) { setMobilePage("me"); setMeOpen(false); }
-    else setMeOpen(true);
+    setMeOpen(true);
   }
 
-  /** “我的”面板内容：桌面端放在弹窗里，手机端放在独立页面里，两边共用。 */
+  /** “我的”面板内容：放在弹窗里。 */
   function mePanel() {
     return <>
       <div className="me-tabs"><button className={meTab === "profile" ? "active" : ""} onClick={() => setMeTab("profile")} type="button"><Icon name="user" size={16}/>{local("个人信息", "Profile")}</button><button className={meTab === "bookings" ? "active" : ""} onClick={() => setMeTab("bookings")} type="button">{t("myBookings")}</button><button className={meTab === "cards" ? "active" : ""} onClick={() => setMeTab("cards")} type="button">{t("myCards")}</button><button className={meTab === "orders" ? "active" : ""} onClick={() => setMeTab("orders")} type="button">{t("myOrders")}</button><button className={meTab === "checkin" ? "active" : ""} onClick={() => setMeTab("checkin")} type="button"><Icon name="qr" size={16}/>{local("到店签到", "Check in")}</button><button className="logout-link" type="button" onClick={() => setLogoutOpen(true)}>{t("logout")}</button></div>
@@ -263,16 +241,12 @@ export function PublicHome() {
       localStorage.setItem("wellness_member_token", result.access_token);
       localStorage.setItem(PHONE_KEY, phone);
       await Promise.all([loadMe(), loadSessions()]); setLoginOpen(false);
-      const hadSession = Boolean(pendingSession);
-      const hadProduct = Boolean(pendingProduct);
       if (pendingSession) { await completeBooking(pendingSession); setPendingSession(null); }
       if (pendingProduct) {
         const product = data?.products.find((item) => item.id === pendingProduct);
         if (product) setConfirmProduct(product);
         setPendingProduct(null);
       }
-      // 手机端登录后直接进入“我的”页面，桌面端保持原样。
-      if (!hadSession && !hadProduct && compact) openMe();
     } catch (err) { setError(err instanceof Error ? err.message : t("error")); }
     finally { setBusy(false); }
   }
@@ -350,7 +324,7 @@ export function PublicHome() {
     </button>;
   }
 
-  return <div className="public-site" ref={siteRef} data-mobile-page={mobilePage}>
+  return <div className="public-site" ref={siteRef}>
     <header className="public-header">
       <a href="#top" className="brand" aria-label="Yinyu Wellness"><BrandLogo/><span><strong>{data ? local(data.venue.name, data.venue.name_en) : "音昱 Wellness"}</strong><small>MIND · BODY · EVERYDAY</small></span></a>
       <nav className="public-nav" aria-label="Main"><a href="#schedule">{t("schedule")}</a><a href="#teachers">{t("teachers")}</a><a href="#membership">{t("membership")}</a></nav>
@@ -359,16 +333,16 @@ export function PublicHome() {
 
     <a className="skip-link" href="#main-content">{local("跳到主要内容", "Skip to main content")}</a>
     <main id="main-content">
-      <section className="hero-section" id="top" data-page="home" data-active={mobilePage === "home" ? "true" : undefined}>
+      <section className="hero-section" id="top">
         <div className="hero-orbit" aria-hidden="true"><span/><span/><span/></div>
-        <div className="hero-copy"><p className="hero-eyebrow">{t("heroEyebrow")}</p><h1>{t("heroTitle")}</h1><p className="hero-description">{t("heroText")}</p><div className="hero-buttons"><a className="button button-primary" href="#schedule" onClick={(event) => { if (!compact) return; event.preventDefault(); goPage("schedule"); }}>{t("viewSchedule")}<Icon name="arrow" size={18}/></a><a className="button button-ghost" href="#about" onClick={(event) => { if (!compact) return; event.preventDefault(); goPage("home"); }}>{t("explore")}</a></div></div>
+        <div className="hero-copy"><p className="hero-eyebrow">{t("heroEyebrow")}</p><h1>{t("heroTitle")}</h1><p className="hero-description">{t("heroText")}</p><div className="hero-buttons"><a className="button button-primary" href="#schedule">{t("viewSchedule")}<Icon name="arrow" size={18}/></a><a className="button button-ghost" href="#about">{t("explore")}</a></div></div>
         <div className="hero-visual" aria-label={local("安静练习的空间", "A quiet space for practice")}><img src="https://images.unsplash.com/photo-1545389336-cf090694435e?auto=format&fit=crop&w=1400&q=85" alt={local("自然光下的瑜伽练习", "Yoga practice in natural light")} /><div className="hero-note"><span>YINYU / 01</span><p>{local("呼吸 · 觉察 · 生长", "Breathe · Notice · Grow")}</p></div></div>
         <span className="hero-watermark" aria-hidden="true">息</span>
       </section>
 
-      <section className="intro-section" id="about" data-page="home" data-active={mobilePage === "home" ? "true" : undefined}><p className="section-index" data-reveal>YINYU PHILOSOPHY</p><div><h2 data-reveal>{local("不追求更用力，\n而是更了解自己。", "Not more force.\nMore understanding.")}</h2><p data-reveal data-reveal-delay="90">{local("我们把传统养生、现代运动与正念练习放在同一个日常里。小班教学，诚实建议，让每一次练习都有来处，也有归处。", "Traditional wellness, modern movement and mindfulness belong in the same everyday life. Small classes, honest guidance, and practice with purpose.")}</p></div></section>
+      <section className="intro-section" id="about"><p className="section-index" data-reveal>YINYU PHILOSOPHY</p><div><h2 data-reveal>{local("不追求更用力，\n而是更了解自己。", "Not more force.\nMore understanding.")}</h2><p data-reveal data-reveal-delay="90">{local("我们把传统养生、现代运动与正念练习放在同一个日常里。小班教学，诚实建议，让每一次练习都有来处，也有归处。", "Traditional wellness, modern movement and mindfulness belong in the same everyday life. Small classes, honest guidance, and practice with purpose.")}</p></div></section>
 
-      <section className="schedule-section" id="schedule" data-page="schedule" data-active={mobilePage === "schedule" ? "true" : undefined} {...scheduleSwipe}>
+      <section className="schedule-section" id="schedule" {...scheduleSwipe}>
         <div className="section-heading" data-reveal><div><span className="eyebrow">MOVE WITH US</span><h2>{t("schedule")}</h2></div><p>{local("日 / 周 / 月课表 · 实时名额 · 课前可自主取消", "Day, week and month views · Live availability · Cancel before class")}</p></div>
         <div className="filter-bar">
           <div className="schedule-view-switch" role="tablist" aria-label={local("课表视图", "Schedule view")}>{(["day", "week", "month"] as const).map((item) => <button key={item} type="button" role="tab" aria-selected={view === item} className={view === item ? "active" : ""} onClick={() => changeView(item)}>{item === "day" ? local("日", "Day") : item === "week" ? local("周", "Week") : local("月", "Month")}</button>)}</div>
@@ -404,25 +378,13 @@ export function PublicHome() {
         </div>
       </section>
 
-      <section className="teachers-section" id="teachers" data-page="guides" data-active={mobilePage === "guides" ? "true" : undefined}><div className="section-heading" data-reveal><div><span className="eyebrow">PEOPLE MAKE PRACTICE</span><h2>{t("teachers")}</h2></div><p>{local("专业，而不距离感。", "Expertise, without distance.")}</p></div><div className="teacher-grid">{data?.teachers.map((teacher, index) => <article className="teacher-card" key={teacher.id} data-reveal data-reveal-delay={index * 65} role="button" tabIndex={0} aria-label={local(`查看 ${teacher.name} 的介绍`, `View ${teacher.name_en || teacher.name}`)} onClick={() => setGuideTeacher(teacher)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setGuideTeacher(teacher); } }}><div className="teacher-photo"><img src={teacher.image_url} alt={local(teacher.name, teacher.name_en)} loading="lazy"/><span>0{index + 1}</span></div><h3>{local(teacher.name, teacher.name_en)}</h3><p className="teacher-specialty">{local(teacher.specialties, teacher.specialties_en)}</p><p className="teacher-more">{local("查看教练介绍", "View profile")}<Icon name="arrow" size={14}/></p></article>)}</div></section>
+      <section className="teachers-section" id="teachers"><div className="section-heading" data-reveal><div><span className="eyebrow">PEOPLE MAKE PRACTICE</span><h2>{t("teachers")}</h2></div><p>{local("专业，而不距离感。", "Expertise, without distance.")}</p></div><div className="teacher-grid">{data?.teachers.map((teacher, index) => <article className="teacher-card" key={teacher.id} data-reveal data-reveal-delay={index * 65} role="button" tabIndex={0} aria-label={local(`查看 ${teacher.name} 的介绍`, `View ${teacher.name_en || teacher.name}`)} onClick={() => setGuideTeacher(teacher)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setGuideTeacher(teacher); } }}><div className="teacher-photo"><img src={teacher.image_url} alt={local(teacher.name, teacher.name_en)} loading="lazy"/><span>0{index + 1}</span></div><h3>{local(teacher.name, teacher.name_en)}</h3><p className="teacher-specialty">{local(teacher.specialties, teacher.specialties_en)}</p><p className="teacher-more">{local("查看教练介绍", "View profile")}<Icon name="arrow" size={14}/></p></article>)}</div></section>
 
-      <section className="membership-section" id="membership" data-page="cards" data-active={mobilePage === "cards" ? "true" : undefined}><div className="section-heading" data-reveal><div><span className="eyebrow">YOUR PRACTICE, YOUR PACE</span><h2>{t("membership")}</h2></div><p>{local("次卡、周期卡与私教套餐，按你的节奏选择。", "Class packs, passes and private programs for your own rhythm.")}</p></div><div className="product-grid">{data?.products.filter((product) => product.online_sale).slice(0, 6).map((product, index) => <article className="product-card" key={product.id} data-reveal data-reveal-delay={(index % 3) * 70}><span className="product-type">{product.category.toUpperCase()}</span><h3>{local(product.name, product.name_en)}</h3><div className="product-price"><strong>{money(product.price)}</strong><span>/ {product.total_sessions ? `${product.total_sessions} ${t("sessions")}` : t("unlimited")}</span></div><p>{product.validity_days} {t("validDays")}</p><button className="button button-outline" type="button" disabled={busy} onClick={() => requestOrder(product)}>{t("buy")}<Icon name="arrow" size={17}/></button></article>)}</div></section>
+      <section className="membership-section" id="membership"><div className="section-heading" data-reveal><div><span className="eyebrow">YOUR PRACTICE, YOUR PACE</span><h2>{t("membership")}</h2></div><p>{local("次卡、周期卡与私教套餐，按你的节奏选择。", "Class packs, passes and private programs for your own rhythm.")}</p></div><div className="product-grid">{data?.products.filter((product) => product.online_sale).slice(0, 6).map((product, index) => <article className="product-card" key={product.id} data-reveal data-reveal-delay={(index % 3) * 70}><span className="product-type">{product.category.toUpperCase()}</span><h3>{local(product.name, product.name_en)}</h3><div className="product-price"><strong>{money(product.price)}</strong><span>/ {product.total_sessions ? `${product.total_sessions} ${t("sessions")}` : t("unlimited")}</span></div><p>{product.validity_days} {t("validDays")}</p><button className="button button-outline" type="button" disabled={busy} onClick={() => requestOrder(product)}>{t("buy")}<Icon name="arrow" size={17}/></button></article>)}</div></section>
 
-      <section className="me-page" data-page="me" data-active={mobilePage === "me" ? "true" : undefined}>
-        <div className="section-heading"><div><span className="eyebrow">MY ACCOUNT</span><h2>{t("account")}</h2></div><p>{local("预约、会员卡与购卡记录都在这里。", "Bookings, membership cards and card orders live here.")}</p></div>
-        {me ? mePanel() : <div className="me-signin"><p>{local("验证手机号后即可查看预约、会员卡与购卡记录。", "Verify your mobile number to see your bookings, cards and orders.")}</p><button className="button button-primary" type="button" onClick={() => setLoginOpen(true)}>{t("login")}<Icon name="arrow" size={17}/></button></div>}
-      </section>
     </main>
 
     <footer className="public-footer"><div><span className="brand footer-brand"><BrandLogo/><strong>{data ? local(data.venue.name, data.venue.name_en) : "音昱 Wellness"}</strong></span><p>{data && local(data.venue.address, data.venue.address_en)}</p></div><div><a href={`tel:${data?.venue.phone}`}><Icon name="phone" size={17}/>{data?.venue.phone}</a><Link to="/admin"><Icon name="user" size={17}/>{t("staff")}</Link></div></footer>
-
-    <nav className="mobile-bottom-nav" aria-label="Mobile">
-      <button type="button" className={mobilePage === "home" ? "active" : ""} onClick={() => goPage("home")}><Icon name="home"/><span>{t("home")}</span></button>
-      <button type="button" className={mobilePage === "schedule" ? "active" : ""} onClick={() => goPage("schedule")}><Icon name="calendar"/><span>{t("book")}</span></button>
-      <button type="button" className={mobilePage === "guides" ? "active" : ""} onClick={() => goPage("guides")}><Icon name="users"/><span>{local("引导者", "Guides")}</span></button>
-      <button type="button" className={mobilePage === "cards" ? "active" : ""} onClick={() => goPage("cards")}><Icon name="card"/><span>{local("卡课", "Cards")}</span></button>
-      <button type="button" className={mobilePage === "me" ? "active" : ""} onClick={() => getToken("member") ? goPage("me") : setLoginOpen(true)}><Icon name="user"/><span>{t("account")}</span></button>
-    </nav>
 
     {selected && <Modal title={t("details")} onClose={() => setSelected(null)}><div className="class-detail"><div className="class-detail-color" style={{ background: selected.course.color }}/><span className="class-category">{t(selected.course.course_type)}</span><h3>{local(selected.course.name, selected.course.name_en)}</h3><p>{local(selected.course.description, selected.course.description_en)}</p><dl><div><dt>{t("teacher")}</dt><dd>{local(selected.teacher.name, selected.teacher.name_en)}</dd></div><div><dt>{t("room")}</dt><dd>{local(selected.room.name, selected.room.name_en)}</dd></div><div><dt><Icon name="calendar" size={17}/></dt><dd>{selected.session_date} · {selected.start_time}–{selected.end_time}</dd></div><div><dt><Icon name="clock" size={17}/></dt><dd>{selected.course.duration_minutes} {t("minutes")}</dd></div></dl><div className="teacher-mini">{selected.teacher.image_url && <img src={selected.teacher.image_url} alt=""/>}<p>{local(selected.teacher.bio, selected.teacher.bio_en)}</p></div><button className={`button button-primary button-full ${selected.booked ? "is-booked" : ""}`} disabled={isPast(selected) || busy || (selected.available === 0 && !selected.booked)} type="button" onClick={() => selected.booked ? void cancelSessionBooking(selected) : requestBooking(selected)}>{isPast(selected) ? local("已结束", "Ended") : selected.booked ? local("已预约 · 点击取消", "Booked · tap to cancel") : selected.available === 0 ? t("full") : `${t("bookNow")} · ${selected.available} ${t("available")}`}</button></div></Modal>}
 
@@ -435,4 +397,9 @@ export function PublicHome() {
     {cancelOrderTarget && <Modal title={local("取消购卡申请", "Cancel card request")} onClose={() => { if (!busy) setCancelOrderTarget(null); }}><div className="logout-confirmation order-confirmation"><span className="logout-confirmation-icon"><Icon name="card" size={26}/></span><h3>{local(cancelOrderTarget.product_name || cancelOrderTarget.note, cancelOrderTarget.product_name_en)}</h3><p>{local(`取消后电子码 ${cancelOrderTarget.redemption_code || ""} 将立即失效，且不能恢复。确定取消这笔待核销申请吗？`, `Redemption code ${cancelOrderTarget.redemption_code || ""} will immediately become invalid and cannot be restored. Cancel this pending request?`)}</p><div className="logout-confirmation-actions"><button className="button button-outline" type="button" disabled={busy} onClick={() => setCancelOrderTarget(null)}>{local("保留申请", "Keep request")}</button><button className="button button-primary" type="button" disabled={busy} onClick={() => void cancelOrder()}>{busy ? local("取消中…", "Cancelling…") : local("确认取消", "Confirm cancellation")}</button></div></div></Modal>}
     {logoutOpen && <LogoutConfirm title={t("logout")} description={local("退出后需要重新验证手机号，才能查看预约、会员卡与购卡记录。", "Sign in with your mobile number again to view your bookings, membership and orders.")} cancelLabel={local("取消", "Cancel")} confirmLabel={local("确认退出", "Sign out")} onClose={() => setLogoutOpen(false)} onConfirm={logout}/>}
   </div>;
+}
+
+/** 会员端入口：手机视口渲染 MobileSite（与微信小程序一致），其余视口渲染桌面整页。 */
+export function PublicHome() {
+  return useCompact() ? <MobileSite/> : <DesktopHome/>;
 }

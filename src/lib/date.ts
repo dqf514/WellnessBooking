@@ -24,6 +24,35 @@ export function monthStart(value: string) {
   const date = new Date(`${value}T12:00:00`);
   return isoDate(new Date(date.getFullYear(), date.getMonth(), 1));
 }
+/** 所在月份的最后一天。 */
+export function monthEnd(value: string) {
+  const date = new Date(`${monthStart(value)}T12:00:00`);
+  date.setMonth(date.getMonth() + 1, 0);
+  return isoDate(date);
+}
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** 月份标题：2026年12月 / Dec 2026。 */
+export function monthLabel(year: number, month: number, english = false) {
+  return english ? `${MONTHS[month - 1]} ${year}` : `${year}年${month}月`;
+}
+/** 2026-12-15 → 12月15日 周一（英文：Dec 15 Mon）。 */
+export function dateLabel(value: string, english = false) {
+  const month = Number(value.slice(5, 7));
+  const day = Number(value.slice(8, 10));
+  return english ? `${MONTHS[month - 1]} ${day} ${weekday(value, true)}` : `${month}月${day}日 ${weekday(value)}`;
+}
+/** 2026-12-15T09:30:00 → 2026-12-15 09:30。 */
+export function dateTime(value?: string | null) {
+  return value ? String(value).slice(0, 16).replace("T", " ") : "—";
+}
+/** 距离开课还有多少分钟（负数表示已经开课）。 */
+export function minutesUntil(session: { session_date: string; start_time: string }) {
+  return Math.round((new Date(`${session.session_date}T${session.start_time}:00`).getTime() - Date.now()) / 60000);
+}
+/** 这节课是否已经开课。 */
+export function isPast(session: { session_date: string; start_time: string }) {
+  return new Date(`${session.session_date}T${session.start_time}:00`).getTime() <= Date.now();
+}
 /** 前后推若干个月，落到目标月的同一天（月末不足时取该月最后一天）。 */
 export function addMonths(value: string, months: number) {
   const date = new Date(`${value}T12:00:00`);

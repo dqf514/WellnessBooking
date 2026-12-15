@@ -2,7 +2,7 @@ export type CourseType = "group" | "private" | "assessment" | "workshop" | "trai
 export type Role = "admin" | "finance" | "frontdesk" | "teacher" | "viewer";
 
 export interface User { id: number; username: string; full_name: string; phone: string; role: Role; active: boolean; created_at?: string; capabilities?: string[]; theme?: string; board_axes?: "rooms" | "swapped" }
-export interface Venue { name: string; name_en: string; address: string; address_en: string; phone: string; logo_url: string; favicon_url: string; booking_cutoff_minutes: number }
+export interface Venue { name: string; name_en: string; address: string; address_en: string; phone: string; logo_url: string; favicon_url: string; booking_cutoff_minutes: number; venue_latitude?: number; venue_longitude?: number }
 export interface Course { id: number; course_type: CourseType; name: string; name_en: string; description: string; description_en: string; duration_minutes: number; price: number; color: string; image_url: string; active: boolean; product_id?: number }
 export interface Teacher { id: number; user_id?: number; name: string; name_en: string; phone: string; gender: string; specialties: string; specialties_en: string; bio: string; bio_en: string; image_url: string; visible: boolean; active: boolean; sort_order?: number }
 export interface Room { id: number; name: string; name_en: string; capacity: number; floor: string; sort_order: number; color: string; active: boolean }
@@ -28,7 +28,7 @@ export interface MemberDetail extends Member { shared_cards?: MemberCard[]; book
 export interface Bootstrap { venue: Venue; courses: Course[]; teachers: Teacher[]; products: Product[] }
 export interface Meta { courses: Course[]; rooms: Room[]; teachers: Teacher[]; products: Product[]; users: User[]; member_sources: string[] }
 export interface MemberBooking { id: number; session_id: number; status: string; card_name: string; booked_at: string; cancelled_at?: string; checked_in_at?: string; consumed: boolean; session_date: string; start_time: string; end_time: string; course_type: string; course_name: string; course_name_en: string; teacher_name: string; teacher_name_en: string; room_name: string; room_name_en: string }
-export interface MemberMe { member: Member; cards: MemberCard[]; bookings: MemberBooking[]; transactions: Transaction[] }
+export interface MemberMe { member: Member; cards: MemberCard[]; vouchers: ExperienceVoucher[]; bookings: MemberBooking[]; transactions: Transaction[] }
 export interface SmsSettings { enabled: boolean; sp_id: string; password_set: boolean; send_url: string; balance_url: string; signature_prefix: string; notify_booking: boolean; notify_cancel: boolean; notify_reminder: boolean; template_booking: string; template_cancel: string; template_reminder: string }
 export interface ApiKey { id: number; name: string; key_prefix: string; key_suffix: string; masked_key: string; scopes: string[]; active: boolean; expired: boolean; expires_at?: string; created_by: number; creator_name: string; created_at: string; updated_at: string; rotated_at?: string; last_used_at?: string; last_used_ip: string; usage_count: number }
 export interface ApiScopeOption { id: string; description: string }

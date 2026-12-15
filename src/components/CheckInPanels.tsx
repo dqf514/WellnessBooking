@@ -21,9 +21,9 @@ function CheckInSuccess({ result, onContinue }: { result: CheckInResult; onConti
   </div>;
 }
 
-export function MemberCheckInPanel({ onChecked }: { onChecked: () => Promise<void> }) {
+export function MemberCheckInPanel({ onChecked, initialMode = "present" }: { onChecked: () => Promise<void>; initialMode?: "present" | "scan" }) {
   const { local } = useLanguage();
-  const [mode, setMode] = useState<"present" | "scan">("present");
+  const [mode, setMode] = useState<"present" | "scan">(initialMode);
   const [result, setResult] = useState<CheckInResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

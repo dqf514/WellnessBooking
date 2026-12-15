@@ -1,6 +1,8 @@
 import { useRef, type TouchEvent } from "react";
 
-export function useSwipeNavigation(onPrevious: () => void, onNext: () => void) {
+export function useSwipeNavigation(onPrevious: () => void, onNext: () => void, options: { distance?: number; ratio?: number } = {}) {
+  const distance = options.distance ?? 55;
+  const ratio = options.ratio ?? 1.35;
   const start = useRef<{ x: number; y: number } | null>(null);
 
   function onTouchStart(event: TouchEvent) {
@@ -13,7 +15,7 @@ export function useSwipeNavigation(onPrevious: () => void, onNext: () => void) {
     const deltaX = event.changedTouches[0].clientX - start.current.x;
     const deltaY = event.changedTouches[0].clientY - start.current.y;
     start.current = null;
-    if (Math.abs(deltaX) < 55 || Math.abs(deltaX) < Math.abs(deltaY) * 1.35) return;
+    if (Math.abs(deltaX) < distance || Math.abs(deltaX) < Math.abs(deltaY) * ratio) return;
     if (deltaX > 0) onPrevious();
     else onNext();
   }

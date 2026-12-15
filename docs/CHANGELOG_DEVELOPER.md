@@ -3182,3 +3182,75 @@
   - 权益行：类别下拉与卡课产品同一套分类（团课 / 私教/评估 / 工作坊 / 培训课 / 企业课 / 杂项，无年卡）；切到「私教/评估」后 datalist 只剩该类别的产品；真实点击输入「量子」带 `.benefit-product-typing` 描边，Tab 失焦后自动选中唯一命中的产品；保存得到 `{"course_type": "private", "product_id": 1, "product_name": "…", "quantity": 1}`；重新打开编辑时产品框回显产品名。
   - 课程库：编辑课程弹窗出现「关联卡课产品」下拉（按产品类别分组），选中保存后列表与卡片显示「关联 量子时光波咨询（三十分钟）」，接口返回 `product_id=1`。
 - `npm run build`（`tsc -b`）通过。
+
+---
+
+## 八十二、手机网站会员端对齐微信小程序（2026-12-15，第 72 批）
+
+会员端原本有两套前端：微信小程序（`miniprogram/`，4 个底部 tab、8 个页面）与手机浏览器打开的 H5（`src/pages/PublicHome.tsx`，单文件整页 + 5 项底部导航，首页是营销 hero）。这一批在**手机视口（≤700px）**把 H5 的页面结构、导航、卡片样式、文案与按钮位置整体换成小程序的界面；电脑视口仍渲染原来的 `DesktopHome`，桌面逻辑零改动。**后端无改动，接口总数仍为 183。**
+
+### 1. 架构：按视口分流 + 内存页面栈
+
+- 新增 `src/lib/useCompact.ts`：`useState(() => window.matchMedia("(max-width: 700px)").matches)` + `change` 监听，导出 `COMPACT_QUERY`，注释注明必须与 `mobile.css` 的断点一致。
+- `src/pages/PublicHome.tsx` 只改三处：原 `export function PublicHome()` 改名 `DesktopHome`（逻辑一行未动，`mePanel()` 弹窗照旧服务桌面）；文件末尾新增 `export function PublicHome() { return useCompact() ? <MobileSite/> : <DesktopHome/>; }`；删掉已不可达的手机专用分支（`MobilePage` 类型、`mobilePage` state、`goPage`、`data-mobile-page`、底部 `.mobile-bottom-nav` JSX、`.me-signin` 块）。`seatStatus` / `shiftMonth` 移到 `src/pages/public/mobile/shared.ts` 由两边 import（`monthStart` / `monthEnd` 仍留在本文件）。
+- 不用真实路由：`MobileSite` 用 `tab`（`home` / `schedule` / `me` / `settings`）+ `stack: SubPage[]`（`login` / `code` / `cards` / `guides`）管理页面；栈顶存在时渲染二级页、显示返回箭头并隐藏 tabBar。登录续办（待预约的课 / 待提交的卡申请 / 回到受保护页 / 回到某个 tab）靠 `resume` 跨页传递，浏览器后退不会把会员带出站点。
+- `requireLogin(resume)` / `completeLogin(resume)`：未登录点预约或下单先推登录页，登录成功后 `pop()` 再执行 `resume`。
+- 数据刷新：`bootstrap` / `branding` / `carousel` / `app-config` 首次挂载拉一次；`/api/public/me` 在 tab 切换、push / pop、`visibilitychange` 回到前台，以及预约 / 取消 / 下单 / 签到成功后重拉（`refreshMe`）；sessions 由首页 / 课表按日期自己拉。
+- 登录态失效：监听 `wellness:unauthorized` 且 `detail === "member"` → 清 `me`、toast「登录已过期，请重新登录」、推登录页（不靠中文正则判定）。`src/lib/api.ts` 的 `downloadFile` / `viewFile` 在 401 且带 token 时也调 `handleUnauthorized(tokenKind)`。
+
+### 2. 新增文件（`src/pages/public/mobile/`，共 2164 行）
+
+- `shared.ts`：类型（`MobileTab` / `SubPage` / `Resume`）与纯函数——`seatStatus` / `shiftMonth`、`bookingButtonState()`（6 态：已结束 / 已签到 / 取消 / 不可取消 / 已满员 / 预约）、`canCancelBooking`、`cardStatusLabel` / `cardRemainingText` / `cardValidityText`、`benefitLines`、`splitSpecialties`、`maskPhone`、`mapHref`、`bookingCopyText`、`dateBarCells` / `monthCells`、`upcomingBookings` / `historyBookings`、`courseTypeLabel` / `bookingStatusLabel` / `orderStatusLabel`。
+- `api.ts`：会员端请求封装，全部显式 `tokenKind: "member"`。
+- `MobileContext.tsx`：`MobileCtx` + `useMobile()`（`lang` / `mt` / `mpick` / `bootstrap` / `branding` / `carousel` / `me` / `cutoff` / `signedIn` / `refreshMe` / `goTab` / `push` / `pop` / `requireLogin` / `toast`）。
+- `MobileSite.tsx`（根组件、页面栈、toast、401 监听、首次访问按 `navigator.language` 自动切英文——仅当 localStorage 没有 `wellness_language`）、`MobileNavBar.tsx`、`MobileTabBar.tsx`。
+- 四个 tab 页：`MobileHome.tsx`（轮播 + 深绿四宫格 + 今日安排 + 我的预约）、`MobileSchedule.tsx`（五格日期条 + 日历弹层 + 每节课一张卡 + 整页左右滑）、`MobileMe.tsx`（个人信息 / 我的预约 / 我的卡 / 卡预约四段）、`MobileSettings.tsx`（场馆导航与拨号、语言、软件版本、登录 / 退出、员工后台）。
+- 四个二级页：`MobileLogin.tsx`（手机号 + 短信验证码，无微信授权）、`MobileCode.tsx`（签到码 + 次要位置「扫课程码签到」）、`MobileCards.tsx`（卡预约）、`MobileGuides.tsx`（引导者列表 + 详情弹层）。
+- `MobileSessionRow.tsx`（首页 / 课表共用的课程行）、`MobileSheets.tsx`（`ConfirmSheet` / `CourseIntroSheet` / `GuideDetailSheet` / `MonthPickerSheet`，都复用 `Modal`）、`mobile.css`。
+- `src/lib/mobileI18n.ts`：小程序 `utils/i18n.js` 的中英词条整表移植（ZH / EN 各 240 键，`EN: Record<MKey, string>` 让 tsc 强制不缺键）、`mt(key, lang, vars?)`（`{n}` 插值）、`mpick(zh, en, lang)`、`MOBILE_TAB_BAR`、`WEEK_LABELS`；删掉只在微信 API 里有意义的键。
+
+### 3. 修改文件
+
+- `src/types.ts`：`MemberMe` 补 `vouchers: ExperienceVoucher[]`（后端 `/api/public/me` 早已返回）；`Venue` 补 `venue_latitude?` / `venue_longitude?`。
+- `src/lib/api.ts`：`downloadFile` / `viewFile` 的 401 处理（见上）。
+- `src/lib/date.ts`：纯新增 `addMonths` / `monthLabel` / `dateLabel` / `dateTime` / `minutesUntil` / `isPast`，不改已有导出。
+- `src/lib/useSwipeNavigation.ts`：加可选第三参 `{ distance?, ratio? }`，默认仍是 55 / 1.35（桌面不变），手机传 `{ distance: 60, ratio: 1.4 }`。
+- `src/components/UI.tsx`：`IconName` 增加 `sliders` / `pin` / `copy`（只加 SVG 路径）。
+- `index.html`：viewport 加 `viewport-fit=cover`，`env(safe-area-inset-*)` 生效。
+- `src/lib/changelog.ts`：`APP_VERSION` → `1.2.0`、`APP_RELEASE_DATE` → `2026-12-15`、新增 2026-12-15 发布记录（设置页显示的版本号要与文档一致）。
+
+### 4. 样式
+
+- `mobile.css` 全部规则写在 `@media (max-width: 700px)` 内、`.m-` 前缀；覆盖复用组件时写成 `.m-app .modal …` 这类后代选择器，桌面不受影响。已核对括号平衡、无顶层规则泄漏、无 `content-visibility`。
+- 尺寸按 390px 视口换算（1rpx ≈ 0.52px：22 → 11.4 … 400 → 208、460 → 239），1rpx 边框统一 `1px`；不做 `100vw/750` 等比放大（700px 宽设备上字号会失真）。
+- 令牌只在 `.m-app` 上覆盖 `--pine-700: #2c5f4f`、`--sage-300: #b9cbbd`，`:root` 与主题变量不动。
+- 组件照 `miniprogram/app.wxss`：`.m-wrap` / `.m-wrap-tab` / `.m-card` / `.m-card-title` / `.m-list-item` / `.m-btn`（primary / outline / ghost / danger / sm / block）/ `.m-input` / `.m-tag` / `.m-empty` / `.m-notice` / `.m-navbar` / `.m-tabbar` / `.m-sheet` / `.m-segmented` / `.m-datebar` / `.m-month-sheet` / `.m-quick-card` / `.m-carousel`（208px）/ `.m-qr-box`（239px）。
+- 安全区：`.m-navbar` 顶部、`.m-tabbar` 与 `.m-wrap-tab` 底部都加 `env(safe-area-inset-*)`；toast 复用 `.public-notice`，手机端覆盖 `bottom: calc(64px + env(safe-area-inset-bottom))`。
+
+### 5. 行为：不照抄小程序的缺陷
+
+- 不限次卡（`total_sessions === null`）显示「不限次」，不出现 `剩余 null / null 次`。
+- `start_pending` 的卡显示「开卡日期待定 · 有效期至 X」。
+- 「待上课程」只列 `booked` 且未开课的预约，**已签到的归入历史记录**。
+- 进入取消时限的预约显示「不可取消」并禁用（小程序「我的预约」没做这个判断）。
+- 登录态失效按 401 事件判定，不靠中文正则。
+- 网页版独有功能保留在次要位置：签到码页底部的「扫课程码签到」、预约行的「加入日历」、头像裁剪与删除照片、课表日期条下方的日 / 周 / 月分段（默认日）。
+
+### 6. 文档
+
+- `public/help.html` 会员章节（中英 `data-zh` / `data-en` 同步）：底部导航改 4 个 tab、引导者 / 卡预约改二级页、新增设置页、预约确认与体验券与卡状态说明；登录、找课、取消、签到、购卡各步骤都写成「电脑版 / 手机端」两套说法；`#member` 的 `data-search` 补「设置 体验券 引导者 签到码 底部导航 … settings voucher」。已校验标签平衡（li 220/220、span 154/154、ul 18/18、ol 30/30、div 87/87、section 3/3、article 45/45、details 32/32）。
+- `public/changelog-details.html`：目录项 `#batch-1215`、BATCH 72 概览块、详情章节（`#batch-1215`，A1–A6）、ENDPOINTS 说明改为「第 72 批未新增接口」、FIXES 71 → 72、hero-note 改「72 个交付批次」。
+- `docs/CHANGELOG_CLIENT.md`（更新周期到 2026-12-15、更新范围追加一项、顶部新增 2026-12-15 一节）、`docs/CHANGELOG_DEVELOPER.md`（本章）。
+
+### 7. 验证
+
+- `npm run build`（`tsc -b` strict + `noUnusedLocals` + `noUnusedParameters`）通过。
+- 临时库 `.shot/m72.db`（`DATABASE_URL=sqlite:///D:/AI/WellnessBooking/.shot/m72.db`，38734 端口，`SMS_DEV_MODE=true` / `LOGIN_DEMO_CREDENTIALS=1` / `SEED_DEMO_DATA=true`；**未碰 `backend/data/wellness.db`**），CDP 390×844 `mobile: true` 断言全部通过：
+  - 首页：`.m-navbar` 底色 `rgb(23, 63, 53)`；`.m-tabbar` 恰好 4 项 `['首页','课表','我的','设置']`；无 `.public-header`；轮播高 208px；四宫格 4 格。
+  - 课表：日期条 5 格且无早于今天的日期；月历可开、过去日期置灰；每节课一张卡。
+  - 我的：4 段分段；待上课程不含已签到；年卡显示「不限次」；待定卡显示「开卡日期待定」；共享卡带标记；体验券卡渲染。
+  - 设置：`tel:` href 正确；切英文后 tabBar 文案跟着变。
+  - 二级页：引导者详情可开可关；登录页无微信按钮；签到码框 [239, 239] 且倒计时递减；卡页权益行非空。
+  - 401：无效 token → 提示并跳登录页；未登录点预约 → 登录后自动续办成功。
+- 桌面回归（1440×900，`.shot/m72_desktop.py post`）：`.public-header` 存在、`.mobile-bottom-nav` 为 `display: none`、「我的」仍是 5 个 tab 的弹窗、周视图 `week cells: 7`、hero 图正常；`tall-home.png`（1440×4200 视口截图）与基线一致。
+  - **截图工具注意**：CDP `Page.captureScreenshot` 带 `captureBeyondViewport: true` 时，Chrome 会把视口瞬间压成 1×1 再恢复，触发 `matchMedia("(max-width: 700px)")` 翻转 → `MobileSite` 挂载、`DesktopHome` 卸载 → 恢复后 `DesktopHome` 全新重挂载，截到的就是刚挂载的空态。这是截图工具的假象（真实浏览器不会把视口变成 1×1），要截全页请用高视口 + 普通视口截图。

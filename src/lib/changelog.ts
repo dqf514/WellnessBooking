@@ -1,6 +1,6 @@
 // 系统版本与更新日志：后台“系统设置 → 更新日志”展示，按日期为分界列出主要内容。
-export const APP_VERSION = "1.1.0";
-export const APP_RELEASE_DATE = "2026-12-13";
+export const APP_VERSION = "1.2.0";
+export const APP_RELEASE_DATE = "2026-12-15";
 export const API_VERSION = "v1.0.0";
 export const API_ENDPOINT_COUNT = 183;
 
@@ -9,6 +9,46 @@ export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] 
 export interface ChangelogRelease { date: string; version: string; title: ChangelogText; summary: ChangelogText; groups: ChangelogGroup[] }
 
 export const changelogReleases: ChangelogRelease[] = [
+  {
+    date: "2026-12-15",
+    version: APP_VERSION,
+    title: { zh: "手机浏览器打开网站，界面与微信小程序完全一致", en: "On a phone, the website now looks and works exactly like the WeChat mini program" },
+    summary: { zh: "会员端在手机视口下换成了一套全新的界面，**页面结构、导航、卡片样式、文案与按钮位置都照微信小程序来**：顶部深绿标题栏、底部四个 tab（首页 / 课表 / 我的 / 设置），二级页带返回箭头且不再显示底部导航。**首页**是轮播图 + 深绿四宫格（到店签到 / 预约 / 引导者 / 我的）+「今日安排」+「我的预约」。**课表**是五格日期条 + 日历按钮 + 每节课一张卡。**我的**分个人信息 / 我的预约 / 我的卡 / 卡预约四段，头像卡带三个入口，新增体验券。**设置**页有场馆导航与拨号、语言切换、软件版本。电脑浏览器打开仍是原来的宽屏整页，两边互不影响。登录仍是手机号 + 短信验证码。接口总数仍为 183 个。", en: "The member site gets a brand-new interface on phone viewports, with **page structure, navigation, card styling, wording and button placement matching the WeChat mini program**: a deep-green title bar on top, four tabs at the bottom (Home / Schedule / Me / Settings), and sub-pages with a back arrow and no tab bar. **Home** shows a carousel, a deep-green quick grid (check-in / book / coaches / me), “Today” and “My bookings”. **Schedule** has a five-cell date bar, a calendar button and one card per class. **Me** is split into Profile / My bookings / My cards / Card requests, with an avatar card, three shortcuts and experience vouchers. **Settings** holds venue navigation and dialling, language and the app version. Desktop browsers keep the original wide layout, untouched. Sign-in is still mobile number + SMS code. Still 183 endpoints." },
+    groups: [
+      { title: { zh: "首页：轮播图、四宫格、今日安排、我的预约", en: "Home: carousel, quick grid, today's classes, my bookings" }, points: [
+        { zh: "顶部轮播图（后台「系统设置 → 小程序轮播图」维护），自动播放、可左右滑动", en: "A carousel managed in Settings → Mini program carousel, auto-playing and swipeable" },
+        { zh: "深绿四宫格：到店签到 / 预约 / 引导者 / 我的（未登录时显示「登录」）", en: "Quick grid: check in / book / coaches / me (“Sign in” when logged out)" },
+        { zh: "「今日安排」每行显示时间、引导者、教室、余位与预约按钮", en: "Today's classes show time, coach, room, seats left and the booking button" },
+        { zh: "「我的预约」最多三条，可直接取消；另保留「加入日历」", en: "My bookings shows up to three entries with cancel; “Add to calendar” is kept" },
+        { zh: "点课程名从底部弹出课程介绍", en: "Tapping a class name opens its introduction in a bottom sheet" },
+      ] },
+      { title: { zh: "课表：日期条 + 日历弹层", en: "Schedule: date bar and calendar sheet" }, points: [
+        { zh: "五格日期条以选中日为中心，不早于今天；右侧日历按钮打开自建月历", en: "A five-cell date bar centred on the selected day, never before today; the calendar button opens a month picker" },
+        { zh: "月历里过去的日期置灰不可选，上个月在当月禁用", en: "Past dates are greyed out and the previous month is disabled in the current month" },
+        { zh: "每节课一张卡；整页左右滑动切换上 / 下一天", en: "One card per class; swipe the page left or right to change the day" },
+        { zh: "H5 原有的日 / 周 / 月视图保留在日期条下方，默认仍是日视图", en: "The day / week / month switch is kept under the date bar, defaulting to day view" },
+      ] },
+      { title: { zh: "我的：四段内容与会员卡状态", en: "Me: four sections and card status" }, points: [
+        { zh: "个人信息：头像可上传 / 裁剪 / 删除，换手机号、到店签到、退出登录三个入口", en: "Profile: upload, crop or remove the avatar, plus shortcuts for changing the number, check-in and sign-out" },
+        { zh: "新增体验券卡片，显示剩余次数与有效期", en: "A new experience voucher card shows remaining sessions and expiry" },
+        { zh: "我的预约：待上课程与历史记录分开，已签到的课归入历史", en: "My bookings separates upcoming classes from history; checked-in classes go to history" },
+        { zh: "我的卡：不限次卡显示「不限次」，开卡日期待定的卡显示「开卡日期待定」，共享卡带标记", en: "My cards: unlimited cards show “Unlimited”, cards awaiting activation show “Starts on first check-in”, shared cards are marked" },
+        { zh: "卡预约：电子码、状态与「取消预约」", en: "Card requests: redemption code, status and “Cancel request”" },
+      ] },
+      { title: { zh: "设置页与四个二级页", en: "Settings and the four sub-pages" }, points: [
+        { zh: "设置：场馆地址（导航 / 复制地址）、电话（直接拨号）、场馆名、语言切换、软件版本与运行环境", en: "Settings: venue address (navigate / copy), phone (tap to dial), venue name, language, app version and runtime" },
+        { zh: "登录页、签到码页、卡预约页、引导者页都带返回箭头，底部导航自动隐藏", en: "Sign-in, check-in code, card request and coach pages all have a back arrow and hide the tab bar" },
+        { zh: "签到码页保留 H5 独有的「扫课程码签到」，放在次要位置", en: "The check-in page keeps the web-only “Scan the class code” in a secondary position" },
+        { zh: "未登录点预约或下单会先跳登录页，登录完自动把刚才的操作续上", en: "Booking or ordering while logged out goes to sign-in and resumes the action afterwards" },
+        { zh: "登录态失效会提示并回到登录页", en: "An expired session shows a notice and returns to sign-in" },
+      ] },
+      { title: { zh: "桌面端保持不变", en: "Desktop is unchanged" }, points: [
+        { zh: "电脑浏览器仍是原来的宽屏整页：导航、头图、课表、引导者、卡课与页脚", en: "Desktop browsers keep the original wide page: navigation, hero, schedule, coaches, membership and footer" },
+        { zh: "窗口在 700px 上下拖动时两套界面自动切换", en: "Dragging the window across 700px switches between the two interfaces" },
+        { zh: "接口总数仍为 183 个，本批未新增接口", en: "Still 183 endpoints — none added in this batch" },
+      ] },
+    ],
+  },
   {
     date: "2026-12-13",
     version: APP_VERSION,
