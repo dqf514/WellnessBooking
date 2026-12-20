@@ -70,6 +70,8 @@ SENSITIVE_GET_SCOPES: tuple[tuple[str, str], ...] = (
     (r"/api/admin/members/\d+/export\.xlsx", "members:write"),
     (r"/api/admin/export/transactions\.pdf", "finance:write"),
     (r"/api/admin/transactions/\d+/receipt\.pdf", "finance:write"),
+    # 零售三个导出一次吐出整段时期的商品 / 单据 / 消费记录，按写范围放行。
+    (r"/api/admin/retail/(products|stock-moves|sales)\.xlsx", "finance:write"),
     (r"/api/admin/settings/receipt-preview\.pdf", "settings:write"),
     (r"/api/admin/(settings|users|logs|api-keys|api-key-logs)", "settings:write"),
     (r"/api/admin/sms-settings(/balance)?", "settings:write"),
@@ -98,6 +100,9 @@ def required_api_key_scope(request: Request) -> str | None:
     if path.startswith(("/api/admin/courses", "/api/admin/rooms", "/api/admin/teachers")):
         return "catalog:write"
     if path.startswith(("/api/admin/products", "/api/admin/transactions", "/api/admin/orders")):
+        return "finance:write"
+    # 零售商品、出入库与结算涉及库存与收钱，写操作一律走财务范围。
+    if path.startswith("/api/admin/retail"):
         return "finance:write"
     # 入账类别词典与结账方式词典属于系统设置：写操作走 settings:write。
     if path.startswith(("/api/admin/transaction-categories", "/api/admin/payment-methods")):
@@ -160,6 +165,8 @@ require_catalog_view = require_capability("catalog.view")
 require_catalog_write = require_capability("catalog.write")
 require_products_view = require_capability("products.view")
 require_products_write = require_capability("products.write")
+require_retail_view = require_capability("retail.view")
+require_retail_write = require_capability("retail.write")
 require_finance_view = require_capability("finance.view")
 require_finance = require_capability("finance.write")
 require_reports = require_capability("reports.view")

@@ -19,7 +19,7 @@ from .database import Base, SessionLocal, engine, ensure_constraints, ensure_sch
 from .permissions import load_overrides
 from .payment_service import load_cache as load_payment_cache
 from .production_guard import assert_production_ready
-from .routers import admin_api_keys, admin_core, admin_documents, admin_exports, admin_finance, admin_import, admin_membership, admin_notices, admin_recycle, admin_reports, admin_schedule, admin_settings, auth, checkin, maintenance, public
+from .routers import admin_api_keys, admin_core, admin_documents, admin_exports, admin_finance, admin_import, admin_membership, admin_notices, admin_recycle, admin_reports, admin_retail, admin_schedule, admin_settings, auth, checkin, maintenance, public
 from .scheduler import start_scheduler
 from .seed import run_seed
 from .data_fixes import apply_data_fixes
@@ -113,7 +113,7 @@ async def api_key_usage_middleware(request: Request, call_next):
         record_api_key_usage(request, status_code)
 
 
-for router in (auth.router, public.router, checkin.router, admin_core.router, admin_documents.router, admin_membership.router, admin_notices.router, admin_finance.router, admin_reports.router, admin_schedule.router, admin_exports.router, admin_settings.router, admin_api_keys.router, admin_recycle.router, admin_import.router, maintenance.router):
+for router in (auth.router, public.router, checkin.router, admin_core.router, admin_documents.router, admin_membership.router, admin_notices.router, admin_finance.router, admin_retail.router, admin_reports.router, admin_schedule.router, admin_exports.router, admin_settings.router, admin_api_keys.router, admin_recycle.router, admin_import.router, maintenance.router):
     app.include_router(router)
 
 

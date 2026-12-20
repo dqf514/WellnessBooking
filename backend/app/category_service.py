@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from .models import Transaction, TransactionCategory
 
 # 词典为空时的兜底：沿用改造前写死的那几类，税率一律 6%（与小票原来的口径一致）。
+# 零售商品（retail）与 5D 课程（5d）是第 12 批新增的两类，税率 13%（零售）与 6%（课程）。
 FALLBACK_CATEGORIES: dict[str, tuple[str, str, float]] = {
     "group": ("团课", "Group classes", 6.0),
     "private": ("私教/评估", "PT / Assessment", 6.0),
@@ -21,6 +22,8 @@ FALLBACK_CATEGORIES: dict[str, tuple[str, str, float]] = {
     "workshop": ("工作坊", "Workshops", 6.0),
     "training": ("培训课", "Training", 6.0),
     "enterprise": ("企业课", "Corporate", 6.0),
+    "5d": ("5D课程", "5D course", 6.0),
+    "retail": ("零售商品", "Retail goods", 13.0),
     "misc": ("杂项", "Miscellaneous", 6.0),
 }
 
@@ -73,12 +76,29 @@ def load_cache(db: Session) -> None:
 
 
 def ensure_seed(db: Session) -> None:
-    """词典表为空时写入 7 条默认类别（老库第一次启动也会走到这里）。"""
-    if db.query(TransactionCategory.id).filter(TransactionCategory.deleted_at.is_(None)).first():
-        return
+    """把默认类别补进词典：表为空时写全部，表非空时只补齐缺失的 code。
+
+    老库的词典表已经有内容，`ensure_seed` 原来直接 return，导致新增的
+    「5D课程」「零售商品」两类永远进不去；这里改成按 code 逐条补齐，
+    已有的类别（哪怕管理员改过名字或税率）一律不动。
+    """
+    existing = {row.code for row in db.query(TransactionCategory).filter(TransactionCategory.deleted_at.is_(None)).all()}
+    if not existing:
+        # 回收站里可能还留着同 code 的行，先把它们恢复成启用状态，避免撞唯一键。
+        for row in db.query(TransactionCategory).all():
+            if row.code in FALLBACK_CATEGORIES:
+                row.active = True
+                row.deleted_at = None
+                db.flush()
+        existing = {row.code for row in db.query(TransactionCategory).filter(TransactionCategory.deleted_at.is_(None)).all()}
+    added = 0
     for index, (code, (name, name_en, rate)) in enumerate(FALLBACK_CATEGORIES.items()):
+        if code in existing:
+            continue
         db.add(TransactionCategory(code=code, name=name, name_en=name_en, tax_rate=rate, description="", sort_order=index, active=True))
-    db.commit()
+        added += 1
+    if added:
+        db.commit()
 
 
 def backfill_tax_rates(db: Session) -> int:
@@ -139,7 +159,7 @@ def sort_order(code: str) -> int:
     item = entry(code)
     if item:
         return int(item["sort_order"])
-    fallback_order = {"group": 0, "private": 1, "annual": 2, "workshop": 3, "training": 4, "enterprise": 5, "misc": 6}
+    fallback_order = {"group": 0, "private": 1, "annual": 2, "workshop": 3, "training": 4, "enterprise": 5, "5d": 6, "retail": 7, "misc": 8}
     return fallback_order.get(canonical(code), 99)
 
 

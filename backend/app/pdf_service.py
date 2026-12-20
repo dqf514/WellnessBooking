@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from .category_service import resolve_label, tax_label, tax_split
 from .category_service import tax_rate as category_tax_rate
 from .config import UPLOAD_DIR
-from .models import AppSettings, CardProduct, ClassSession, Course, Member, Room, RoomReservation, Transaction
+from .models import AppSettings, CardProduct, ClassSession, Course, Member, RetailSaleItem, Room, RoomReservation, Transaction
 from .payment_service import label as payment_label
 from .pdf_fonts import register_cjk_font
 from .receipt_service import receipt_settings
@@ -432,6 +432,31 @@ def _receipt_tax(pairs: list[tuple[str, str]]) -> Table:
     return table
 
 
+def _receipt_retail_lines(items: list[dict], context: dict, *, strong: bool = False, value_color=INK) -> list:
+    """零售小票的商品明细：每行「商品名称（编号）× 数量 …… 小计」。
+
+    需求明确要求小票上**不能出现「自有商品 / 寄售商品」字样**（客人看了会奇怪），
+    所以这里只渲染名称、编号、数量与金额。没有明细时退回原来的一行合计。
+    """
+    if not items:
+        return [LabeledAmount(context["item"], context["amount"], size=10 if strong else 9.5, label_color=INK, value_color=value_color, strong=strong)]
+    story: list = []
+    for item in items:
+        code = str(item.get("code") or "").strip()
+        name = f"{item.get('name') or ''}（{code}）" if code else str(item.get("name") or "")
+        quantity = int(item.get("quantity") or 0)
+        unit_price = float(item.get("unit_price") or 0)
+        detail = f"¥{unit_price:,.2f} × {quantity}"
+        row = Table([[_p(name, 8.5, INK), _p(_money(float(item.get("amount") or 0)), 8.5, value_color, TA_RIGHT)]], colWidths=[42 * mm, 25 * mm])
+        row.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 1)]))
+        story.append(row)
+        story.append(_p(detail, 7.5, MUTED))
+        story.append(Spacer(1, 1 * mm))
+    if float(context.get("discount_amount") or 0):
+        story.append(LabeledAmount("折扣", f"-{_money(float(context['discount_amount']))}", size=8))
+    return story
+
+
 def _receipt_context(row: Transaction, settings: AppSettings | None, options: dict) -> dict:
     """把小票上要用的字段整理成一份，后台自定义的抬头与留言也在这里生效。"""
     venue_name = settings.venue_name if settings and settings.venue_name else "音昱 Wellness"
@@ -462,6 +487,9 @@ def _receipt_context(row: Transaction, settings: AppSettings | None, options: di
         "venue_name": venue_name,
         "address": settings.address if settings and settings.address else "上海市徐汇区建国西路 357 号",
         "phone": settings.phone if settings and settings.phone else "",
+        # 零售结算的商品明细（名称 + 编号 + 数量 + 金额）；非零售流水为空列表。
+        "items": [],
+        "discount_amount": 0.0,
     }
 
 
@@ -543,7 +571,7 @@ def _receipt_classic(row: Transaction, settings: AppSettings | None, context: di
         story.append(Spacer(1, 2.5 * mm))
     story.append(_receipt_section("入账明细"))
     story.append(Spacer(1, 1.5 * mm))
-    story.append(LabeledAmount(context["item"], context["amount"], size=9.5, label_color=INK, value_color=PINE, strong=True))
+    story.extend(_receipt_retail_lines(context["items"], context, strong=True, value_color=PINE))
     story.append(_p(f"{context['category']} · {context['entry_type']}", 7.5, MUTED))
     story.append(Spacer(1, 1 * mm))
     story.append(HRFlowable(width="100%", thickness=0.4, color=LINE))
@@ -587,7 +615,7 @@ def _receipt_modern(row: Transaction, settings: AppSettings | None, context: dic
         story.append(Spacer(1, 2.5 * mm))
     story.append(_receipt_section("入账明细"))
     story.append(Spacer(1, 1.5 * mm))
-    story.append(LabeledAmount(context["item"], context["amount"], size=10, label_color=INK, value_color=PINE, strong=True))
+    story.extend(_receipt_retail_lines(context["items"], context, strong=True, value_color=PINE))
     story.append(_p(f"{context['category']} · {context['entry_type']}", 7.5, MUTED))
     story.append(Spacer(1, 1.5 * mm))
     pairs: list[tuple[str, str]] = []
@@ -621,7 +649,7 @@ def _receipt_minimal(row: Transaction, settings: AppSettings | None, context: di
     story.append(Spacer(1, 1 * mm))
     story.append(HRFlowable(width="100%", thickness=0.9, color=INK))
     story.append(Spacer(1, 2 * mm))
-    story.append(LabeledAmount(context["item"], context["amount"], size=10, label_color=INK, value_color=INK, strong=True))
+    story.extend(_receipt_retail_lines(context["items"], context, strong=True))
     story.append(_p(f"{context['category']} · {context['entry_type']}", 7.5, MUTED))
     story.append(Spacer(1, 1.5 * mm))
     story.append(HRFlowable(width="100%", thickness=0.3, color=LINE))
@@ -652,15 +680,29 @@ def sample_receipt_transaction() -> Transaction:
     return sample
 
 
-def receipt_pdf(row: Transaction, settings: AppSettings | None) -> bytes:
+def receipt_pdf(row: Transaction, settings: AppSettings | None, db: Session | None = None) -> bytes:
     """账单小票：按后台选定的模板排版。
 
     卷轴热敏打印机纸张长度不限，所以页高完全由内容实测决定（不设上限），
     并且保证只占一页——内容多时自动加长纸张，而不是把内容挤到第二页造成重叠。
+    零售结算的流水会把商品明细（名称 + 编号 + 数量）逐行列出。
     """
     config = receipt_settings(settings)
     options = config["options"]
     context = _receipt_context(row, settings, options)
+    # 零售流水：按销售单号找回明细。一次结算会按「是否 5D」拆成两笔流水，
+    # 所以每张只列属于自己这一笔的商品，行小计加起来正好等于这张的合计。
+    if db is not None and row.retail_sale_id:
+        from .models import RetailSale
+
+        sale = db.get(RetailSale, row.retail_sale_id)
+        if sale:
+            items = [item for item in db.query(RetailSaleItem).filter(RetailSaleItem.sale_id == sale.id).all() if bool(item.is_5d) == bool(row.is_5d)]
+            if items:
+                context["items"] = [{"name": item.product_name, "code": item.product_code, "quantity": item.quantity, "unit_price": item.unit_price, "amount": item.amount} for item in items]
+                # 折扣按金额比例摊到两笔上，这里只摊属于本笔的那一份。
+                context["discount_amount"] = round(float(sale.discount_amount or 0) * (float(row.amount) / float(sale.amount)), 2) if float(sale.amount or 0) > 0 else 0.0
+                context["item"] = f"零售结算 {sale.code} · {len(items)} 件商品"
     builder = {"modern": _receipt_modern, "minimal": _receipt_minimal}.get(config["template"], _receipt_classic)
     page_height = 0.0
     output = BytesIO()

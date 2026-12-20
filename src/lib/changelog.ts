@@ -1,8 +1,8 @@
 // 系统版本与更新日志：后台“系统设置 → 更新日志”展示，按日期为分界列出主要内容。
-export const APP_VERSION = "1.2.1";
-export const APP_RELEASE_DATE = "2026-12-15";
+export const APP_VERSION = "1.2.2";
+export const APP_RELEASE_DATE = "2026-12-20";
 export const API_VERSION = "v1.0.0";
-export const API_ENDPOINT_COUNT = 183;
+export const API_ENDPOINT_COUNT = 200;
 
 export interface ChangelogText { zh: string; en: string }
 export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] }
@@ -10,8 +10,35 @@ export interface ChangelogRelease { date: string; version: string; title: Change
 
 export const changelogReleases: ChangelogRelease[] = [
   {
-    date: "2026-12-15",
+    date: "2026-12-20",
     version: APP_VERSION,
+    title: { zh: "零售商品板块上线；教室总览只读账号也看得清、点得开", en: "A retail goods section, plus a room board read-only accounts can actually read and open" },
+    summary: { zh: "新增**「零售商品」**板块（主菜单「资源与商品」改名「资源与产品」给腾位置）：商品分**自有**与**寄售**，字段按财务要求排成「商品名称 → 商品编号（≥3 位）→ 单位 → 图片 → 单价 → 成本/结算价（非必填）→ 供应商名称」，每行有编辑 / 下架 / 入库 / 出库 / 报损 / 赠送 / 明细 / 删除八种操作。**卖货结算就在商品列表里**——填购买数量，底部「已选购 N 种商品 共计 ¥X」点「去结算」，弹窗里可逐行标 5D、调折扣与实收，零售税率固定 13%。财务入账新增**「5D课程」**类别，报表能单独查出 5D 课程卖掉的零售；零售小票逐行列出商品名称与编号，但**不显示自有 / 寄售字样**。另外教室总览的色块底色加深、文字改墨色，只读账号**点得开只读详情**（仍改不了内容）。接口总数 183 → 200。", en: "A new **Retail goods** section (the “Resources & products” menu was renamed to make room): goods are split into **own** and **consigned**, the form follows finance’s order — name → product code (3+ digits) → unit → image → unit price → cost / settlement price (optional) → supplier — and every row has edit, shelf, stock in, stock out, damage, gift, details and delete. **Checkout happens right on the product list**: set quantities, hit the “N products · ¥X” bar and “Checkout”, then mark lines 5D and adjust the discount or the amount received; retail tax is a flat 13%. Finance gains a **“5D course”** entry category so reports can isolate retail sold inside 5D courses, and retail receipts list each item and code — but never say “own” or “consigned”. The room board also got darker blocks and ink-coloured text, and read-only accounts can now **open a read-only detail view** (still no editing). Endpoints 183 → 200." },
+    groups: [
+      { title: { zh: "零售商品：商品、库存与结算", en: "Retail goods: products, stock and checkout" }, points: [
+        { zh: "商品分自有与寄售，列表可切换查看，结算时可以混在一单里一起结", en: "Goods are own or consigned; filter the list by either, but check them out together" },
+        { zh: "商品编号至少 3 位、创建后不能改；成本/结算价与供应商名称都是非必填", en: "Product codes need 3+ digits and cannot change later; cost and supplier are optional" },
+        { zh: "每行八种操作：编辑、下架/上架、入库、出库、报损、赠送、明细、删除", en: "Eight row actions: edit, shelf, stock in, stock out, damage, gift, details, delete" },
+        { zh: "出入库与报损赠送都是「数量 + 备注」，总成本自动算、可手改；库存不够会被拦下", en: "Stock moves take a quantity and a note, with the total cost pre-filled and overridable; short stock is rejected" },
+        { zh: "删除必须先把库存清零，删除是移入回收站、可恢复", en: "Stock must be zero before deleting, and delete moves the product to the recycle bin" },
+        { zh: "商品列表就是购物车：填数量 → 底部汇总条 →「去结算」，弹窗里可逐行标 5D、调折扣与实收", en: "The list is the cart: set quantities, use the summary bar, then check out — marking lines 5D and adjusting discount or amount" },
+      ] },
+      { title: { zh: "5D 课程与报表", en: "5D courses and reports" }, points: [
+        { zh: "财务入账的类别新增「5D课程」，排在企业课之后；筛选器与手动入账下拉里都有", en: "Finance gains a “5D course” category after Corporate, in both the filter and the manual entry" },
+        { zh: "零售结算按「是否 5D」自动分成两笔账，报表能单独查出 5D 课程卖掉的零售", en: "Checkout posts two entries by 5D flag, so reports can isolate retail sold inside 5D courses" },
+        { zh: "消费记录可按自有 / 寄售与是否 5D 筛选，导出 Excel 同样能选", en: "Sales records filter by ownership and 5D, and the Excel export honours the same filters" },
+        { zh: "零售小票逐行列出商品名称与编号，但不显示自有 / 寄售字样", en: "Retail receipts list each item and code, without the own/consigned wording" },
+      ] },
+      { title: { zh: "教室总览", en: "Room board" }, points: [
+        { zh: "色块底色加深、文字改墨色、字号放大，只读账号也看得清", en: "Darker blocks, ink-coloured text and larger type so read-only accounts can read them" },
+        { zh: "只读账号点色块会弹出只读详情（课程、教室、引导者、时间、容量、已约/剩余、状态、备注）", en: "Read-only accounts can open a detail view with course, room, instructor, time, capacity, bookings, status and notes" },
+        { zh: "详情里没有任何编辑控件，仍然改不了内容；日 / 周 / 月视图与紧凑列表全部覆盖", en: "The dialog has no editing controls, and day, week, month and compact views are all covered" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-15",
+    version: "1.2.1",
     title: { zh: "电脑版右上角加二维码，手机扫码打开手机版网站", en: "A QR code in the desktop header opens the mobile site on a phone" },
     summary: { zh: "电脑版网页右上角、语言切换旁边多了一个**常驻二维码**：用手机相机或微信扫一扫，就打开手机版网站（两边是同一个网址，手机上自动显示手机版界面）。点一下二维码会弹出大码面板，可以**复制链接**（直接粘贴到微信发送）或**保存二维码图片**（发到微信群、印在物料上）。语言切换按钮改成短名称——中文界面显示「En」、英文界面显示「中文」，把位置腾给二维码。手机版与员工后台不受影响；后端无改动，接口总数仍为 183 个。", en: "A **permanent QR code** now sits in the top-right corner of the desktop site, next to the language switch: scanning it with a phone camera or WeChat opens the mobile site (both share the same address, and a phone shows the mobile interface automatically). Clicking the code opens a panel with a large code, where you can **copy the link** (paste it straight into WeChat) or **save the QR image** (for a group chat or printed material). The language switch now uses short labels — “En” on the Chinese interface and “中文” on the English one — freeing up room for the code. The mobile site and the staff console are untouched; no backend changes, still 183 endpoints." },
     groups: [

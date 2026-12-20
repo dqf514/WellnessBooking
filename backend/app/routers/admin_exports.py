@@ -125,7 +125,7 @@ def export_receipt(transaction_id: int, db: Session = Depends(get_db), _: User =
     if row.status not in {"paid", "refunded"}:
         raise HTTPException(400, "待核销或已取消记录不能打印账单")
     # 小票用 inline：浏览器直接内嵌显示 PDF，而不是当成附件下载。
-    return Response(content=receipt_pdf(row, db.get(AppSettings, 1)), media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="wellness-receipt-{row.id}.pdf"', "Cache-Control": "no-store"})
+    return Response(content=receipt_pdf(row, db.get(AppSettings, 1), db), media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="wellness-receipt-{row.id}.pdf"', "Cache-Control": "no-store"})
 
 
 @router.get("/settings/receipt-preview.pdf")

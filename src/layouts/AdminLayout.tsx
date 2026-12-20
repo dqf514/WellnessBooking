@@ -33,11 +33,17 @@ function navSections(a: (zh: string, en?: string) => string, local: (zh: string,
     ] },
     { to: "/admin/members", label: a("会员管理"), icon: "users", capability: "members.view" },
     { to: "/admin/notices", label: a("会员通知"), icon: "bell", capability: "members.view" },
-    { title: a("资源与商品", "Resources & products"), icon: "database", children: [
+    { title: a("资源与产品", "Resources & products"), icon: "database", children: [
       { to: "/admin/resources/courses", label: a("课程库"), capability: "catalog.view" },
       { to: "/admin/resources/teachers", label: a("教练管理"), capability: "catalog.write" },
       { to: "/admin/resources/rooms", label: a("教室管理"), capability: "catalog.write" },
       { to: "/admin/products", label: local("卡课产品", "Cards & products"), capability: "products.view" },
+    ] },
+    // 零售商品：财务要分开看自有商品与寄售商品，管理层要能单独查 5D 课程里卖掉的零售。
+    { title: local("零售商品", "Retail goods"), icon: "bag", children: [
+      { to: "/admin/retail/products", label: local("商品列表", "Products"), capability: "retail.view" },
+      { to: "/admin/retail/stock", label: local("出入库记录", "Stock records"), capability: "retail.view" },
+      { to: "/admin/retail/sales", label: local("消费记录", "Sales records"), capability: "retail.view" },
     ] },
     { to: "/admin/finance", label: a("财务入账"), icon: "money", capability: ["finance.view", "revenue.write"] },
     { to: "/admin/reports", label: a("报表中心"), icon: "chart", capability: "reports.view" },

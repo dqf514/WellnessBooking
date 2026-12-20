@@ -360,6 +360,95 @@ class MemberDocument(Base, SoftDeleteMixin):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
 
 
+class RetailProduct(Base, TimestampMixin, SoftDeleteMixin):
+    """零售商品：场馆自售的实物商品（精油、瑜伽垫、饮品……），与卡课产品无关。
+
+    `code` 是财务用来区分供应商的「商品编号」，未删除范围内唯一，至少三位数字。
+    `ownership` 区分自有商品与寄售商品（供应商的货），财务要分开看，结算时可以一起结。
+    `stock` 由出入库单据驱动：入库加、出库 / 报损 / 赠送减。
+    """
+
+    __tablename__ = "retail_products"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(24), index=True)
+    name: Mapped[str] = mapped_column(String(160))
+    name_en: Mapped[str] = mapped_column(String(160), default="")
+    ownership: Mapped[str] = mapped_column(String(16), default="own", index=True)
+    unit: Mapped[str] = mapped_column(String(16), default="件")
+    image_url: Mapped[str] = mapped_column(String(600), default="")
+    price: Mapped[float] = mapped_column(Float, default=0)
+    # 成本 / 结算价：非必填，出入库单据上的「总成本/结算价」按它算默认值。
+    cost_price: Mapped[float] = mapped_column(Float, default=0)
+    supplier: Mapped[str] = mapped_column(String(120), default="")
+    initial_stock: Mapped[int] = mapped_column(Integer, default=0)
+    stock: Mapped[int] = mapped_column(Integer, default=0)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class RetailStockMove(Base, TimestampMixin):
+    """零售商品的出入库单据：入库 / 出库 / 报损 / 赠送，以及建商品时的期初库存。
+
+    `total_cost` 是按商品成本自动算出的「总成本/结算价」，允许手改成实际发生额。
+    """
+
+    __tablename__ = "retail_stock_moves"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("retail_products.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(16), index=True)
+    quantity: Mapped[int] = mapped_column(Integer, default=0)
+    total_cost: Mapped[float] = mapped_column(Float, default=0)
+    note: Mapped[str] = mapped_column(Text, default="")
+    created_by: Mapped[str] = mapped_column(String(80), default="")
+    occurred_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, index=True)
+
+    product: Mapped["RetailProduct"] = relationship()
+
+
+class RetailSale(Base, TimestampMixin, SoftDeleteMixin):
+    """一次零售结算（订单头）：商品明细在 `RetailSaleItem`，入账流水在 `Transaction`。"""
+
+    __tablename__ = "retail_sales"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(30), unique=True)
+    member_id: Mapped[int | None] = mapped_column(ForeignKey("members.id"), nullable=True, index=True)
+    payment_method: Mapped[str] = mapped_column(String(40), default="cash")
+    gross_amount: Mapped[float] = mapped_column(Float, default=0)
+    discount_amount: Mapped[float] = mapped_column(Float, default=0)
+    amount: Mapped[float] = mapped_column(Float, default=0)
+    tax_rate: Mapped[float] = mapped_column(Float, default=13.0)
+    note: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(20), default="paid", index=True)
+    created_by: Mapped[str] = mapped_column(String(80), default="")
+    occurred_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, index=True)
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    cancelled_by: Mapped[str] = mapped_column(String(80), default="")
+    transaction_ids_json: Mapped[str] = mapped_column(Text, default="[]")
+
+    member: Mapped["Member | None"] = relationship()
+    items: Mapped[list["RetailSaleItem"]] = relationship()
+
+
+class RetailSaleItem(Base, TimestampMixin):
+    """零售结算里的每一行商品。商品名与编号做快照，商品改名或下架后小票与记录仍能还原。"""
+
+    __tablename__ = "retail_sale_items"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    sale_id: Mapped[int] = mapped_column(ForeignKey("retail_sales.id"), index=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("retail_products.id"), index=True)
+    product_name: Mapped[str] = mapped_column(String(160), default="")
+    product_code: Mapped[str] = mapped_column(String(24), default="")
+    ownership: Mapped[str] = mapped_column(String(16), default="own", index=True)
+    is_5d: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    unit_price: Mapped[float] = mapped_column(Float, default=0)
+    quantity: Mapped[int] = mapped_column(Integer, default=0)
+    amount: Mapped[float] = mapped_column(Float, default=0)
+    tax_rate: Mapped[float] = mapped_column(Float, default=13.0)
+
+    sale: Mapped["RetailSale"] = relationship(back_populates="items")
+    product: Mapped["RetailProduct"] = relationship()
+
+
 class Transaction(Base, SoftDeleteMixin):
     __tablename__ = "transactions"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -368,6 +457,12 @@ class Transaction(Base, SoftDeleteMixin):
     product_id: Mapped[int | None] = mapped_column(ForeignKey("card_products.id"), nullable=True)
     booking_id: Mapped[int | None] = mapped_column(ForeignKey("bookings.id"), nullable=True, index=True)
     category: Mapped[str] = mapped_column(String(24), index=True)
+    # 这笔流水从哪个业务模块来：零售结算写 "retail"，其余留空。
+    source: Mapped[str] = mapped_column(String(24), default="", index=True)
+    # 是否来自 5D 课程中售卖的零售商品：报表按它单独查 5D 的零售营收。
+    is_5d: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    # 零售结算产生的流水指向销售单：小票按它找回卖掉的每件商品。
+    retail_sale_id: Mapped[int | None] = mapped_column(ForeignKey("retail_sales.id"), nullable=True, index=True)
     # 入账当时的税率快照（价内税率 %）：-1 表示尚未设定，启动时按词典回填。
     # 快照后管理员改词典不会影响历史流水与已开出的小票。
     tax_rate: Mapped[float] = mapped_column(Float, default=-1.0)

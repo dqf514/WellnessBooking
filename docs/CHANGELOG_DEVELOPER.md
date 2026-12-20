@@ -3301,3 +3301,87 @@
   - 回归：1440×4200 高视口截图仍是桌面整页；390×844 手机视口没有 `.header-qr`，底部仍是四个 tab。
   - 另用 `.shot/m73_probe.py` 量过弹层几何：修 portal 之前 backdrop 只有 79px 高、弹层顶部在视口外；修完后 backdrop 铺满 900px 视口、弹层居中（186–714）。
 - 真机扫码无法在本机验证：二维码内容取自 `window.location.origin`，线上域名下扫码即打开手机版。
+
+---
+
+## 八十五、零售商品板块与 5D 课程入账类别（2026-12-20，第 74 批）
+
+对应「系统调整第 12 批」需求单：教室总览对只读账号看不清字且点不开、主菜单「资源与商品」要给零售腾名字、新增「零售商品」板块（商品列表 / 出入库记录 / 消费记录 + 结算入账 + 自有寄售之分 + 5D 标记）、财务入账加「5D课程」类别、小票要显示卖掉的零售商品。接口总数 183 → 200。
+
+### 1. 数据模型（`backend/app/models.py` + `database.py`）
+
+四张新表，商品与销售单继承 `SoftDeleteMixin`：
+
+- `RetailProduct`（`retail_products`）：`code`（商品编号，≥3 位、未删除范围内唯一）、`name` / `name_en`、`ownership`（`own` / `consign`）、`unit`、`image_url`、`price`、`cost_price`（成本/结算价，非必填）、`supplier`（非必填）、`initial_stock`、`stock`、`active`、`sort_order`。
+- `RetailStockMove`（`retail_stock_moves`）：`product_id`、`kind`（`inbound` / `outbound` / `loss` / `gift` / `initial`）、`quantity`、`total_cost`（可手改）、`note`、`created_by`、`occurred_at`。
+- `RetailSale`（`retail_sales`）：`code`（`RS` + 日期 + 4 位）、`member_id`、`payment_method`、`gross_amount`、`discount_amount`、`amount`、`tax_rate`、`note`、`status`、`created_by`、`occurred_at`、`cancelled_at` / `cancelled_by`、`transaction_ids_json`。
+- `RetailSaleItem`（`retail_sale_items`）：`sale_id`、`product_id`、`product_name` / `product_code` / `ownership`（**结算当时的快照**）、`is_5d`、`unit_price`、`quantity`、`amount`、`tax_rate`。
+- `Transaction` 新增三列：`source`（零售流水填 `retail`）、`is_5d`、`retail_sale_id`（小票按它找回明细）。三列都进了 `ensure_schema()` 的 `additions`。
+- `ensure_constraints()` 补三个索引：`ux_retail_products_code`（`WHERE deleted_at IS NULL`，建失败只告警不阻断启动）、`ix_retail_stock_moves_product`、`ix_retail_sale_items_sale`。新表名加进 `soft_delete_tables`。
+
+### 2. 入账类别（`backend/app/category_service.py`）
+
+- `FALLBACK_CATEGORIES` 增加 `"5d": ("5D课程", "5D course", 6.0)` 与 `"retail": ("零售商品", "Retail goods", 13.0)`，`sort_order` 兜底表里 `5d` 排在 `enterprise` 之后、`retail` 之后是 `misc`。
+- **`ensure_seed()` 改成「按 code 补齐缺失项」**：原来只在词典表为空时播种，已有库永远拿不到新类别。现在表为空时写全部（并先把回收站里的同 code 行恢复），表非空时只补缺的 code，**已存在的类别（哪怕管理员改过名字或税率）一律不动**。这是本批唯一一处会改动既有数据的地方。
+- code 用 `5d` 而不是 `five_d`：`_category_code` 要求「以字母开头」，但 `5d` 只在新类别的创建接口里受限，词典播种走的是 `ensure_seed`，不受该正则约束；`categoryCopy` 与 `financeCategories` 两处都用 `5d`。
+
+### 3. 服务与路由
+
+- 新增 `backend/app/retail_service.py`：`RETAIL_UNITS`（九种单位）、`STOCK_MOVE_KINDS` / `STOCK_DECREASE_KINDS`、`normalize_code`（≥3 位）、`code_exists`、`take_stock` / `add_stock`、`sale_code()`、`checkout()`、`cancel_sale()`、`move_total_cost()`。
+  - **`checkout()` 一次结算按「是否 5D」分成两笔流水**：非 5D 入 `category="retail"`，5D 入 `category="5d"`；两笔都带 `source="retail"`、`retail_sale_id`、`tax_rate`（默认 13%）、`cash_basis=True`、`revenue_mode="immediate"`。折扣按金额比例摊到两笔上，保证加起来正好等于实收。整单一个事务。
+  - **扣库存走条件 UPDATE**（`WHERE id = :id AND stock >= :n`），影响行数不为 1 就 400，并发下不会超卖。
+- 新增 `backend/app/routers/admin_retail.py`（17 个端点，`/api/admin/retail/*`）：商品列表 / 新建 / 修改 / 上下架、出入库、单个商品明细、出入库记录、消费记录 / 详情、结算、撤销结算、图片上传、删除、三个 xlsx 导出、零售税率。
+  - 删除走 `move_to_recycle(db, "retail-products", ...)`，**`stock != 0` 时返回 400**。
+  - `PATCH` 的白名单 `PRODUCT_FIELDS` **不含 `code` 与 `stock`**：编号是财务对账键，库存只能由出入库单据驱动。
+  - 消费记录按 `ownership` / `five_d` 筛选时**会滤掉不属于该口径的明细行并重算 `amount`**，一单全滤掉就整单不返回（第一版只滤了 `ownership`，`five_d` 只用于「这单里有没有 5D」，界面上会看到混着非 5D 的行——已在自测中发现并修掉）。
+- `backend/app/serializers.py`：新增 `retail_product_dict` / `retail_stock_move_dict` / `retail_sale_item_dict` / `retail_sale_dict`。
+- `backend/app/recycle_service.py`：`retail-products` 登记进 `RESOURCE_MODELS` / `RESOURCE_LABELS` / `_title` / `_subtitle`，`_validate_restore` 增加「编号已被别的在售商品占用时不许恢复」。
+- `backend/app/deps.py`：新增 `require_retail_view` / `require_retail_write`；`required_api_key_scope` 把 `/api/admin/retail` 的写操作映射到 `finance:write`，三个 xlsx 导出登记进 `SENSITIVE_GET_SCOPES`。
+- `backend/app/config.py`：`PUBLIC_UPLOAD_FOLDERS` 加 `"retail"`（`/uploads/retail` 随之挂载）。
+- `backend/app/main.py`：注册 `admin_retail.router`（放在 `admin_finance` 之后）。
+
+### 4. 权限矩阵
+
+- `backend/app/permissions.py`：`CAPABILITY_GROUPS` 增加 `retail.view`（零售查看）与 `retail.write`（零售维护），共 21 项；`ROLE_CAPABILITIES` 里 admin 全有、finance 与 frontdesk 两项都有、**viewer 只有 `retail.view`**、teacher 不加；`RESOURCE_CAPABILITIES` 加 `"retail-products": "retail.write"`。
+- `src/lib/permissions.ts`：`Capability` union、`CAPABILITIES`、`ROLE_CAPABILITIES`、`RESOURCE_CAPABILITIES` 四处镜像同步。
+- `docs/API.md`：1.4 能力矩阵补两行、1.5 的 `finance:write` 说明补零售、新增第 22 章（19 小节，含零售相关的两个入账类别说明），接口总数 183 → 200；`python docs/build_api_docs.py` 重新生成 `public/api-docs.html`（22 章 / 200 个接口）。
+
+### 5. 小票（`backend/app/pdf_service.py`）
+
+- `receipt_pdf(row, settings, db=None)` 多收一个可选的 `db`：零售流水（`row.retail_sale_id` 非空）按销售单找回明细，**只列属于自己这一笔的商品**（`is_5d` 要对得上），并把折扣按金额比例摊到本笔上。`admin_exports.export_receipt` 改为传入 `db`；小票预览仍不传 `db`（样例流水没有明细）。
+- 新增 `_receipt_retail_lines(items, context, ...)`：有明细时逐行渲染「商品名称（编号）」+「单价 × 数量」+ 小计，无明细时退回原来的一行合计。**三套模板（`_receipt_classic` / `_modern` / `_minimal`）都改用了它**，漏一套就会出现「有的模板不显示商品明细」。
+- **不显示「自有商品 / 寄售商品」字样**（需求明确要求，客人看了会奇怪）；`_receipt_context` 增加 `items` 与 `discount_amount` 两个键，默认空。
+
+### 6. 前端
+
+- 新增 `src/pages/admin/retail/`：`RetailProductsPage.tsx`（商品列表 + 勾选 + 底部汇总条 + 添加/编辑弹窗 + 出入库弹窗 + 明细弹窗，另导出 `RetailStockMoveModal`）、`RetailStockPage.tsx`、`RetailSalesPage.tsx`、`RetailCheckoutModal.tsx`。
+  - 商品列表就是购物车：每行一个购买数量（不超过库存），底部 sticky 汇总条「已选购 N 种商品 · 共计 M 件 ¥X」+「去结算」。自有与寄售在同一张表里用 Badge 区分、可同表勾选。
+  - 结算弹窗：已选商品逐行（可改数量、**逐行标 5D**）、关联会员（`MemberPicker`）、只读的 13% 税率、商品合计、折扣/调整金额、实收（默认「合计 − 折扣」自动算，可手改抹零）、结账方式（`usePaymentMethods()`）、备注、`EntryOptionsFields`。
+  - 操作菜单八项：编辑 / 下架（上架）/ 入库 / 出库 / 报损 / 赠送 / 明细 / 删除（`stock !== 0` 时禁用）。
+- 新增 `src/lib/retail.ts`：类型、`RETAIL_UNITS`、`OWNERSHIP_LABELS`、`STOCK_KIND_LABELS`、`retailMoney()`（**零售要精确到分，不能用会员端那个取整的 `money()`**）与三个标签函数。
+- `src/components/UI.tsx`：`IconName` 增加 `bag` / `box` / `receipt`。
+- `src/layouts/AdminLayout.tsx`：「资源与商品」→**「资源与产品」**；新增「零售商品」分组（商品列表 / 出入库记录 / 消费记录，都用 `retail.view`）。侧边栏子目录的 hover 浮层是纯 CSS（`styles.css` 的 `.admin-nav-group:hover`），**不用写 JS**。
+- `src/App.tsx`：三条 `retail/*` 路由，都包 `<Protected capability="retail.view">`。
+- `src/lib/financeCopy.ts`：`financeCategories` 与 `categoryCopy` 增加 `5d`（5D课程）与 `retail`（零售商品）。财务页与手动入账的下拉都读 `activeCategories()`（词典优先），**加了类别后两处自动出现**；报表中心的类别维度也自动可用，`report_service` 一行没改。
+- `src/styles.css`：新增零售板块样式（`.retail-cart-bar` / `.retail-checkout-*` / `.retail-qty` / `.retail-unit-picker` / `.retail-total-bar` / `.retail-done` / `.room-readonly-detail`）。
+
+### 7. 教室总览只读可读可点
+
+- `src/pages/admin/RoomsPage.tsx`：色块不再 `disabled={!canWrite}`。新增 `openBlock(session)` / `openBlockReservation(room, reservation)`——有 `bookings.write` 的人照旧打开编辑弹窗，**只读的人打开只读详情弹窗**（`readonlyView` state + `.room-readonly-detail` 字段表，没有任何编辑控件，底部一句「当前账号只有查看权限」）。日视图、交换视图、单教室周/日视图、月视图、紧凑列表**五处形态全部覆盖**；空白时段按钮 `room-slot-button` 保持 `disabled={!canWrite}`。
+- 拖动改约的 `onPointerDown` 只在 `canWrite` 时挂，只读时不挂。
+- `src/styles.css`：`.room-block` 底色从 `color-mix(… 17%, white)` 提到 **32%**，`strong` 10px → 12px 且显式用 `--ink`，`span` 用 `#3d4c44`，`small` 8px → 10px；`.internal-block` 三种底色同步加深。只读时（`.rooms-readonly`）光标用 `pointer` 而不是 `grab`，免得误导。
+
+### 8. 文档
+
+- `docs/API.md`：1.4 能力矩阵、1.5 scope 说明、新增第 22 章（19 小节）、接口总数 200；`public/api-docs.html` 重新生成。
+- `public/help.html`：新增「零售商品与出入库」章节（6 个小节，中英 `data-zh` / `data-en` 同步），跳转菜单加一项，「资源与商品」的两处旧称改掉；已校验标签平衡。
+- `public/changelog-details.html`：目录项 `#batch-1220`、BATCH 74 概览块、详情章节（A1–A6）、hero-note 改「74 个交付批次」、FIXES 73 → 74、ENDPOINTS 183 → 200。
+- `docs/CHANGELOG_CLIENT.md`、`docs/CHANGELOG_DEVELOPER.md`（本章）、`src/lib/changelog.ts`（新增 2026-12-20 一条、`APP_VERSION` → 1.2.2）。
+
+### 9. 验证
+
+- `npm run build`（`tsc -b` strict + `noUnusedLocals` + `noUnusedParameters`）通过。
+- 后端冒烟（`.shot/smoke74.py`，临时库 `.shot/b74.db`，**未碰 `backend/data/wellness.db`**）**59 项全过**：验证码链路仍在拦人；启动后词典里有 `retail`（13%）与 `5d`（6%）且排序正确；编号 <3 位 / 为空 / 重复被拦；成本留空能建；期初库存写入；自有/寄售与编号筛选；入库加、出库减、总成本可手改、超库存被拦、报损与赠送减库存、`initial` 不能走单据接口；出入库记录带商品名与编号；结算单号 `RS` 前缀、合计与税率正确、5D 只标在对应行、结算扣库存；消费记录按 5D / 自有 / 寄售筛选；**5D 与非 5D 各一笔流水且金额分摊正确**；有库存时删除被拦、清零后可删并进回收站；撤销结算退库存且流水转 `cancelled`；三个 xlsx 导出都是合法 zip；零售小票与 5D 小票都能生成；viewer 能看不能写（403）。
+- 浏览器全流程（`.shot/b74_flow.py`，CDP 真实点击）**20 项全过**：添加商品（字段顺序、编号 ≥3 位）→ 列表出现 → 操作菜单八项 → 入库 → 库存变 10 → 建一件寄售商品 → 两件都填数量 → 底部汇总条 → 结算弹窗两行（自有 + 寄售）+ 逐行 5D + 折扣 20 → 实收自动算成 676 → 结算完成 → 消费记录两行带 5D 标记 → 只看 5D 时剩下的都带标记 → 财务入账按「5D课程」筛出流水 → 小票按钮在。
+- 界面断言（`.shot/b74_ui.py`）：侧边栏分组是「预约与签到 / 排课中心 / 资源与产品 / 零售商品」且页面上已无「资源与商品」字样；三个子页表头正确；手动入账与类别筛选的下拉都有「5D课程」「零售商品」；报表中心认得 5D课程；只读账号的色块 `disabled=false`、底色加深、`strong` 用墨色 15.2px、光标 `pointer`，点开后详情弹窗里可编辑控件数为 0；只读账号看不到「添加商品」与操作菜单。
+- 小票文字用 `pymupdf` 抽出来核对：零售那张只有「脉轮精油（1001）¥300.00 / ¥150.00 × 2」且合计 ¥300.00；5D 那张只有「瑜伽垫（2001）¥1,000.00」；两张都**没有「自有 / 寄售」字样**。

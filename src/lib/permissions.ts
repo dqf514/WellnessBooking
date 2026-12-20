@@ -15,6 +15,8 @@ export type Capability =
   | "catalog.write"
   | "products.view"
   | "products.write"
+  | "retail.view"
+  | "retail.write"
   | "finance.view"
   | "finance.write"
   | "reports.view"
@@ -26,16 +28,16 @@ export type Capability =
 export const CAPABILITIES: Capability[] = [
   "dashboard.view", "bookings.view", "bookings.write", "members.view", "members.write", "records.write",
   "cards.write", "revenue.write", "catalog.view", "catalog.write", "products.view", "products.write",
-  "finance.view", "finance.write", "reports.view", "recycle.write", "recycle.view", "settings.view", "settings.write",
+  "retail.view", "retail.write", "finance.view", "finance.write", "reports.view", "recycle.write", "recycle.view", "settings.view", "settings.write",
 ];
 
 /** 本地兜底矩阵：服务端未返回 user.capabilities 时使用，正常情况以服务端为准。 */
 export const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
   admin: [...CAPABILITIES],
-  finance: ["dashboard.view", "bookings.view", "members.view", "catalog.view", "products.view", "products.write", "revenue.write", "finance.view", "finance.write", "reports.view", "recycle.write"],
-  frontdesk: ["dashboard.view", "bookings.view", "bookings.write", "members.view", "members.write", "records.write", "cards.write", "revenue.write", "catalog.view", "catalog.write", "products.view", "reports.view", "recycle.write"],
+  finance: ["dashboard.view", "bookings.view", "members.view", "catalog.view", "products.view", "products.write", "retail.view", "retail.write", "revenue.write", "finance.view", "finance.write", "reports.view", "recycle.write"],
+  frontdesk: ["dashboard.view", "bookings.view", "bookings.write", "members.view", "members.write", "records.write", "cards.write", "revenue.write", "catalog.view", "catalog.write", "products.view", "retail.view", "retail.write", "reports.view", "recycle.write"],
   teacher: ["dashboard.view", "bookings.view", "members.view", "records.write", "catalog.view"],
-  viewer: ["dashboard.view", "bookings.view", "members.view", "catalog.view", "products.view", "finance.view", "reports.view"],
+  viewer: ["dashboard.view", "bookings.view", "members.view", "catalog.view", "products.view", "retail.view", "finance.view", "reports.view"],
 };
 
 /** 判断角色（或服务端下发的能力清单）是否具备某项能力。 */
@@ -59,6 +61,7 @@ export const RESOURCE_CAPABILITIES: Record<string, Capability> = {
   courses: "catalog.write",
   sessions: "bookings.write",
   products: "products.write",
+  "retail-products": "retail.write",
   cards: "cards.write",
   bookings: "bookings.write",
   shares: "cards.write",

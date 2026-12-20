@@ -2,7 +2,7 @@ from .card_state import card_display_status
 from .category_service import label as category_label
 from .category_service import name_en as category_name_en
 from .category_service import tax_rate as category_tax_rate
-from .models import Booking, CardProduct, ClassSession, Course, Member, MemberCard, PaymentMethod, Room, Teacher, Transaction, TransactionCategory, User
+from .models import Booking, CardProduct, ClassSession, Course, Member, MemberCard, PaymentMethod, RetailProduct, RetailSale, RetailSaleItem, RetailStockMove, Room, Teacher, Transaction, TransactionCategory, User
 from .permissions import role_capabilities
 from .utils import dt, json_loads, today
 from .themes import resolve_theme
@@ -131,3 +131,23 @@ def transaction_category_dict(row: TransactionCategory) -> dict:
 def payment_method_dict(row: PaymentMethod) -> dict:
     """结账方式词典条目。"""
     return {"id": row.id, "code": row.code, "name": row.name, "name_en": row.name_en or "", "description": row.description or "", "sort_order": row.sort_order or 0, "active": bool(row.active)}
+
+
+def retail_product_dict(row: RetailProduct) -> dict:
+    """零售商品：库存、成本 / 结算价与供应商一并给出，商品列表与结算弹层共用。"""
+    return {"id": row.id, "code": row.code, "name": row.name, "name_en": row.name_en or "", "ownership": row.ownership, "unit": row.unit, "image_url": row.image_url or "", "price": round(float(row.price or 0), 2), "cost_price": round(float(row.cost_price or 0), 2), "supplier": row.supplier or "", "initial_stock": int(row.initial_stock or 0), "stock": int(row.stock or 0), "active": bool(row.active), "sort_order": int(row.sort_order or 0), "created_at": dt(row.created_at), "updated_at": dt(row.updated_at)}
+
+
+def retail_stock_move_dict(row: RetailStockMove) -> dict:
+    """出入库单据：带商品名与编号，列表页不再显示无意义的单据编号。"""
+    return {"id": row.id, "product_id": row.product_id, "product_name": row.product.name if row.product else "", "product_name_en": row.product.name_en if row.product else "", "product_code": row.product.code if row.product else "", "ownership": row.product.ownership if row.product else "", "unit": row.product.unit if row.product else "", "kind": row.kind, "quantity": int(row.quantity or 0), "total_cost": round(float(row.total_cost or 0), 2), "note": row.note or "", "created_by": row.created_by or "", "occurred_at": dt(row.occurred_at)}
+
+
+def retail_sale_item_dict(row: RetailSaleItem) -> dict:
+    """零售结算明细行：商品名与编号是结算当时的快照。"""
+    return {"id": row.id, "sale_id": row.sale_id, "product_id": row.product_id, "product_name": row.product_name, "product_code": row.product_code, "ownership": row.ownership, "is_5d": bool(row.is_5d), "unit_price": round(float(row.unit_price or 0), 2), "quantity": int(row.quantity or 0), "amount": round(float(row.amount or 0), 2), "tax_rate": round(float(row.tax_rate or 0), 4)}
+
+
+def retail_sale_dict(row: RetailSale) -> dict:
+    """零售结算单：带明细，消费记录列表与详情共用。"""
+    return {"id": row.id, "code": row.code, "member_id": row.member_id, "member_name": row.member.name if row.member else "", "payment_method": row.payment_method, "gross_amount": round(float(row.gross_amount or 0), 2), "discount_amount": round(float(row.discount_amount or 0), 2), "amount": round(float(row.amount or 0), 2), "tax_rate": round(float(row.tax_rate or 0), 4), "note": row.note or "", "status": row.status, "created_by": row.created_by or "", "occurred_at": dt(row.occurred_at), "cancelled_at": dt(row.cancelled_at), "cancelled_by": row.cancelled_by or "", "items": [retail_sale_item_dict(item) for item in row.items]}

@@ -23,6 +23,7 @@ from .models import (
     MemberRecord,
     MemberReminder,
     PaymentMethod,
+    RetailProduct,
     Room,
     RoomReservation,
     Teacher,
@@ -44,6 +45,7 @@ RESOURCE_MODELS = {
     "courses": Course,
     "sessions": ClassSession,
     "products": CardProduct,
+    "retail-products": RetailProduct,
     "cards": MemberCard,
     "bookings": Booking,
     "shares": MemberCardShare,
@@ -65,6 +67,7 @@ RESOURCE_LABELS = {
     "courses": "课程",
     "sessions": "排课",
     "products": "卡课产品",
+    "retail-products": "零售商品",
     "cards": "会员卡",
     "bookings": "已取消预约",
     "shares": "共享关系",
@@ -98,7 +101,7 @@ def _title(resource: str, row) -> str:
         return f"{row.full_name or row.username} · {row.username}"
     if resource == "members":
         return f"{row.name} · {row.phone}"
-    if resource in {"teachers", "rooms", "courses", "products", "api-keys"}:
+    if resource in {"teachers", "rooms", "courses", "products", "retail-products", "api-keys"}:
         return row.name
     if resource == "sessions":
         return f"{row.course.name} · {row.session_date} {row.start_time}"
@@ -140,6 +143,8 @@ def _subtitle(resource: str, row) -> str:
         return row.key_prefix
     if resource == "transaction-categories":
         return f"税率 {float(row.tax_rate or 0):g}%"
+    if resource == "retail-products":
+        return f"{row.code} · 库存 {int(row.stock or 0)}"
     if resource == "payment-methods":
         return row.description or row.name_en or ""
     return RESOURCE_LABELS[resource]
@@ -232,6 +237,10 @@ def _validate_restore(db: Session, resource: str, row, state: dict) -> None:
         duplicate = db.query(MemberCardShare).filter(MemberCardShare.id != row.id, MemberCardShare.card_id == row.card_id, MemberCardShare.member_id == row.member_id, MemberCardShare.deleted_at.is_(None)).first()
         if duplicate:
             raise HTTPException(400, "相同的有效共享关系已存在")
+    if resource == "retail-products":
+        duplicate = db.query(RetailProduct).filter(RetailProduct.id != row.id, RetailProduct.code == row.code, RetailProduct.deleted_at.is_(None)).first()
+        if duplicate:
+            raise HTTPException(400, f"商品编号 {row.code} 已被另一个在售商品占用，请先改编号再恢复")
     if resource == "sessions" and state.get("status", row.status) == "scheduled":
         if not row.course.active or not row.teacher.active or not row.room.active or row.course.deleted_at or row.teacher.deleted_at or row.room.deleted_at:
             raise HTTPException(400, "课程、教练或教室已停用，不能恢复为正常排课")

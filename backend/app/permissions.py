@@ -27,6 +27,8 @@ CAPABILITY_GROUPS = [
     ("catalog.write", "资源维护", "维护课程、教练与教室资料"),
     ("products.view", "产品查看", "查看卡课产品与价格"),
     ("products.write", "产品维护", "新建与修改卡课产品"),
+    ("retail.view", "零售查看", "查看零售商品、出入库记录与消费记录"),
+    ("retail.write", "零售维护", "维护零售商品、出入库单据与零售结算"),
     ("finance.view", "财务查看", "查看收支流水与对账单"),
     ("finance.write", "财务记账", "手工入账、修改与退款"),
     ("reports.view", "报表分析", "查看经营报表与营收构成"),
@@ -43,14 +45,15 @@ ROLE_CAPABILITIES: dict[str, set[str]] = {
     "admin": set(CAPABILITIES),
     "finance": {
         "dashboard.view", "bookings.view", "members.view", "catalog.view",
-        "products.view", "products.write", "revenue.write", "finance.view",
-        "finance.write", "reports.view", "recycle.write",
+        "products.view", "products.write", "retail.view", "retail.write",
+        "revenue.write", "finance.view", "finance.write", "reports.view",
+        "recycle.write",
     },
     "frontdesk": {
         "dashboard.view", "bookings.view", "bookings.write", "members.view",
         "members.write", "records.write", "cards.write", "revenue.write",
-        "catalog.view", "catalog.write", "products.view", "reports.view",
-        "recycle.write",
+        "catalog.view", "catalog.write", "products.view", "retail.view",
+        "retail.write", "reports.view", "recycle.write",
     },
     "teacher": {
         "dashboard.view", "bookings.view", "members.view", "records.write",
@@ -58,7 +61,7 @@ ROLE_CAPABILITIES: dict[str, set[str]] = {
     },
     "viewer": {
         "dashboard.view", "bookings.view", "members.view", "catalog.view",
-        "products.view", "finance.view", "reports.view",
+        "products.view", "retail.view", "finance.view", "reports.view",
     },
 }
 
@@ -114,6 +117,7 @@ RESOURCE_CAPABILITIES: dict[str, str] = {
     "courses": "catalog.write",
     "sessions": "bookings.write",
     "products": "products.write",
+    "retail-products": "retail.write",
     "cards": "cards.write",
     "bookings": "bookings.write",
     "shares": "cards.write",

@@ -1,7 +1,7 @@
 import type { Transaction } from "@/types";
 
 export const productCategories = ["group", "private", "annual", "workshop", "training"];
-export const financeCategories = ["group", "private", "annual", "workshop", "training", "enterprise", "misc"];
+export const financeCategories = ["group", "private", "annual", "workshop", "training", "enterprise", "5d", "retail", "misc"];
 const categoryCopy: Record<string, [string, string]> = {
   group: ["团课", "Group classes"],
   private: ["私教/评估", "PT / Assessment"],
@@ -11,6 +11,8 @@ const categoryCopy: Record<string, [string, string]> = {
   workshop: ["工作坊", "Workshops"],
   training: ["培训课", "Training"],
   enterprise: ["企业课", "Corporate"],
+  "5d": ["5D课程", "5D course"],
+  retail: ["零售商品", "Retail goods"],
   misc: ["杂项", "Miscellaneous"],
 };
 

@@ -75,9 +75,12 @@ def ensure_schema():
                 "legacy_flow_no": "VARCHAR(64) DEFAULT ''",
                 "legacy_business_type": "VARCHAR(40) DEFAULT ''",
                 "legacy_contract_no": "VARCHAR(64) DEFAULT ''",
+                "source": "VARCHAR(24) DEFAULT ''",
+                "is_5d": "BOOLEAN DEFAULT 0",
+                "retail_sale_id": "INTEGER REFERENCES retail_sales(id)",
             },
         }
-        soft_delete_tables = {"users", "members", "teachers", "rooms", "courses", "class_sessions", "card_products", "member_cards", "bookings", "member_card_shares", "experience_vouchers", "member_reminders", "room_reservations", "member_records", "member_documents", "transactions", "api_keys", "transaction_categories"}
+        soft_delete_tables = {"users", "members", "teachers", "rooms", "courses", "class_sessions", "card_products", "member_cards", "bookings", "member_card_shares", "experience_vouchers", "member_reminders", "room_reservations", "member_records", "member_documents", "transactions", "api_keys", "transaction_categories", "retail_products", "retail_sales"}
         for table in soft_delete_tables:
             additions.setdefault(table, {}).update({
                 "deleted_at": "DATETIME",
@@ -112,3 +115,10 @@ def ensure_constraints():
             connection.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ux_teachers_user_id ON teachers(user_id) WHERE user_id IS NOT NULL AND deleted_at IS NULL"))
         except Exception:  # noqa: BLE001 - 索引失败不应让整个服务无法启动
             logger.warning("教练账号唯一索引创建失败，请检查 teachers.user_id 是否存在重复数据")
+        # 零售商品编号在未删除范围内唯一（财务靠它区分供应商），回收站里的旧编号不占位。
+        try:
+            connection.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ux_retail_products_code ON retail_products(code) WHERE deleted_at IS NULL"))
+        except Exception:  # noqa: BLE001 - 索引失败不应让整个服务无法启动
+            logger.warning("零售商品编号唯一索引创建失败，请检查 retail_products.code 是否存在重复数据")
+        connection.execute(text("CREATE INDEX IF NOT EXISTS ix_retail_stock_moves_product ON retail_stock_moves(product_id, occurred_at)"))
+        connection.execute(text("CREATE INDEX IF NOT EXISTS ix_retail_sale_items_sale ON retail_sale_items(sale_id)"))
