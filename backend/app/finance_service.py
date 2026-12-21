@@ -194,6 +194,8 @@ def revenue_breakdown(db: Session, start: str, end: str, *, category: str = "", 
             "payment": row.payment_method,
             "kind": row.kind,
             "revenue_mode": mode,
+            # 这笔流水是不是 5D 课程里卖掉的零售：报表中心按它单独筛。
+            "is_5d": bool(getattr(row, "is_5d", False)),
         }
         if in_range:
             ledger_rows.append({

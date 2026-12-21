@@ -126,6 +126,7 @@ def _fact_transactions(db: Session, start: str, end: str) -> list[dict]:
             "product": item["product"] or "未指定产品", "member": item["member"] or "非会员", "advisor": item["advisor"] or "无顾问",
             "payment": payment_label(item["payment"]), "kind": KIND_LABELS.get(item["kind"], item["kind"]),
             "member_id": item["member_id"] if "member_id" in item else 0,
+            "is_5d": bool(item.get("is_5d")),
             "amount": round(item["amount"], 2), "cash_amount": round(item["cash_amount"], 2), "recognized": 0.0,
             "sales_amount": round(item["sales_amount"], 2), "refund_amount": round(item["refund_amount"], 2), "orders": 1,
         })
@@ -135,6 +136,7 @@ def _fact_transactions(db: Session, start: str, end: str) -> list[dict]:
             "product": item["product"] or "未指定产品", "member": item["member"] or "非会员", "advisor": item["advisor"] or "无顾问",
             "payment": payment_label(item["payment"]), "kind": KIND_LABELS.get(item["kind"], item["kind"]),
             "member_id": item["member_id"] if "member_id" in item else 0,
+            "is_5d": bool(item.get("is_5d")),
             "amount": 0.0, "cash_amount": 0.0, "recognized": round(item["recognized"], 2),
             "sales_amount": 0.0, "refund_amount": 0.0, "orders": 0,
         })
@@ -237,6 +239,11 @@ def _apply_filters(rows: list[dict], filters: dict) -> list[dict]:
     payment = str(filters.get("payment") or "").strip()
     if payment:
         result = [row for row in result if row.get("payment") == payment_label(payment)]
+    # 5D 课程：管理层要把 5D 课程里卖掉的零售单独查出来，按流水上的标记筛。
+    five_d = str(filters.get("five_d") or "").strip()
+    if five_d in {"1", "0", "true", "false"}:
+        wanted = five_d in {"1", "true"}
+        result = [row for row in result if bool(row.get("is_5d")) == wanted]
     member_id = int(filters.get("member_id") or 0)
     if member_id:
         result = [row for row in result if int(row.get("member_id") or 0) == member_id]
@@ -310,5 +317,6 @@ def report_options() -> dict:
             {"key": "category", "label": "类别", "options": [{"value": item["value"], "label": item["label"]} for item in dropdown_options()]},
             {"key": "course_type", "label": "课程类型", "options": [{"value": key, "label": label} for key, label in COURSE_TYPE_LABELS.items()]},
             {"key": "payment", "label": "结账方式", "options": [{"value": item["value"], "label": item["label"]} for item in payment_options()]},
+            {"key": "five_d", "label": "5D 课程", "options": [{"value": "", "label": "全部"}, {"value": "1", "label": "只看 5D"}, {"value": "0", "label": "只看非 5D"}]},
         ],
     }

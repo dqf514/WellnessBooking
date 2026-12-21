@@ -46,6 +46,8 @@ export function ReportsPage() {
   const [dimensions, setDimensions] = useState<string[]>(["month", "category"]);
   const [metrics, setMetrics] = useState<string[]>(["cash_amount", "recognized", "orders"]);
   const [payment, setPayment] = useState("");
+  // 5D 课程筛选：管理层要把 5D 课程里卖掉的零售单独查出来。
+  const [fiveD, setFiveD] = useState("");
   const [data, setData] = useState<ReportData | null>(null);
   const [table, setTable] = useState<ReportTable | null>(null);
   const [loading, setLoading] = useState(true);
@@ -66,6 +68,7 @@ export function ReportsPage() {
     try {
       const params = new URLSearchParams({ dataset, dimensions: dimensions.join(","), metrics: metrics.join(","), date_from: from, date_to: to });
       if (payment) params.set("payment", payment);
+      if (fiveD) params.set("five_d", fiveD);
       const result = await apiFetch<ReportTable>(`/api/admin/reports/table?${params.toString()}`);
       setTable(result);
       // 服务端会兜底补齐无效维度与指标，这里把实际生效的列同步回勾选状态，保证界面与表格一致。
@@ -75,7 +78,7 @@ export function ReportsPage() {
       if (nextMetrics.join(",") !== metrics.join(",")) setMetrics(nextMetrics);
     } catch (err) { setError(err instanceof Error ? err.message : local("报表加载失败", "Report load failed")); }
     finally { setLoading(false); }
-  }, [dataset, dimensions, metrics, from, to, payment, local]);
+  }, [dataset, dimensions, metrics, from, to, payment, fiveD, local]);
   useEffect(() => { void loadOptions(); }, [loadOptions]);
   useEffect(() => { if (tab === "overview") void load(); else void loadTable(); }, [tab, load, loadTable]);
   const maxHour = Math.max(1, ...(data?.hour.map((item) => item.value) ?? [1]));
@@ -104,6 +107,7 @@ export function ReportsPage() {
     setError("");
     const params = new URLSearchParams({ dataset, dimensions: dimensions.join(","), metrics: metrics.join(","), date_from: from, date_to: to });
     if (payment) params.set("payment", payment);
+    if (fiveD) params.set("five_d", fiveD);
     try { await downloadFile(`/api/admin/reports/table.xlsx?${params.toString()}`, `wellness-report-${dataset}-${from}-${to}.xlsx`); }
     catch (err) { setError(err instanceof Error ? err.message : local("导出失败", "Export failed")); }
   }
@@ -117,6 +121,7 @@ export function ReportsPage() {
       <div><span>{a("分组维度")}</span>{(activeDataset?.dimensions ?? []).map((item) => <button key={item.key} className={dimensions.includes(item.key) ? "picker-chip active" : "picker-chip"} type="button" onClick={() => toggle(dimensions, item.key, setDimensions)}>{item.label}</button>)}</div>
       <div><span>{a("统计指标")}</span>{(activeDataset?.metrics ?? []).map((item) => <button key={item.key} className={metrics.includes(item.key) ? "picker-chip active" : "picker-chip"} type="button" onClick={() => toggle(metrics, item.key, setMetrics)}>{item.label}</button>)}</div>
       {dataset === "transactions" && <div><span>{a("结账方式")}</span><select value={payment} onChange={(event) => setPayment(event.target.value)}><option value="">{local("全部结账方式", "All payment methods")}</option>{paymentOptions.map((value) => <option key={value} value={value}>{paymentLabel(value, local)}</option>)}</select></div>}
+      {dataset === "transactions" && <div><span>{local("5D 课程", "5D course")}</span><select value={fiveD} onChange={(event) => setFiveD(event.target.value)}><option value="">{local("全部", "All")}</option><option value="1">{local("只看 5D", "5D only")}</option><option value="0">{local("只看非 5D", "Non-5D only")}</option></select></div>}
       <div><span>{a("统计区间")}</span><input type="date" value={from} onChange={(event) => setFrom(event.target.value)}/><input type="date" value={to} onChange={(event) => setTo(event.target.value)}/><button className="button button-outline" type="button" onClick={() => void loadTable()}>{a("查询报表")}</button></div>
       <p>{activePreset?.description ?? activeDataset?.description ?? ""}</p>
     </section>}

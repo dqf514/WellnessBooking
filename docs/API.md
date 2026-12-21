@@ -1368,11 +1368,12 @@ ID 必须覆盖当前全部教练且不能重复，否则返回 `400`「请提�
 
 #### GET /api/admin/reports/table
 
-- **权限**：报表（`reports.view`）；**Query**：`dataset`（默认 `transactions`）、`dimensions`（逗号分隔的维度 key）、`metrics`（逗号分隔的指标 key）、`date_from`、`date_to`，以及可选筛选 `category`、`advisor`、`teacher`、`course_type`、`payment`、`member_id`、`keyword`。
+- **权限**：报表（`reports.view`）；**Query**：`dataset`（默认 `transactions`）、`dimensions`（逗号分隔的维度 key）、`metrics`（逗号分隔的指标 key）、`date_from`、`date_to`，以及可选筛选 `category`、`advisor`、`teacher`、`course_type`、`payment`、`member_id`、`keyword`、`five_d`。
 - **响应**：`{ dataset, dataset_name, columns, rows, totals, row_count }`。
 - `columns` 中 `kind="dimension"` 的列是分组维度，`kind="metric"` 的列是统计指标；`rows` 每行是一个维度组合，`totals` 是全量合计。
 - 指标汇总方式：`sum` 求和、`count` 计数、`avg` 平均（按非零样本）、`rate` 比率（`num`/`den`，返回百分数）。
 - 财务流水数据源中，流水类指标（合同金额、现金实收、退款金额、流水金额、笔数）按流水发生日期归属期间，确认营收按确认日期归属期间（每日均摊取摊销起始日），因此与 `/api/admin/reports` 的确认营收、现金实收口径一致。
+- `five_d`：`1` 只看 5D、`0` 只看非 5D、留空为全部。它按**流水上的 5D 标记**（`transactions.is_5d`）筛，与 `category=5d` 等价但更直接——管理层要查「5D 课程里卖掉了多少零售」时用这个；`GET /api/admin/reports/options` 的 `filters` 里也下发了这一项。
 
 ### 9.14 导出自定义报表 Excel
 
