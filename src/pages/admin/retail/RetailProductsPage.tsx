@@ -32,6 +32,8 @@ export function RetailProductsPage() {
   const [detail, setDetail] = useState<{ moves: RetailStockMove[]; sales: RetailSaleDetail[] } | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [form, setForm] = useState({ code: "", name: "", name_en: "", ownership: "own", unit: "件", price: "", cost_price: "", supplier: "", initial_stock: "0", sort_order: "0" });
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState("");
   const latestRequest = useRef(0);
 
   const load = useCallback(async () => {
@@ -51,23 +53,31 @@ export function RetailProductsPage() {
   }, [keyword, local, ownership]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (!photo) { setPhotoPreview(editing?.image_url ?? ""); return; }
+    const url = URL.createObjectURL(photo);
+    setPhotoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [editing, photo]);
   useEffect(() => { if (!error && !message) return; const timer = window.setTimeout(() => { setError(""); setMessage(""); }, 5000); return () => window.clearTimeout(timer); }, [error, message]);
 
   const sortValues = useMemo(() => ({ code: (row: RetailProduct) => row.code, name: (row: RetailProduct) => row.name, stock: (row: RetailProduct) => row.stock, price: (row: RetailProduct) => row.price }), []);
   const sort = useTableSort(items, "default", sortValues);
 
-  const chosen = useMemo(() => items.filter((item) => (picked[item.id] ?? 0) > 0), [items, picked]);
+  const chosen = useMemo(() => items.filter((item) => item.active && (picked[item.id] ?? 0) > 0), [items, picked]);
   const total = useMemo(() => chosen.reduce((sum, item) => sum + item.price * (picked[item.id] ?? 0), 0), [chosen, picked]);
   const totalCount = useMemo(() => chosen.reduce((sum, item) => sum + (picked[item.id] ?? 0), 0), [chosen, picked]);
 
   function openCreate() {
     setEditing(null);
     setForm({ code: "", name: "", name_en: "", ownership: ownership || "own", unit: "件", price: "", cost_price: "", supplier: "", initial_stock: "0", sort_order: "0" });
+    setPhoto(null);
     setFormOpen(true); setError("");
   }
   function openEdit(row: RetailProduct) {
     setEditing(row);
     setForm({ code: row.code, name: row.name, name_en: row.name_en, ownership: row.ownership, unit: row.unit, price: String(row.price), cost_price: String(row.cost_price), supplier: row.supplier, initial_stock: String(row.initial_stock), sort_order: String(row.sort_order) });
+    setPhoto(null);
     setFormOpen(true); setError("");
   }
 
@@ -77,11 +87,13 @@ export function RetailProductsPage() {
       if (editing) {
         // 商品编号是财务的对账键，创建后不允许改，编辑时不提交 code。
         await apiFetch(`/api/admin/retail/products/${editing.id}`, { method: "PATCH", json: { name: form.name, name_en: form.name_en, ownership: form.ownership, unit: form.unit, price: Number(form.price || 0), cost_price: Number(form.cost_price || 0), supplier: form.supplier, sort_order: Number(form.sort_order || 0) } });
+        if (photo) { const body = new FormData(); body.append("file", photo); await apiFetch(`/api/admin/retail/products/${editing.id}/photo`, { method: "POST", body }); }
       } else {
         await apiFetch("/api/admin/retail/products", { method: "POST", json: { code: form.code, name: form.name, name_en: form.name_en, ownership: form.ownership, unit: form.unit, price: Number(form.price || 0), cost_price: Number(form.cost_price || 0), supplier: form.supplier, initial_stock: Number(form.initial_stock || 0), sort_order: Number(form.sort_order || 0) } });
       }
       setMessage(local(editing ? "商品已更新" : "商品已创建", editing ? "Product updated" : "Product created"));
       setFormOpen(false);
+      setPhoto(null);
       await load();
     } catch (err) { setError(err instanceof Error ? err.message : local("保存失败", "Save failed")); }
     finally { setBusy(false); }
@@ -89,7 +101,11 @@ export function RetailProductsPage() {
 
   async function toggle(row: RetailProduct) {
     setError("");
-    try { await apiFetch(`/api/admin/retail/products/${row.id}/toggle`, { method: "POST" }); await load(); }
+    try {
+      await apiFetch(`/api/admin/retail/products/${row.id}/toggle`, { method: "POST" });
+      if (row.active) setPicked((current) => ({ ...current, [row.id]: 0 }));
+      await load();
+    }
     catch (err) { setError(err instanceof Error ? err.message : local("操作失败", "Action failed")); }
   }
 
@@ -117,7 +133,7 @@ export function RetailProductsPage() {
     catch (err) { setError(err instanceof Error ? err.message : local("导出失败", "Export failed")); }
   }
 
-  return <div>
+  return <div className={`retail-products-page ${chosen.length > 0 ? "has-cart" : ""}`}>
     <PageHeader title={local("零售商品 · 商品列表", "Retail goods · products")} actions={<>{canWrite && <button className="button button-primary" type="button" onClick={openCreate}><Icon name="plus" size={18}/>{local("添加商品", "Add product")}</button>}<Dropdown align="right" label={<><Icon name="download" size={17}/>{local("导出", "Export")}</>}><button className="dropdown-item" type="button" onClick={() => void exportExcel()}>{local("导出商品列表（Excel）", "Export products (Excel)")}</button></Dropdown></>}/>
     <section className="filter-panel">
       <Field label={local("商品归属", "Ownership")}>
@@ -140,12 +156,12 @@ export function RetailProductsPage() {
         <td><Badge tone={row.ownership === "own" ? "blue" : "neutral"}>{local(OWNERSHIP_LABELS[row.ownership][0], OWNERSHIP_LABELS[row.ownership][1])}</Badge></td>
         <td>{row.stock} {local(row.unit, row.unit)}</td>
         <td>{retailMoney(row.price)}</td>
-        <td>{canWrite ? <div className="retail-qty"><button className="button button-small button-outline" type="button" disabled={quantity <= 0} onClick={() => setQuantity(quantity - 1)}>−</button><NumberInput aria-label={local(`${row.name} 购买数量`, `${row.name} quantity`)} min={0} max={row.stock} value={quantity} onChange={(value) => setQuantity(Number(value) || 0)}/><button className="button button-small button-outline" type="button" disabled={quantity >= row.stock} onClick={() => setQuantity(quantity + 1)}>+</button></div> : <span>{quantity || "—"}</span>}</td>
-        <td>{canWrite && quantity > 0 ? <label className="retail-5d"><input type="checkbox" checked={!!fiveD[row.id]} aria-label={local(`${row.name} 来自 5D 课程`, `${row.name} sold inside a 5D course`)} onChange={(event) => setFiveD((current) => ({ ...current, [row.id]: event.target.checked }))}/>{local("5D", "5D")}</label> : <span className="muted">—</span>}</td>
+        <td>{canWrite && row.active ? <div className="retail-qty"><button className="button button-small button-outline" type="button" disabled={quantity <= 0} onClick={() => setQuantity(quantity - 1)}>−</button><NumberInput aria-label={local(`${row.name} 购买数量`, `${row.name} quantity`)} min={0} max={row.stock} value={quantity} onChange={(value) => setQuantity(Number(value) || 0)}/><button className="button button-small button-outline" type="button" disabled={quantity >= row.stock} onClick={() => setQuantity(quantity + 1)}>+</button></div> : <span className="muted">{!row.active && canWrite ? local("已下架", "Off shelf") : quantity || "—"}</span>}</td>
+        <td>{canWrite && row.active && quantity > 0 ? <label className="retail-5d"><input type="checkbox" checked={!!fiveD[row.id]} aria-label={local(`${row.name} 来自 5D 课程`, `${row.name} sold inside a 5D course`)} onChange={(event) => setFiveD((current) => ({ ...current, [row.id]: event.target.checked }))}/>{local("5D", "5D")}</label> : <span className="muted">—</span>}</td>
         <td className={quantity > 0 ? "amount-cell" : "muted"}>{quantity > 0 ? retailMoney(row.price * quantity) : "—"}</td>
         <td><Badge tone={row.active ? "green" : "neutral"}>{row.active ? local("已上架", "On shelf") : local("已下架", "Off shelf")}</Badge></td>
         <td><div className="table-actions">
-          {canWrite && <Dropdown align="right" label={<><Icon name="sliders" size={15}/>{local("操作", "Actions")}</>}>
+          {canWrite && <Dropdown portal align="right" label={<><Icon name="sliders" size={15}/>{local("操作", "Actions")}</>}>
             <button className="dropdown-item" type="button" onClick={() => openEdit(row)}>{local("编辑", "Edit")}</button>
             <button className="dropdown-item" type="button" onClick={() => void toggle(row)}>{row.active ? local("下架", "Take off shelf") : local("上架", "Put on shelf")}</button>
             <div className="dropdown-separator"/>
@@ -179,6 +195,7 @@ export function RetailProductsPage() {
         <Field label={local("供应商名称（选填）", "Supplier (optional)")}><input value={form.supplier} onChange={(event) => setForm({ ...form, supplier: event.target.value })}/></Field>
         {!editing && <Field label={local("期初库存", "Opening stock")} hint={local("会写一张期初单据；之后的库存变动都走「出库 / 入库 / 报损 / 赠送」", "Creates an opening-stock record; later changes go through the stock actions")}><NumberInput min={0} value={form.initial_stock} onChange={(value) => setForm({ ...form, initial_stock: value })}/></Field>}
         <Field label={local("排序编号", "Sort order")} hint={local("数字小的排在前面", "Lower numbers come first")}><NumberInput min={0} value={form.sort_order} onChange={(value) => setForm({ ...form, sort_order: value })}/></Field>
+        {editing && <Field label={local("商品图片", "Product image")} hint={local("建议 200×200、小于 100KB；支持 PNG、JPG、WebP，最大 6MB", "200×200 and under 100KB recommended; PNG, JPG or WebP up to 6MB")} className="span-two"><div className="retail-photo-editor">{photoPreview ? <img src={photoPreview} alt={local(form.name, form.name_en)}/> : <span>{local("暂无图片", "No image")}</span>}<label className="profile-upload"><Icon name="plus" size={16}/><span>{local(photo ? "重新选择图片" : "选择并上传图片", photo ? "Choose another image" : "Choose and upload image")}</span><input type="file" accept=".png,.jpg,.jpeg,.webp" disabled={busy} onChange={(event) => setPhoto(event.target.files?.[0] ?? null)}/></label>{photo && <small>{photo.name}</small>}</div></Field>}
         {!editing && <p className="form-help span-two">{local("商品图片在保存后于「操作 → 编辑」里上传：建议 200×200、小于 100KB、jpg 或 png。", "Upload the product image after saving, under Actions → Edit: 200×200, under 100KB, jpg or png recommended.")}</p>}
         <button className="button button-primary button-full span-two" disabled={busy} type="submit">{busy ? local("保存中…", "Saving…") : local("保存商品", "Save product")}</button>
       </form>

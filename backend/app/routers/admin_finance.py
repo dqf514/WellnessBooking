@@ -253,6 +253,8 @@ def refund_transaction(transaction_id: int, payload: dict = Body(...), db: Sessi
     original = db.get(Transaction, transaction_id)
     if not original or original.status != "paid" or original.amount <= 0 or original.kind not in {"purchase", "upgrade", "manual"} or original.deleted_at is not None:
         raise HTTPException(400, "该流水不可退款")
+    if original.source == "retail":
+        raise HTTPException(400, "零售结算请到「零售商品 → 消费记录」撤销整单，以同步退回库存并取消全部关联流水")
     amount = as_float(payload.get("amount", original.amount), "退款金额")
     if amount <= 0 or amount > original.amount:
         raise HTTPException(400, "退款金额不合法")

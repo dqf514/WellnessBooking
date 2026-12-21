@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useLanguage } from "@/context/LanguageContext";
 
 export type IconName = "calendar" | "users" | "room" | "card" | "chart" | "settings" | "home" | "user" | "plus" | "search" | "close" | "arrow" | "check" | "clock" | "phone" | "logout" | "menu" | "download" | "money" | "book" | "bell" | "database" | "chevron" | "refresh" | "qr" | "scan" | "globe" | "expand" | "sun" | "moon" | "palette" | "sliders" | "pin" | "copy" | "compass" | "camera" | "bag" | "box" | "receipt";
@@ -100,17 +101,42 @@ export function LogoutConfirm({ title, description, cancelLabel, confirmLabel, o
 export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "green" | "red" | "amber" | "blue" }) { return <span className={`badge badge-${tone}`}>{children}</span>; }export function Empty({ children }: { children: ReactNode }) { return <div className="empty-state"><Icon name="calendar" size={28} /><p>{children}</p></div>; }
 export function Spinner() { const { t } = useLanguage(); return <div className="loading-state" role="status"><span className="spinner" />{t("loading")}</div>; }
 
-/** 通用下拉菜单：点击外部自动收起，供筛选与导出等多选项复用。 */
-export function Dropdown({ label, children, align = "left", className = "" }: { label: ReactNode; children: ReactNode; align?: "left" | "right"; className?: string }) {
+/** 通用下拉菜单：表格内可切到 body 浮层，避免被滚动容器裁切。 */
+export function Dropdown({ label, children, align = "left", className = "", portal = false }: { label: ReactNode; children: ReactNode; align?: "left" | "right"; className?: string; portal?: boolean }) {
   const [open, setOpen] = useState(false);
+  const [menuStyle, setMenuStyle] = useState<CSSProperties>({});
   const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
-    const handler = (event: MouseEvent) => { if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false); };
+    const handler = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (ref.current && !ref.current.contains(target) && !menuRef.current?.contains(target)) setOpen(false);
+    };
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
     document.addEventListener("mousedown", handler);
     document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("mousedown", handler); document.removeEventListener("keydown", onKey); };
   }, [open]);
-  return <div className={`dropdown ${className}`} ref={ref}><button type="button" className="dropdown-trigger" aria-expanded={open} onClick={() => setOpen((value) => !value)}>{label}<Icon name="chevron" size={13}/></button>{open && <div className={`dropdown-menu dropdown-${align}`} role="menu">{children}</div>}</div>;
+  useLayoutEffect(() => {
+    if (!open || !portal) return;
+    const update = () => {
+      const trigger = ref.current?.getBoundingClientRect();
+      if (!trigger) return;
+      const menu = menuRef.current;
+      const width = menu?.offsetWidth || 190;
+      const height = menu?.offsetHeight || 0;
+      const preferredLeft = align === "right" ? trigger.right - width : trigger.left;
+      const left = Math.max(8, Math.min(preferredLeft, window.innerWidth - width - 8));
+      const below = trigger.bottom + 6;
+      const top = below + height <= window.innerHeight - 8 ? below : Math.max(8, trigger.top - height - 6);
+      setMenuStyle({ top, left });
+    };
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => { window.removeEventListener("resize", update); window.removeEventListener("scroll", update, true); };
+  }, [align, open, portal]);
+  const menu = <div ref={menuRef} className={`dropdown-menu dropdown-${align} ${portal ? "dropdown-portal" : ""}`} style={portal ? menuStyle : undefined} role="menu" onClick={(event) => { if ((event.target as HTMLElement).closest(".dropdown-item")) setOpen(false); }}>{children}</div>;
+  return <div className={`dropdown ${className}`} ref={ref}><button type="button" className="dropdown-trigger" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((value) => !value)}>{label}<Icon name="chevron" size={13}/></button>{open && (portal ? createPortal(menu, document.body) : menu)}</div>;
 }

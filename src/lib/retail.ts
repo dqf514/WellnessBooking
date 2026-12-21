@@ -51,6 +51,7 @@ export interface RetailSaleItem {
   unit_price: number;
   quantity: number;
   amount: number;
+  received_amount: number;
   tax_rate: number;
 }
 

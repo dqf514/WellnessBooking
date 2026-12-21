@@ -452,8 +452,11 @@ def _receipt_retail_lines(items: list[dict], context: dict, *, strong: bool = Fa
         story.append(row)
         story.append(_p(detail, 7.5, MUTED))
         story.append(Spacer(1, 1 * mm))
-    if float(context.get("discount_amount") or 0):
-        story.append(LabeledAmount("折扣", f"-{_money(float(context['discount_amount']))}", size=8))
+    adjustment = float(context.get("discount_amount") or 0)
+    if adjustment > 0:
+        story.append(LabeledAmount("折扣 / 调整", f"-{_money(adjustment)}", size=8))
+    elif adjustment < 0:
+        story.append(LabeledAmount("加价 / 调整", f"+{_money(abs(adjustment))}", size=8))
     return story
 
 
@@ -700,8 +703,8 @@ def receipt_pdf(row: Transaction, settings: AppSettings | None, db: Session | No
             items = [item for item in db.query(RetailSaleItem).filter(RetailSaleItem.sale_id == sale.id).all() if bool(item.is_5d) == bool(row.is_5d)]
             if items:
                 context["items"] = [{"name": item.product_name, "code": item.product_code, "quantity": item.quantity, "unit_price": item.unit_price, "amount": item.amount} for item in items]
-                # 折扣按金额比例摊到两笔上，这里只摊属于本笔的那一份。
-                context["discount_amount"] = round(float(sale.discount_amount or 0) * (float(row.amount) / float(sale.amount)), 2) if float(sale.amount or 0) > 0 else 0.0
+                # 用本笔商品小计与流水的差额呈现折扣或抹零，保证小票逐项能核对到合计。
+                context["discount_amount"] = round(sum(float(item.amount or 0) for item in items) - float(row.amount or 0), 2)
                 context["item"] = f"零售结算 {sale.code} · {len(items)} 件商品"
     builder = {"modern": _receipt_modern, "minimal": _receipt_minimal}.get(config["template"], _receipt_classic)
     page_height = 0.0

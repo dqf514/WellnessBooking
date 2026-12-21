@@ -16,10 +16,10 @@ from ..export_service import build_table_workbook
 from ..log_util import audit
 from ..recycle_service import move_to_recycle
 from ..models import Member, RetailProduct, RetailSale, RetailSaleItem, RetailStockMove, User
-from ..retail_service import RETAIL_CATEGORY, RETAIL_UNITS, STOCK_DECREASE_KINDS, STOCK_KIND_LABELS, STOCK_MOVE_KINDS, add_stock, cancel_sale, checkout, code_exists, move_total_cost, normalize_code, normalize_name, normalize_ownership, normalize_unit, take_stock
+from ..retail_service import FIVE_D_CATEGORY, RETAIL_CATEGORY, RETAIL_UNITS, STOCK_DECREASE_KINDS, STOCK_KIND_LABELS, STOCK_MOVE_KINDS, add_stock, cancel_sale, checkout, code_exists, move_total_cost, nonnegative_money, normalize_code, normalize_name, normalize_ownership, normalize_unit, take_stock
 from ..serializers import retail_product_dict, retail_sale_dict, retail_stock_move_dict
 from ..upload_service import image_size, remove_upload, save_image
-from ..utils import as_bool, as_float, as_int, clean_payload, valid_date
+from ..utils import as_bool, as_int, clean_payload, valid_date
 
 router = APIRouter(prefix="/api/admin/retail", tags=["admin-retail"])
 
@@ -65,15 +65,17 @@ def create_product(payload: dict = Body(...), db: Session = Depends(get_db), use
     code = normalize_code(payload.get("code"))
     if code_exists(db, code):
         raise HTTPException(400, "该商品编号已存在，请换一个")
-    initial = max(0, as_int(payload.get("initial_stock"), "期初库存", default=0))
+    initial = as_int(payload.get("initial_stock"), "期初库存", default=0)
+    if initial < 0:
+        raise HTTPException(400, "期初库存不能为负数")
     row = RetailProduct(
         code=code,
         name=normalize_name(payload.get("name")),
         name_en=str(payload.get("name_en", "")).strip()[:160],
         ownership=normalize_ownership(payload.get("ownership")),
         unit=normalize_unit(payload.get("unit")),
-        price=round(as_float(payload.get("price"), "单价", default=0), 2),
-        cost_price=round(as_float(payload.get("cost_price"), "成本/结算价", default=0), 2),
+        price=nonnegative_money(payload.get("price"), "单价"),
+        cost_price=nonnegative_money(payload.get("cost_price"), "成本/结算价"),
         supplier=str(payload.get("supplier", "")).strip()[:120],
         initial_stock=initial,
         stock=initial,
@@ -103,9 +105,9 @@ def update_product(product_id: int, payload: dict = Body(...), db: Session = Dep
     if "unit" in changes:
         changes["unit"] = normalize_unit(changes["unit"])
     if "price" in changes:
-        changes["price"] = round(as_float(changes["price"], "单价", default=0), 2)
+        changes["price"] = nonnegative_money(changes["price"], "单价")
     if "cost_price" in changes:
-        changes["cost_price"] = round(as_float(changes["cost_price"], "成本/结算价", default=0), 2)
+        changes["cost_price"] = nonnegative_money(changes["cost_price"], "成本/结算价")
     if "supplier" in changes:
         changes["supplier"] = str(changes["supplier"]).strip()[:120]
     if "sort_order" in changes:
@@ -137,6 +139,7 @@ def stock_move(product_id: int, payload: dict = Body(...), db: Session = Depends
     if kind not in STOCK_MOVE_KINDS or kind == "initial":
         raise HTTPException(400, "请选择有效的出入库类型")
     quantity = quantity_of(payload)
+    stock_after = int(row.stock or 0) + (-quantity if kind in STOCK_DECREASE_KINDS else quantity)
     if kind in STOCK_DECREASE_KINDS:
         take_stock(db, row, quantity)
     else:
@@ -144,7 +147,7 @@ def stock_move(product_id: int, payload: dict = Body(...), db: Session = Depends
     total_cost = move_total_cost(row, quantity, payload.get("total_cost"))
     move = RetailStockMove(product_id=row.id, kind=kind, quantity=quantity, total_cost=total_cost, note=str(payload.get("note", "")).strip(), created_by=user.full_name or user.username)
     db.add(move)
-    audit(db, user, "retail", kind, "retail_product", row.id, {"quantity": quantity, "total_cost": total_cost, "stock": row.stock})
+    audit(db, user, "retail", kind, "retail_product", row.id, {"quantity": quantity, "total_cost": total_cost, "stock": stock_after})
     db.commit()
     db.refresh(row)
     return {"ok": True, "product": retail_product_dict(row), "move": retail_stock_move_dict(move)}
@@ -159,7 +162,9 @@ def product_moves(product_id: int, db: Session = Depends(get_db), _: User = Depe
     sales = {item.sale_id for item in items}
     sale_rows = db.query(RetailSale).filter(RetailSale.id.in_(sales)).order_by(RetailSale.occurred_at.desc()).all() if sales else []
     sale_map = {sale.id: sale for sale in sale_rows}
-    sales_detail = [{"sale_code": sale_map[item.sale_id].code, "occurred_at": sale_map[item.sale_id].occurred_at.strftime("%Y-%m-%d %H:%M"), "quantity": item.quantity, "amount": round(float(item.amount), 2), "is_5d": bool(item.is_5d), "status": sale_map[item.sale_id].status} for item in items if item.sale_id in sale_map]
+    sale_payloads = {sale_id: retail_sale_dict(sale) for sale_id, sale in sale_map.items()}
+    allocated_items = {(sale_id, item["id"]): item for sale_id, payload in sale_payloads.items() for item in payload["items"]}
+    sales_detail = [{"sale_code": sale_map[item.sale_id].code, "occurred_at": sale_map[item.sale_id].occurred_at.strftime("%Y-%m-%d %H:%M"), "quantity": item.quantity, "amount": allocated_items[(item.sale_id, item.id)]["received_amount"], "is_5d": bool(item.is_5d), "status": sale_map[item.sale_id].status} for item in items if item.sale_id in sale_map]
     return {"product": retail_product_dict(row), "moves": [retail_stock_move_dict(move) for move in moves], "sales": sales_detail}
 
 
@@ -194,24 +199,26 @@ def list_sales(keyword: str = Query(""), date_from: str = Query(""), date_to: st
         query = query.filter(RetailSale.occurred_at >= datetime.fromisoformat(f"{valid_date(date_from)}T00:00:00"))
     if date_to:
         query = query.filter(RetailSale.occurred_at <= datetime.fromisoformat(f"{valid_date(date_to)}T23:59:59"))
+    if ownership or five_d in {"1", "0"} or keyword.strip():
+        query = query.join(RetailSaleItem, RetailSaleItem.sale_id == RetailSale.id)
+    if ownership:
+        query = query.filter(RetailSaleItem.ownership == ownership)
     if five_d in {"1", "0"}:
         query = query.filter(RetailSaleItem.is_5d == (five_d == "1"))
     if keyword.strip():
         term = f"%{keyword.strip()}%"
         query = query.filter((RetailSaleItem.product_name.like(term)) | (RetailSaleItem.product_code.like(term)) | (RetailSale.code.like(term)))
-    rows = query.order_by(RetailSale.occurred_at.desc(), RetailSale.id.desc()).limit(500).all()
+    rows = query.distinct().order_by(RetailSale.occurred_at.desc(), RetailSale.id.desc()).limit(500).all()
     items = []
     for sale in rows:
         data = retail_sale_dict(sale)
-        # 按「自有 / 寄售」与「是否 5D」把不属于这个口径的明细行滤掉；
-        # 一单里全都滤掉了就整单不显示，否则前台会看到一张空行表。
         if ownership or five_d in {"1", "0"}:
             data["items"] = [item for item in data["items"] if (not ownership or item["ownership"] == ownership) and (five_d not in {"1", "0"} or bool(item["is_5d"]) == (five_d == "1"))]
             if not data["items"]:
                 continue
-            data["amount"] = round(sum(float(item["amount"]) for item in data["items"]), 2)
+            data["amount"] = round(sum(float(item["received_amount"]) for item in data["items"]), 2)
         items.append(data)
-    return {"items": items, "total_amount": round(sum(float(row.amount) for row in rows if row.status == "paid"), 2)}
+    return {"items": items, "total_amount": round(sum(float(row["amount"]) for row in items if row["status"] == "paid"), 2)}
 
 
 @router.get("/sales/{sale_id}")
@@ -228,10 +235,10 @@ def retail_checkout(payload: dict = Body(...), db: Session = Depends(get_db), us
     raw_items = payload.get("items") or []
     if not isinstance(raw_items, list):
         raise HTTPException(400, "结算明细格式不正确")
-    items = [{"product_id": item.get("product_id"), "quantity": item.get("quantity"), "unit_price": item.get("unit_price"), "is_5d": bool(item.get("is_5d"))} for item in raw_items if isinstance(item, dict)]
+    items = [{"product_id": item.get("product_id"), "quantity": item.get("quantity"), "unit_price": item.get("unit_price"), "is_5d": item.get("is_5d", False)} for item in raw_items if isinstance(item, dict)]
     member_id = payload.get("member_id") or None
     if member_id:
-        member = db.get(Member, int(member_id))
+        member = db.get(Member, as_int(member_id, "会员 ID"))
         if not member or member.deleted_at is not None:
             raise HTTPException(404, "会员不存在")
     sale = checkout(db, items, payload, user)
@@ -252,6 +259,14 @@ def retail_sale_cancel(sale_id: int, db: Session = Depends(get_db), user: User =
     db.commit()
     db.refresh(row)
     return retail_sale_dict(row)
+
+
+@router.delete("/sales/{sale_id}")
+def retail_sale_delete(sale_id: int, db: Session = Depends(get_db), user: User = Depends(require_retail_write)):
+    row = db.get(RetailSale, sale_id)
+    if not row or row.deleted_at is not None:
+        raise HTTPException(404, "消费记录不存在")
+    return move_to_recycle(db, "retail-sales", sale_id, user)
 
 
 @router.post("/products/{product_id}/photo")
@@ -301,16 +316,17 @@ def export_sales(ownership: str = Query(""), five_d: str = Query(""), date_from:
     sales = query.order_by(RetailSale.occurred_at.desc()).limit(2000).all()
     data: list[list] = []
     for sale in sales:
-        for item in db.query(RetailSaleItem).filter(RetailSaleItem.sale_id == sale.id).all():
-            if ownership and item.ownership != ownership:
+        payload = retail_sale_dict(sale)
+        for item in payload["items"]:
+            if ownership and item["ownership"] != ownership:
                 continue
-            if five_d in {"1", "0"} and bool(item.is_5d) != (five_d == "1"):
+            if five_d in {"1", "0"} and bool(item["is_5d"]) != (five_d == "1"):
                 continue
-            data.append([sale.occurred_at.strftime("%Y-%m-%d %H:%M"), item.product_name, item.product_code, OWNERSHIP_LABELS.get(item.ownership, item.ownership), "5D" if item.is_5d else "", round(float(item.unit_price), 2), int(item.quantity), round(float(item.amount), 2), sale.payment_method, sale.member.name if sale.member else "", sale.code])
+            data.append([sale.occurred_at.strftime("%Y-%m-%d %H:%M"), item["product_name"], item["product_code"], OWNERSHIP_LABELS.get(item["ownership"], item["ownership"]), "5D" if item["is_5d"] else "", item["unit_price"], item["quantity"], item["received_amount"], sale.payment_method, sale.member.name if sale.member else "", sale.code])
     return Response(content=build_table_workbook("消费记录", ["购买时间", "商品名称", "商品编号", "自有/寄售", "5D", "单价", "数量", "实收", "结账方式", "会员姓名", "销售单号"], data, [20, 28, 16, 14, 8, 12, 10, 12, 16, 16, 20]), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Cache-Control": "no-store"})
 
 
 @router.get("/categories/retail-tax")
 def retail_tax_rate(_: User = Depends(require_retail_view)):
     """零售税率（价内 %）：结算弹层显示用，取自类别词典里的「零售商品」。"""
-    return {"category": RETAIL_CATEGORY, "tax_rate": category_tax_rate(RETAIL_CATEGORY)}
+    return {"category": RETAIL_CATEGORY, "tax_rate": category_tax_rate(RETAIL_CATEGORY), "category_5d": FIVE_D_CATEGORY, "tax_rate_5d": category_tax_rate(FIVE_D_CATEGORY)}

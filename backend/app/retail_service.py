@@ -1,11 +1,4 @@
-"""零售商品板块：商品、出入库、结算入账。
-
-零售商品与卡课产品是两回事：这里是场馆自售的实物商品（精油、瑜伽垫、饮品……），
-有库存、有出入库单据、有一次性销售。结算时按「是否来自 5D 课程」分成两笔流水
-（类别分别是 `retail` 与 `5d`），这样报表能单独查出 5D 课程里卖掉了多少零售。
-
-库存变更一律走条件 UPDATE（`stock >= n`），影响行数不为 1 就抛 400，避免并发超卖。
-"""
+"""零售商品板块：商品、出入库、结算入账。"""
 from __future__ import annotations
 
 import json
@@ -16,25 +9,21 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from .category_service import tax_rate as category_tax_rate
+from .finance_service import resolve_entry_options, resolve_revenue_details
 from .models import RetailProduct, RetailSale, RetailSaleItem, RetailStockMove, Transaction, User
+from .payment_service import is_on_account, resolve as resolve_payment_method
+from .utils import as_bool, as_float, as_int, today
 
-# 商品单位（勤鸟那一套），后台下拉直接用它，不另建词典。
 RETAIL_UNITS = ("瓶", "件", "个", "听", "盒", "箱", "条", "份", "杯")
-
-# 自有商品 / 寄售商品（供应商的货）。
 OWNERSHIP_VALUES = ("own", "consign")
-
 RETAIL_CATEGORY = "retail"
 FIVE_D_CATEGORY = "5d"
-# 出入库单据类型：入库加库存，出库 / 报损 / 赠送减库存，期初只记账不改库存。
 STOCK_MOVE_KINDS = ("inbound", "outbound", "loss", "gift", "initial")
 STOCK_DECREASE_KINDS = ("outbound", "loss", "gift")
-
 STOCK_KIND_LABELS = {"inbound": "入库", "outbound": "出库", "loss": "报损", "gift": "赠送", "initial": "期初库存"}
 
 
 def normalize_code(value: str) -> str:
-    """商品编号：去掉空白，至少三位。财务用它区分不同供应商的产品。"""
     code = str(value or "").strip()
     if not code:
         raise HTTPException(400, "请填写商品编号")
@@ -64,6 +53,13 @@ def normalize_unit(value: str) -> str:
     return unit if unit in RETAIL_UNITS else (unit[:16] if unit else "件")
 
 
+def nonnegative_money(value, field: str, default: float = 0) -> float:
+    number = round(as_float(value, field, default=default), 2)
+    if number < 0:
+        raise HTTPException(400, f"{field}不能为负数")
+    return number
+
+
 def code_exists(db: Session, code: str, exclude_id: int = 0) -> bool:
     query = db.query(RetailProduct.id).filter(RetailProduct.code == code, RetailProduct.deleted_at.is_(None))
     if exclude_id:
@@ -72,7 +68,6 @@ def code_exists(db: Session, code: str, exclude_id: int = 0) -> bool:
 
 
 def take_stock(db: Session, product: RetailProduct, quantity: int) -> None:
-    """扣库存：条件 UPDATE，扣不动就说明库存不够（或并发被别人先扣了）。"""
     changed = db.query(RetailProduct).filter(RetailProduct.id == product.id, RetailProduct.stock >= quantity).update({RetailProduct.stock: RetailProduct.stock - quantity}, synchronize_session=False)
     if changed != 1:
         raise HTTPException(400, f"「{product.name}」库存不足，当前库存 {product.stock}")
@@ -83,86 +78,101 @@ def add_stock(db: Session, product: RetailProduct, quantity: int) -> None:
 
 
 def sale_code() -> str:
-    """销售单号：RS + 日期 + 4 位随机，肉眼可读且不重复。"""
-    return f"RS{datetime.now().strftime('%Y%m%d')}{uuid.uuid4().hex[:4].upper()}"
+    return f"RS{datetime.now().strftime('%Y%m%d')}{uuid.uuid4().hex[:12].upper()}"
+
+
+def received_amounts(sale: RetailSale, items: list[RetailSaleItem] | None = None) -> dict[int, float]:
+    rows = sorted(items if items is not None else list(sale.items), key=lambda item: item.id)
+    gross = round(sum(float(item.amount or 0) for item in rows), 2)
+    remaining = round(float(sale.amount or 0), 2)
+    result: dict[int, float] = {}
+    for index, item in enumerate(rows):
+        if index == len(rows) - 1:
+            value = remaining
+        else:
+            value = round(float(sale.amount or 0) * (float(item.amount or 0) / gross), 2) if gross > 0 else 0.0
+        result[item.id] = value
+        remaining = round(remaining - value, 2)
+    return result
 
 
 def checkout(db: Session, items: list[dict], payload: dict, user: User) -> RetailSale:
-    """一次零售结算：扣库存 → 建销售单与明细 → 按 5D 与否分两笔流水入账。
-
-    整单在一个事务里，任何一步失败都回滚，不会出现「扣了库存没入账」。
-    """
     if not items:
         raise HTTPException(400, "请先选择要结算的商品")
-    payment_method = str(payload.get("payment_method") or "cash").strip()
+    payment_method = resolve_payment_method(db, str(payload.get("payment_method") or "cash").strip())
     member_id = payload.get("member_id") or None
     note = str(payload.get("note") or "").strip()
-    tax = float(payload.get("tax_rate") or category_tax_rate(RETAIL_CATEGORY))
-    if not 0 <= tax <= 100:
-        raise HTTPException(400, "税率需在 0 到 100 之间")
+    retail_tax = nonnegative_money(payload.get("tax_rate"), "零售税率", category_tax_rate(RETAIL_CATEGORY))
+    five_d_tax = nonnegative_money(payload.get("tax_rate_5d"), "5D 税率", category_tax_rate(FIVE_D_CATEGORY))
+    for rate in (retail_tax, five_d_tax):
+        if rate > 100:
+            raise HTTPException(400, "税率需在 0 到 100 之间")
+    record_cash, revenue_mode = resolve_entry_options(payload)
+    revenue_start_on, revenue_days = resolve_revenue_details(payload, revenue_mode, today(), 365)
+    if is_on_account(payment_method):
+        record_cash = False
+    if not record_cash and revenue_mode == "none":
+        raise HTTPException(400, "入流水和入营收至少需要选择一项")
 
-    sale = RetailSale(code=sale_code(), member_id=member_id, payment_method=payment_method, tax_rate=round(tax, 4), note=note, status="paid", created_by=user.full_name or user.username)
+    sale = RetailSale(code=sale_code(), member_id=member_id, payment_method=payment_method, tax_rate=retail_tax, note=note, status="paid", created_by=user.full_name or user.username)
     db.add(sale)
     db.flush()
 
     gross = 0.0
-    transaction_ids: list[int] = []
-    # 按「是否 5D」把明细分组入账：5D 课程里卖掉的零售要能单独查出来。
-    buckets: dict[bool, list[tuple[RetailSaleItem, float]]] = {True: [], False: []}
+    buckets: dict[bool, list[tuple[RetailSaleItem, float]]] = {False: [], True: []}
     for item in items:
-        product = db.get(RetailProduct, int(item.get("product_id") or 0))
+        product = db.get(RetailProduct, as_int(item.get("product_id"), "商品 ID", default=0))
         if not product or product.deleted_at is not None:
             raise HTTPException(404, "商品不存在")
-        quantity = int(item.get("quantity") or 0)
+        quantity = as_int(item.get("quantity"), "购买数量", default=0)
         if quantity <= 0:
             raise HTTPException(400, f"「{product.name}」的购买数量要大于 0")
         if not product.active:
             raise HTTPException(400, f"「{product.name}」已下架，不能结算")
+        unit_price = nonnegative_money(item.get("unit_price"), f"「{product.name}」单价", float(product.price or 0)) if item.get("unit_price") is not None else round(float(product.price or 0), 2)
         take_stock(db, product, quantity)
-        unit_price = round(float(item.get("unit_price") if item.get("unit_price") is not None else product.price), 2)
         amount = round(unit_price * quantity, 2)
-        is_5d = bool(item.get("is_5d"))
-        row = RetailSaleItem(sale_id=sale.id, product_id=product.id, product_name=product.name, product_code=product.code, ownership=product.ownership, is_5d=is_5d, unit_price=unit_price, quantity=quantity, amount=amount, tax_rate=round(tax, 4))
+        is_5d = as_bool(item.get("is_5d"), "5D 标记") if "is_5d" in item else False
+        row = RetailSaleItem(sale_id=sale.id, product_id=product.id, product_name=product.name, product_code=product.code, ownership=product.ownership, is_5d=is_5d, unit_price=unit_price, quantity=quantity, amount=amount, tax_rate=five_d_tax if is_5d else retail_tax)
         db.add(row)
         db.flush()
         gross += amount
         buckets[is_5d].append((row, amount))
 
     gross = round(gross, 2)
-    discount = round(float(payload.get("discount_amount") or 0), 2)
-    if discount < 0:
-        raise HTTPException(400, "折扣金额不能为负数")
+    discount = nonnegative_money(payload.get("discount_amount"), "折扣金额")
     if discount > gross:
         raise HTTPException(400, "折扣金额不能大于商品合计")
-    # 实收：前台没填就按「合计 − 折扣」自动算；填了就用填的（允许再抹零）。
     raw_amount = payload.get("amount")
-    amount = round(float(raw_amount), 2) if raw_amount not in (None, "") else round(gross - discount, 2)
-    if amount < 0:
-        raise HTTPException(400, "实收金额不能为负数")
+    amount = nonnegative_money(raw_amount, "实收金额") if raw_amount not in (None, "") else round(gross - discount, 2)
+    if gross <= 0 and amount > 0:
+        raise HTTPException(400, "零元商品订单的实收金额必须为 0")
 
     sale.gross_amount = gross
     sale.discount_amount = discount
     sale.amount = amount
 
-    # 折扣按金额比例摊到两笔流水上，保证两笔加起来正好等于实收。
-    share = (amount / gross) if gross > 0 else 0.0
-    for is_5d, rows in buckets.items():
-        if not rows:
-            continue
+    transaction_ids: list[int] = []
+    active_buckets = [(is_5d, rows) for is_5d, rows in buckets.items() if rows]
+    remaining = amount
+    for index, (is_5d, rows) in enumerate(active_buckets):
         bucket_total = round(sum(total for _row, total in rows), 2)
-        entry_amount = round(amount * (bucket_total / gross), 2) if gross > 0 else 0.0
+        entry_amount = remaining if index == len(active_buckets) - 1 else round(amount * (bucket_total / gross), 2)
+        remaining = round(remaining - entry_amount, 2)
         if entry_amount == 0:
             continue
         transaction = Transaction(
             member_id=member_id,
             category=FIVE_D_CATEGORY if is_5d else RETAIL_CATEGORY,
-            tax_rate=round(tax, 4),
+            tax_rate=five_d_tax if is_5d else retail_tax,
             kind="purchase",
             amount=entry_amount,
             payment_method=payment_method,
             status="paid",
-            cash_basis=True,
-            revenue_mode="immediate",
+            cash_basis=record_cash,
+            revenue_mode=revenue_mode,
+            revenue_start_on=revenue_start_on,
+            revenue_days=revenue_days,
             created_by=user.full_name or user.username,
             occurred_at=datetime.now(),
             note=note or f"零售结算 {sale.code}",
@@ -180,24 +190,29 @@ def checkout(db: Session, items: list[dict], payload: dict, user: User) -> Retai
 
 
 def cancel_sale(db: Session, sale: RetailSale, user: User) -> None:
-    """撤销一笔零售结算：退回库存、把流水置为已取消。"""
     if sale.status != "paid":
+        raise HTTPException(400, "这笔结算已经取消过了")
+    ids = json.loads(sale.transaction_ids_json or "[]")
+    if ids and db.query(Transaction.id).filter(Transaction.id.in_(ids), Transaction.status == "refunded").first():
+        raise HTTPException(400, "这笔结算已有历史退款流水，请由财务核对后再处理")
+    now = datetime.now()
+    actor = user.full_name or user.username
+    claimed = db.query(RetailSale).filter(RetailSale.id == sale.id, RetailSale.status == "paid").update({RetailSale.status: "cancelled", RetailSale.cancelled_at: now, RetailSale.cancelled_by: actor}, synchronize_session=False)
+    if claimed != 1:
         raise HTTPException(400, "这笔结算已经取消过了")
     for item in db.query(RetailSaleItem).filter(RetailSaleItem.sale_id == sale.id).all():
         product = db.get(RetailProduct, item.product_id)
         if product:
             add_stock(db, product, item.quantity)
-    ids = json.loads(sale.transaction_ids_json or "[]")
     if ids:
-        db.query(Transaction).filter(Transaction.id.in_(ids)).update({Transaction.status: "cancelled", Transaction.cancelled_at: datetime.now(), Transaction.cancelled_by: user.full_name or user.username}, synchronize_session=False)
+        db.query(Transaction).filter(Transaction.id.in_(ids), Transaction.status == "paid").update({Transaction.status: "cancelled", Transaction.cancelled_at: now, Transaction.cancelled_by: actor}, synchronize_session=False)
     sale.status = "cancelled"
-    sale.cancelled_at = datetime.now()
-    sale.cancelled_by = user.full_name or user.username
+    sale.cancelled_at = now
+    sale.cancelled_by = actor
     db.flush()
 
 
 def move_total_cost(product: RetailProduct, quantity: int, raw) -> float:
-    """出入库单据上的「总成本/结算价」：默认按商品成本算，允许手改。"""
     if raw in (None, ""):
         return round(float(product.cost_price or 0) * quantity, 2)
-    return round(float(raw), 2)
+    return nonnegative_money(raw, "总成本/结算价")

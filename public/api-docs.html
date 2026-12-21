@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#173f35">
-  <meta name="description" content="音昱 Wellness 完整 API 对接文档，覆盖 200 个接口、权限、字段、业务规则与示例。">
+  <meta name="description" content="音昱 Wellness 完整 API 对接文档，覆盖 201 个接口、权限、字段、业务规则与示例。">
   <meta name="generator" content="docs/build_api_docs.py">
   <link id="api-favicon" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='18' fill='%23173f35'/%3E%3Cpath d='M28 6C15 7 8 13 8 23c7 1 15-2 20-17ZM8 29c3-8 8-12 16-17' fill='none' stroke='%23e9efe7' stroke-width='1.5'/%3E%3C/svg%3E">
   <title>API 对接文档 · 音昱 Wellness</title>
@@ -33,7 +33,7 @@
     <aside class="sidebar" aria-label="API 文档目录">
       <label class="search-label"><span>搜索接口、字段或业务规则</span><input class="search-input" id="api-search" type="search" placeholder="例如：签到、退款、bookings" autocomplete="off"><span class="search-hint">按 / 快速搜索，Esc 清空</span></label>
       <p class="search-results" id="search-results" aria-live="polite"></p>
-      <p class="toc-title">API REFERENCE · 200 ENDPOINTS</p>
+      <p class="toc-title">API REFERENCE · 201 ENDPOINTS</p>
       <nav><ul class="toc-list"><li><a href="#1-接入基础">1. 接入基础</a></li>
 <li><a href="#2-通用数据结构">2. 通用数据结构</a></li>
 <li><a href="#3-健康检查与员工认证-9">3. 健康检查与员工认证（9）</a></li>
@@ -83,7 +83,7 @@
 <option value="22-零售商品-19">22. 零售商品（19）</option></select></label>
       <div class="search-empty" id="search-empty" hidden>没有匹配的接口。可尝试“预约”“卡”“settings”或清空搜索。</div>
       <h1 id="音昱-wellness-api-对接文档">音昱 Wellness API 对接文档<a class="anchor" href="#音昱-wellness-api-对接文档" aria-label="链接到此节">#</a></h1>
-<aside class="callout">版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 <strong>200 个 HTTP 接口</strong>。 文档更新：2026-12-20 · 功能基线：预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税、结账方式词典与挂账、会员导出按卡课产品细化、教室安排长图与 Excel 导出、教室总览拖动改约、排课预约者名单与取消预约并删除排课、会员卡专属权益（指定卡课产品）、课程关联卡课产品、零售商品与出入库结算、5D 课程入账类别。 在线交互文档：<code>/docs</code>（Swagger UI）、<code>/redoc</code>（ReDoc）；原始 OpenAPI 3 定义：<code>/openapi.json</code>。接口路径、方法、参数和实时响应结构以同版本 <code>/openapi.json</code> 为最终依据。</aside>
+<aside class="callout">版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 <strong>201 个 HTTP 接口</strong>。 文档更新：2026-12-20 · 功能基线：预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税、结账方式词典与挂账、会员导出按卡课产品细化、教室安排长图与 Excel 导出、教室总览拖动改约、排课预约者名单与取消预约并删除排课、会员卡专属权益（指定卡课产品）、课程关联卡课产品、零售商品与出入库结算、5D 课程入账类别。 在线交互文档：<code>/docs</code>（Swagger UI）、<code>/redoc</code>（ReDoc）；原始 OpenAPI 3 定义：<code>/openapi.json</code>。接口路径、方法、参数和实时响应结构以同版本 <code>/openapi.json</code> 为最终依据。</aside>
 <h2 id="1-接入基础">1. 接入基础<a class="anchor" href="#1-接入基础" aria-label="链接到此节">#</a></h2>
 <h3 id="1-1-服务地址">1.1 服务地址<a class="anchor" href="#1-1-服务地址" aria-label="链接到此节">#</a></h3>
 <div class="table-wrap"><table>
@@ -284,6 +284,7 @@
 <tr><td><code>revenue_mode</code></td><td>string</td><td><code>none</code>（不计营收）/ <code>immediate</code>（即时营收）/ <code>amortized</code>（每日均摊）/ <code>legacy</code>（历史规则）</td></tr>
 <tr><td><code>revenue_start_on</code>、<code>revenue_days</code></td><td>string / integer</td><td>每日均摊开始日期和天数</td></tr>
 <tr><td><code>revenue_sequence</code></td><td>integer</td><td>同一预约第几次消课营收周期，配合唯一索引防止重复入账</td></tr>
+<tr><td><code>source</code>、<code>is_5d</code>、<code>retail_sale_id</code></td><td>string / boolean / integer</td><td>零售来源标记、5D 标记与关联零售销售单；非零售流水为空或 <code>false</code></td></tr>
 <tr><td><code>created_by</code></td><td>string</td><td>入账员工显示名</td></tr>
 <tr><td><code>occurred_at</code></td><td>string</td><td>业务发生时间</td></tr>
 <tr><td><code>note</code></td><td>string</td><td>备注</td></tr>
@@ -903,7 +904,7 @@
 <h3 id="9-6-退款">9.6 退款<a class="anchor" href="#9-6-退款" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/transactions/{transaction_id}/refund">
 <h4 id="post-api-admin-transactions-transaction-id-refund"><span class="method method-post">POST</span><a href="#post-api-admin-transactions-transaction-id-refund" class="route">/api/admin/transactions/{transaction_id}/refund</a></h4>
-<ul><li><strong>权限</strong>：财务；<strong>Body</strong>：<code>amount</code>（默认原单全额）、<code>note</code>。</li><li><strong>响应</strong>：新建的负数 <code>refund</code> 流水，继承原单的流水与营收设置。</li><li>原单必须 <code>paid</code> 且金额为正，仅限 <code>purchase</code>、<code>upgrade</code>、<code>manual</code>；退款金额须大于 0 且不超过原单金额。</li><li>原单改为 <code>refunded</code>，不能再次退款，部分退款同样如此。若关联会员卡且全额退款，卡状态改为 <code>cancelled</code>；不会返还历史已消耗次数，也不会自动删除预约。</li></ul>
+<ul><li><strong>权限</strong>：财务；<strong>Body</strong>：<code>amount</code>（默认原单全额）、<code>note</code>。</li><li><strong>响应</strong>：新建的负数 <code>refund</code> 流水，继承原单的流水与营收设置。</li><li>原单必须 <code>paid</code> 且金额为正，仅限 <code>purchase</code>、<code>upgrade</code>、<code>manual</code>；退款金额须大于 0 且不超过原单金额。</li><li><code>source=&quot;retail&quot;</code> 的流水不能在此单独退款；必须到「零售商品 → 消费记录」撤销整单，以同步退回库存并取消全部关联流水。</li><li>原单改为 <code>refunded</code>，不能再次退款，部分退款同样如此。若关联会员卡且全额退款，卡状态改为 <code>cancelled</code>；不会返还历史已消耗次数，也不会自动删除预约。</li></ul>
 </section>
 <h3 id="9-7-核销购卡电子码">9.7 核销购卡电子码<a class="anchor" href="#9-7-核销购卡电子码" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/orders/redeem">
@@ -938,7 +939,7 @@
 <h3 id="9-13-按维度生成报表">9.13 按维度生成报表<a class="anchor" href="#9-13-按维度生成报表" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/reports/table">
 <h4 id="get-api-admin-reports-table"><span class="method method-get">GET</span><a href="#get-api-admin-reports-table" class="route">/api/admin/reports/table</a></h4>
-<ul><li><strong>权限</strong>：报表（<code>reports.view</code>）；<strong>Query</strong>：<code>dataset</code>（默认 <code>transactions</code>）、<code>dimensions</code>（逗号分隔的维度 key）、<code>metrics</code>（逗号分隔的指标 key）、<code>date_from</code>、<code>date_to</code>，以及可选筛选 <code>category</code>、<code>advisor</code>、<code>teacher</code>、<code>course_type</code>、<code>payment</code>、<code>member_id</code>、<code>keyword</code>。</li><li><strong>响应</strong>：<code>{ dataset, dataset_name, columns, rows, totals, row_count }</code>。</li><li><code>columns</code> 中 <code>kind=&quot;dimension&quot;</code> 的列是分组维度，<code>kind=&quot;metric&quot;</code> 的列是统计指标；<code>rows</code> 每行是一个维度组合，<code>totals</code> 是全量合计。</li><li>指标汇总方式：<code>sum</code> 求和、<code>count</code> 计数、<code>avg</code> 平均（按非零样本）、<code>rate</code> 比率（<code>num</code>/<code>den</code>，返回百分数）。</li><li>财务流水数据源中，流水类指标（合同金额、现金实收、退款金额、流水金额、笔数）按流水发生日期归属期间，确认营收按确认日期归属期间（每日均摊取摊销起始日），因此与 <code>/api/admin/reports</code> 的确认营收、现金实收口径一致。</li></ul>
+<ul><li><strong>权限</strong>：报表（<code>reports.view</code>）；<strong>Query</strong>：<code>dataset</code>（默认 <code>transactions</code>）、<code>dimensions</code>（逗号分隔的维度 key）、<code>metrics</code>（逗号分隔的指标 key）、<code>date_from</code>、<code>date_to</code>，以及可选筛选 <code>category</code>、<code>advisor</code>、<code>teacher</code>、<code>course_type</code>、<code>payment</code>、<code>member_id</code>、<code>keyword</code>、<code>five_d</code>。</li><li><strong>响应</strong>：<code>{ dataset, dataset_name, columns, rows, totals, row_count }</code>。</li><li><code>columns</code> 中 <code>kind=&quot;dimension&quot;</code> 的列是分组维度，<code>kind=&quot;metric&quot;</code> 的列是统计指标；<code>rows</code> 每行是一个维度组合，<code>totals</code> 是全量合计。</li><li>指标汇总方式：<code>sum</code> 求和、<code>count</code> 计数、<code>avg</code> 平均（按非零样本）、<code>rate</code> 比率（<code>num</code>/<code>den</code>，返回百分数）。</li><li>财务流水数据源中，流水类指标（合同金额、现金实收、退款金额、流水金额、笔数）按流水发生日期归属期间，确认营收按确认日期归属期间（每日均摊取摊销起始日），因此与 <code>/api/admin/reports</code> 的确认营收、现金实收口径一致。</li><li><code>five_d</code>：<code>1</code> 只看 5D、<code>0</code> 只看非 5D、留空为全部。它按<strong>流水上的 5D 标记</strong>（<code>transactions.is_5d</code>）筛，与 <code>category=5d</code> 等价但更直接——管理层要查「5D 课程里卖掉了多少零售」时用这个；<code>GET /api/admin/reports/options</code> 的 <code>filters</code> 里也下发了这一项。</li></ul>
 </section>
 <h3 id="9-14-导出自定义报表-excel">9.14 导出自定义报表 Excel<a class="anchor" href="#9-14-导出自定义报表-excel" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/reports/table.xlsx">
@@ -1267,7 +1268,7 @@ const dashboard = await api(&quot;/api/admin/dashboard&quot;, {
 <h2 id="15-对接检查清单">15. 对接检查清单<a class="anchor" href="#15-对接检查清单" aria-label="链接到此节">#</a></h2>
 <ul><li>员工与会员 Token 分开存储，不用 Query String 传 Token 或 API Key；系统对接使用 <code>X-API-Key</code>。</li><li>API Key 按最小权限分配 scopes 和有效期，完整明文只保存在安全的密码管理器中；泄露或员工离职时立即轮换、停用或删除，并定期检查使用日志。</li><li>不在前端信任 <code>available</code>、卡余额或角色，最终校验始终以服务端响应为准。</li><li>预约、签到、核销后重新读取关联资源，不自行累加金额或次数。</li><li>对 <code>400/409</code> 展示具体原因；只有网络中断等明确可重试场景才考虑重试。</li><li>对预约、购卡核销、退款、恢复数据库等写操作提供用户确认，避免重复点击。</li><li>生产环境更换默认 JWT 密钥、停用演示数据与开发验证码，并限制文档和后台的公网访问。</li><li>密钥、短信密码、数据库和合同文件不得提交到前端代码或公开仓库。</li><li>备份数据库的同时备份上传目录，并定期实际验证恢复流程。</li></ul>
 <h2 id="16-回收站与-180-天保留-4">16. 回收站与 180 天保留（4）<a class="anchor" href="#16-回收站与-180-天保留-4" aria-label="链接到此节">#</a></h2>
-<p>回收站资源标识：<code>users</code>、<code>members</code>、<code>teachers</code>、<code>rooms</code>、<code>courses</code>、<code>sessions</code>、<code>products</code>、<code>cards</code>、<code>bookings</code>、<code>shares</code>、<code>vouchers</code>、<code>reminders</code>、<code>room-reservations</code>、<code>records</code>、<code>documents</code>、<code>transactions</code>、<code>api-keys</code>。</p>
+<p>回收站资源标识：<code>users</code>、<code>members</code>、<code>teachers</code>、<code>rooms</code>、<code>courses</code>、<code>sessions</code>、<code>products</code>、<code>retail-products</code>、<code>retail-sales</code>、<code>cards</code>、<code>bookings</code>、<code>shares</code>、<code>vouchers</code>、<code>reminders</code>、<code>room-reservations</code>、<code>records</code>、<code>documents</code>、<code>transactions</code>、<code>api-keys</code>、<code>transaction-categories</code>、<code>payment-methods</code>。</p>
 <p>删除接口按调用者当前角色的资源写入能力校验（见第 1.4 节与 <code>RESOURCE_CAPABILITIES</code>）；读取回收站、恢复和彻底删除仅允许管理员 JWT 会话。<code>RecycleItem</code> 包含 <code>id</code>、<code>resource</code>、<code>resource_label</code>、<code>title</code>、<code>subtitle</code>、<code>deleted_at</code>、<code>deleted_by</code>、<code>days_in_recycle</code>、<code>purge_after</code>、<code>can_purge</code>。</p>
 <h3 id="16-1-查询回收站">16.1 查询回收站<a class="anchor" href="#16-1-查询回收站" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/recycle">
@@ -1440,7 +1441,7 @@ const dashboard = await api(&quot;/api/admin/dashboard&quot;, {
 <h3 id="22-8-消费记录">22.8 消费记录<a class="anchor" href="#22-8-消费记录" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/retail/sales">
 <h4 id="get-api-admin-retail-sales"><span class="method method-get">GET</span><a href="#get-api-admin-retail-sales" class="route">/api/admin/retail/sales</a></h4>
-<ul><li><strong>权限</strong>：<code>retail.view</code>。</li><li><strong>Query 可选</strong>：<code>keyword</code>（商品名称、编号或销售单号）、<code>date_from</code>、<code>date_to</code>、<code>ownership</code>（<code>own</code> / <code>consign</code>）、<code>five_d</code>（<code>1</code> 只看 5D / <code>0</code> 只看非 5D）、<code>payment_method</code>、<code>status</code>。</li><li><strong>响应</strong>：<code>{ items: RetailSale[], total_amount: number }</code>，最多 500 单。</li><li><code>RetailSale</code> 包含 <code>id</code>、<code>code</code>（销售单号，<code>RS</code> + 日期 + 4 位）、<code>member_id</code>、<code>member_name</code>、<code>payment_method</code>、<code>gross_amount</code>（商品合计）、<code>discount_amount</code>（折扣 / 调整）、<code>amount</code>（实收）、<code>tax_rate</code>、<code>note</code>、<code>status</code>、<code>created_by</code>、<code>occurred_at</code>、<code>cancelled_at</code>、<code>cancelled_by</code>、<code>items</code>。</li><li><code>items[]</code> 是 <code>RetailSaleItem</code>：<code>id</code>、<code>sale_id</code>、<code>product_id</code>、<code>product_name</code>、<code>product_code</code>、<code>ownership</code>、<code>is_5d</code>、<code>unit_price</code>、<code>quantity</code>、<code>amount</code>、<code>tax_rate</code>。商品名与编号是<strong>结算当时的快照</strong>，商品改名或下架后记录仍能还原。</li><li>传 <code>ownership</code> 或 <code>five_d</code> 时，不属于这个口径的明细行会被滤掉，<code>amount</code> 重算为剩余行之和；一单里全都滤掉了就整单不返回。</li></ul>
+<ul><li><strong>权限</strong>：<code>retail.view</code>。</li><li><strong>Query 可选</strong>：<code>keyword</code>（商品名称、编号或销售单号）、<code>date_from</code>、<code>date_to</code>、<code>ownership</code>（<code>own</code> / <code>consign</code>）、<code>five_d</code>（<code>1</code> 只看 5D / <code>0</code> 只看非 5D）、<code>payment_method</code>、<code>status</code>。</li><li><strong>响应</strong>：<code>{ items: RetailSale[], total_amount: number }</code>，最多 500 单。</li><li><code>RetailSale</code> 包含 <code>id</code>、<code>code</code>（销售单号，<code>RS</code> + 日期 + 12 位随机后缀）、<code>member_id</code>、<code>member_name</code>、<code>payment_method</code>、<code>gross_amount</code>（商品合计）、<code>discount_amount</code>（折扣 / 调整）、<code>amount</code>（实收）、<code>tax_rate</code>、<code>note</code>、<code>status</code>、<code>created_by</code>、<code>occurred_at</code>、<code>cancelled_at</code>、<code>cancelled_by</code>、<code>items</code>。</li><li><code>items[]</code> 是 <code>RetailSaleItem</code>：<code>id</code>、<code>sale_id</code>、<code>product_id</code>、<code>product_name</code>、<code>product_code</code>、<code>ownership</code>、<code>is_5d</code>、<code>unit_price</code>、<code>quantity</code>、<code>amount</code>（折前小计）、<code>received_amount</code>（按整单实收比例分摊到该行的实收）、<code>tax_rate</code>。商品名与编号是<strong>结算当时的快照</strong>，商品改名或下架后记录仍能还原。</li><li>传 <code>ownership</code> 或 <code>five_d</code> 时，不属于这个口径的明细行会被滤掉，<code>amount</code> 重算为剩余行 <code>received_amount</code> 之和；一单里全都滤掉了就整单不返回。<code>total_amount</code> 与页面实际返回的已入账销售单口径一致。</li></ul>
 </section>
 <h3 id="22-9-单笔消费记录详情">22.9 单笔消费记录详情<a class="anchor" href="#22-9-单笔消费记录详情" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/retail/sales/{sale_id}">
@@ -1450,44 +1451,49 @@ const dashboard = await api(&quot;/api/admin/dashboard&quot;, {
 <h3 id="22-10-零售结算">22.10 零售结算<a class="anchor" href="#22-10-零售结算" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/retail/checkout">
 <h4 id="post-api-admin-retail-checkout"><span class="method method-post">POST</span><a href="#post-api-admin-retail-checkout" class="route">/api/admin/retail/checkout</a></h4>
-<ul><li><strong>权限</strong>：<code>retail.write</code>。</li><li><strong>Body 必填</strong>：<code>items</code>（数组，每项 <code>{ product_id, quantity, unit_price?, is_5d? }</code>；<code>unit_price</code> 留空按商品当前单价，<code>is_5d</code> 默认 <code>false</code>）。</li><li><strong>Body 可选</strong>：<code>member_id</code>、<code>payment_method</code>（默认 <code>cash</code>）、<code>discount_amount</code>（折扣 / 调整金额，默认 0）、<code>amount</code>（实收，留空按「合计 − 折扣」自动算）、<code>tax_rate</code>（默认取类别词典里「零售商品」的税率，即 13）、<code>note</code>、<code>record_cash</code>、<code>revenue_mode</code>。</li><li><strong>响应</strong>：新建的 RetailSale（含 <code>items</code>）。</li><li>校验：明细为空返回 <code>400</code>；商品不存在返回 <code>404</code>；数量不大于 0 或商品已下架返回 <code>400</code>；库存不足返回 <code>400</code>；折扣为负或大于合计返回 <code>400</code>；实收为负返回 <code>400</code>。</li><li>整单在一个事务里：扣库存 → 建销售单与明细 → 按 5D 与否分两笔流水入账，任何一步失败全部回滚。</li></ul>
+<ul><li><strong>权限</strong>：<code>retail.write</code>。</li><li><strong>Body 必填</strong>：<code>items</code>（数组，每项 <code>{ product_id, quantity, unit_price?, is_5d? }</code>；<code>unit_price</code> 留空按商品当前单价，<code>is_5d</code> 默认 <code>false</code>）。</li><li><strong>Body 可选</strong>：<code>member_id</code>、<code>payment_method</code>（默认 <code>cash</code>）、<code>discount_amount</code>（折扣 / 调整金额，默认 0）、<code>amount</code>（实收，留空按「合计 − 折扣」自动算）、<code>tax_rate</code>（默认取「零售商品」类别税率）、<code>tax_rate_5d</code>（默认取「5D课程」类别税率）、<code>note</code>、<code>record_cash</code>、<code>revenue_mode</code>、<code>revenue_start_on</code>、<code>revenue_days</code>。</li><li><strong>响应</strong>：新建的 RetailSale（含 <code>items</code>）。</li><li>校验：明细为空返回 <code>400</code>；商品不存在返回 <code>404</code>；数量不大于 0 或商品已下架返回 <code>400</code>；库存不足返回 <code>400</code>；折扣为负或大于合计返回 <code>400</code>；实收为负返回 <code>400</code>。</li><li>整单在一个事务里：扣库存 → 建销售单与明细 → 按 5D 与否分两笔流水入账，任何一步失败全部回滚。折扣与实收按商品小计比例分摊，最后一个分组承接尾差，保证流水之和等于整单实收。</li><li><code>record_cash</code> 与 <code>revenue_mode=none|immediate|amortized</code> 真实写入流水，至少选择流水或一种营收方式；均摊必须提供有效的 <code>revenue_start_on</code> 与 1–3650 天的 <code>revenue_days</code>。挂账自动不计现金实收。</li></ul>
 </section>
 <h3 id="22-11-撤销零售结算">22.11 撤销零售结算<a class="anchor" href="#22-11-撤销零售结算" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/retail/sales/{sale_id}/cancel">
 <h4 id="post-api-admin-retail-sales-sale-id-cancel"><span class="method method-post">POST</span><a href="#post-api-admin-retail-sales-sale-id-cancel" class="route">/api/admin/retail/sales/{sale_id}/cancel</a></h4>
-<ul><li><strong>权限</strong>：<code>retail.write</code>。</li><li><strong>响应</strong>：撤销后的 RetailSale（<code>status=&quot;cancelled&quot;</code>）。</li><li>商品库存按明细原路退回，关联的两笔流水置为 <code>cancelled</code> 并记 <code>cancelled_at</code> / <code>cancelled_by</code>；已取消的单再撤返回 <code>400</code>。</li></ul>
+<ul><li><strong>权限</strong>：<code>retail.write</code>。</li><li><strong>响应</strong>：撤销后的 RetailSale（<code>status=&quot;cancelled&quot;</code>）。</li><li>商品库存按明细原路退回，关联流水置为 <code>cancelled</code> 并记 <code>cancelled_at</code> / <code>cancelled_by</code>；已取消的单再撤返回 <code>400</code>。状态采用条件更新，重复或并发撤销不会重复回库存。</li></ul>
 </section>
-<h3 id="22-12-上传商品图片">22.12 上传商品图片<a class="anchor" href="#22-12-上传商品图片" aria-label="链接到此节">#</a></h3>
+<h3 id="22-12-删除已撤销消费记录">22.12 删除已撤销消费记录<a class="anchor" href="#22-12-删除已撤销消费记录" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="delete /api/admin/retail/sales/{sale_id}">
+<h4 id="delete-api-admin-retail-sales-sale-id"><span class="method method-delete">DELETE</span><a href="#delete-api-admin-retail-sales-sale-id" class="route">/api/admin/retail/sales/{sale_id}</a></h4>
+<ul><li><strong>权限</strong>：<code>retail.write</code>（移入回收站另需 <code>recycle.write</code>）。</li><li><strong>响应</strong>：<code>{ ok, item, message }</code>。</li><li>仅 <code>status=&quot;cancelled&quot;</code> 的销售单可删除，已入账订单必须先撤销整单。删除走回收站（资源类型 <code>retail-sales</code>），库存和财务流水不再变动；恢复后仍保持已撤销状态，不会重复回库存或重新入账。</li></ul>
+</section>
+<h3 id="22-13-上传商品图片">22.13 上传商品图片<a class="anchor" href="#22-13-上传商品图片" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/retail/products/{product_id}/photo">
 <h4 id="post-api-admin-retail-products-product-id-photo"><span class="method method-post">POST</span><a href="#post-api-admin-retail-products-product-id-photo" class="route">/api/admin/retail/products/{product_id}/photo</a></h4>
 <ul><li><strong>权限</strong>：<code>retail.write</code>；<code>multipart/form-data</code>，字段名 <code>file</code>。</li><li><strong>响应</strong>：更新后的 RetailProduct（<code>image_url</code> 形如 <code>/uploads/retail/retail-{id}-{随机}.png</code>）。</li><li>仅接受 PNG / JPG / WebP，上限 6MB；界面建议 200×200、小于 100KB。换图后旧文件自动清理。</li></ul>
 </section>
-<h3 id="22-13-删除零售商品">22.13 删除零售商品<a class="anchor" href="#22-13-删除零售商品" aria-label="链接到此节">#</a></h3>
+<h3 id="22-14-删除零售商品">22.14 删除零售商品<a class="anchor" href="#22-14-删除零售商品" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="delete /api/admin/retail/products/{product_id}">
 <h4 id="delete-api-admin-retail-products-product-id"><span class="method method-delete">DELETE</span><a href="#delete-api-admin-retail-products-product-id" class="route">/api/admin/retail/products/{product_id}</a></h4>
 <ul><li><strong>权限</strong>：<code>retail.write</code>（移入回收站另需 <code>recycle.write</code>）。</li><li><strong>响应</strong>：<code>{ ok: true }</code>。</li><li><strong>还有库存时不允许删除</strong>：返回 <code>400</code>「「X」还有 N {单位}库存，不能删除；请先出库或报损清零」。</li><li>删除走回收站，可在「系统设置 → 回收站」恢复（资源类型 <code>retail-products</code>）；恢复时若编号已被另一个在售商品占用，返回 <code>400</code>。</li></ul>
 </section>
-<h3 id="22-14-导出零售商品">22.14 导出零售商品<a class="anchor" href="#22-14-导出零售商品" aria-label="链接到此节">#</a></h3>
+<h3 id="22-15-导出零售商品">22.15 导出零售商品<a class="anchor" href="#22-15-导出零售商品" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/retail/products.xlsx">
 <h4 id="get-api-admin-retail-products-xlsx"><span class="method method-get">GET</span><a href="#get-api-admin-retail-products-xlsx" class="route">/api/admin/retail/products.xlsx</a></h4>
 <ul><li><strong>权限</strong>：<code>retail.view</code>；API Key 需 <code>finance:write</code>（一次吐出全部商品，属敏感导出）。</li><li><strong>响应</strong>：Excel 文件流，工作表「零售商品」，列为商品编号、商品名称、自有/寄售、单位、库存、单价、成本/结算价、库存成本、供应商名称、状态。</li></ul>
 </section>
-<h3 id="22-15-导出出入库记录">22.15 导出出入库记录<a class="anchor" href="#22-15-导出出入库记录" aria-label="链接到此节">#</a></h3>
+<h3 id="22-16-导出出入库记录">22.16 导出出入库记录<a class="anchor" href="#22-16-导出出入库记录" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/retail/stock-moves.xlsx">
 <h4 id="get-api-admin-retail-stock-moves-xlsx"><span class="method method-get">GET</span><a href="#get-api-admin-retail-stock-moves-xlsx" class="route">/api/admin/retail/stock-moves.xlsx</a></h4>
 <ul><li><strong>权限</strong>：<code>retail.view</code>；API Key 需 <code>finance:write</code>。</li><li><strong>响应</strong>：Excel 文件流，工作表「出入库记录」，列为商品编号、商品名称、类型、数量、总成本/结算价、备注、操作账号、时间。</li></ul>
 </section>
-<h3 id="22-16-导出消费记录">22.16 导出消费记录<a class="anchor" href="#22-16-导出消费记录" aria-label="链接到此节">#</a></h3>
+<h3 id="22-17-导出消费记录">22.17 导出消费记录<a class="anchor" href="#22-17-导出消费记录" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/retail/sales.xlsx">
 <h4 id="get-api-admin-retail-sales-xlsx"><span class="method method-get">GET</span><a href="#get-api-admin-retail-sales-xlsx" class="route">/api/admin/retail/sales.xlsx</a></h4>
 <ul><li><strong>权限</strong>：<code>retail.view</code>；API Key 需 <code>finance:write</code>。</li><li><strong>Query 可选</strong>：<code>ownership</code>（<code>own</code> / <code>consign</code>）、<code>five_d</code>（<code>1</code> / <code>0</code>）、<code>date_from</code>、<code>date_to</code>——导出报表时也能选择「自有商品 / 寄售商品」与是否只看 5D。</li><li><strong>响应</strong>：Excel 文件流，工作表「消费记录」，一行一件商品，列为购买时间、商品名称、商品编号、自有/寄售、5D、单价、数量、实收、结账方式、会员姓名、销售单号。</li></ul>
 </section>
-<h3 id="22-17-零售税率">22.17 零售税率<a class="anchor" href="#22-17-零售税率" aria-label="链接到此节">#</a></h3>
+<h3 id="22-18-零售税率">22.18 零售税率<a class="anchor" href="#22-18-零售税率" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/retail/categories/retail-tax">
 <h4 id="get-api-admin-retail-categories-retail-tax"><span class="method method-get">GET</span><a href="#get-api-admin-retail-categories-retail-tax" class="route">/api/admin/retail/categories/retail-tax</a></h4>
-<ul><li><strong>权限</strong>：<code>retail.view</code>。</li><li><strong>响应</strong>：<code>{ category: &quot;retail&quot;, tax_rate: number }</code>，取自类别词典里「零售商品」的税率（出厂默认 13%）。结算弹窗显示用。</li></ul>
+<ul><li><strong>权限</strong>：<code>retail.view</code>。</li><li><strong>响应</strong>：<code>{ category: &quot;retail&quot;, tax_rate: number, category_5d: &quot;5d&quot;, tax_rate_5d: number }</code>，分别取自类别词典里的「零售商品」与「5D课程」（出厂默认 13% / 6%）。结算弹窗显示与提交用。</li></ul>
 </section>
-<h3 id="22-18-零售相关的入账类别">22.18 零售相关的入账类别<a class="anchor" href="#22-18-零售相关的入账类别" aria-label="链接到此节">#</a></h3>
+<h3 id="22-19-零售相关的入账类别">22.19 零售相关的入账类别<a class="anchor" href="#22-19-零售相关的入账类别" aria-label="链接到此节">#</a></h3>
 <p>零售结算产生的流水用两个类别，都在「系统设置 → 类别词典」里，出厂默认值随服务启动自动补齐（<strong>已有库也会补</strong>）：</p>
 <div class="table-wrap"><table>
 <thead><tr><th>code</th><th>名称</th><th>出厂税率</th><th>用途</th></tr></thead>
@@ -1497,7 +1503,7 @@ const dashboard = await api(&quot;/api/admin/dashboard&quot;, {
 </tbody>
 </table></div>
 <p><code>5d</code> 排在「企业课」之后、「杂项」之前，所以财务入账的类别筛选、手动入账下拉与报表中心的类别维度都会自动出现这两项，无需改代码。</p>
-      <footer class="docs-footer"><span>音昱 Wellness · API v1.0.0 · 200 个业务接口</span><span><a href="/help.html">系统操作指南</a> · <a href="/openapi.json">OpenAPI 3</a> · 文档源：<a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md">docs/API.md</a></span></footer>
+      <footer class="docs-footer"><span>音昱 Wellness · API v1.0.0 · 201 个业务接口</span><span><a href="/help.html">系统操作指南</a> · <a href="/openapi.json">OpenAPI 3</a> · 文档源：<a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md">docs/API.md</a></span></footer>
     </main>
   </div>
   <script>

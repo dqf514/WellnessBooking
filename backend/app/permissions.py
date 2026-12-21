@@ -118,6 +118,7 @@ RESOURCE_CAPABILITIES: dict[str, str] = {
     "sessions": "bookings.write",
     "products": "products.write",
     "retail-products": "retail.write",
+    "retail-sales": "retail.write",
     "cards": "cards.write",
     "bookings": "bookings.write",
     "shares": "cards.write",

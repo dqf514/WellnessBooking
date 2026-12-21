@@ -1237,6 +1237,7 @@ html:fullscreen, html:fullscreen body { overflow: hidden; background: #fff; }
 .dropdown-trigger:hover { border-color: var(--sage-500); }
 .dropdown-trigger svg { transform: rotate(90deg); }
 .dropdown-menu { position: absolute; top: calc(100% + 6px); z-index: 60; min-width: 190px; padding: 7px; border: 1px solid var(--line); border-radius: 6px; background: #fff; box-shadow: 0 12px 28px rgba(15, 38, 31, .14); }
+.dropdown-menu.dropdown-portal { position: fixed; right: auto; left: auto; z-index: 80; max-height: calc(100dvh - 16px); overflow-y: auto; }
 .dropdown-left { left: 0; }
 .dropdown-right { right: 0; }
 .dropdown-menu label { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 4px; color: var(--pine-800); font-size: 12px; cursor: pointer; }
@@ -1506,13 +1507,19 @@ body:has(.modal-backdrop .notice-error) .notice-error:not(.modal-backdrop .notic
 }
 
 /* —— 零售商品板块（第 12 批需求）—— */
+.admin-shell { --retail-sidebar-width: 232px; }
+.admin-shell.collapsed { --retail-sidebar-width: 78px; }
+.retail-products-page.has-cart { padding-bottom: 104px; }
 .retail-thumb { display: block; width: 34px; height: 34px; margin-top: 4px; border: 1px solid var(--line); border-radius: 4px; object-fit: cover; }
+.retail-photo-editor { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.retail-photo-editor > img, .retail-photo-editor > span { display: grid; place-items: center; width: 72px; height: 72px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--muted); font-size: 12px; object-fit: cover; }
+.retail-photo-editor > small { flex-basis: 100%; color: var(--muted); }
 .retail-qty { display: inline-flex; align-items: center; gap: 4px; }
 .retail-qty .button { min-height: 30px; padding: 4px 8px; }
 .retail-qty input { width: 48px; min-height: 30px; padding: 4px 6px; text-align: center; }
 .retail-5d { display: inline-flex; align-items: center; gap: 5px; color: var(--pine-800); font-size: 11px; white-space: nowrap; }
 .data-table tbody tr.row-selected { background: var(--sage-100); }
-.retail-cart-bar { position: sticky; bottom: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; padding: 13px 16px; border: 1px solid var(--line); border-radius: 6px; background: #fff; box-shadow: 0 -8px 26px rgba(16, 46, 39, .1); }
+.retail-cart-bar { position: fixed; right: clamp(20px, 2.5vw, 42px); bottom: max(16px, env(safe-area-inset-bottom)); left: calc(var(--retail-sidebar-width) + clamp(20px, 2.5vw, 42px)); z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0; padding: 13px 16px; border: 1px solid var(--line); border-radius: 6px; background: #fff; box-shadow: 0 -8px 26px rgba(16, 46, 39, .1); }
 .retail-cart-bar > span { color: var(--muted); font-size: 12px; }
 .retail-cart-bar > strong { margin-left: auto; color: var(--red); font-family: var(--font-display); font-size: 22px; }
 .retail-total-bar { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 12px 4px 2px; border-top: 1px solid var(--line); }
@@ -1542,11 +1549,25 @@ body:has(.modal-backdrop .notice-error) .notice-error:not(.modal-backdrop .notic
 .retail-done h3 { margin: 0 0 8px; color: var(--pine-950); font-family: var(--font-display); font-size: 21px; }
 .retail-done p { margin: 0 0 20px; color: var(--muted); font-size: 13px; }
 .retail-done-actions { display: flex; justify-content: center; }
+@media (min-width: 1800px) {
+  .retail-cart-bar { right: 48px; left: calc(var(--retail-sidebar-width) + 48px); }
+}
+@media (max-width: 1200px) {
+  .admin-shell { --retail-sidebar-width: 78px; }
+}
+@media (max-width: 760px) {
+  .admin-shell { --retail-sidebar-width: 0px; }
+  .retail-products-page.has-cart { padding-bottom: 134px; }
+  .retail-cart-bar { right: 13px; left: 13px; }
+}
 @media (max-width: 700px) {
   .retail-checkout-row { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
   .retail-checkout-price { text-align: left; }
   .retail-checkout-subtotal { text-align: left; }
+  .retail-cart-bar { right: 14px; left: 14px; }
+  .retail-cart-bar > span { flex: 1 1 100%; }
   .retail-cart-bar > strong { margin-left: 0; }
+  .retail-cart-bar > .button { margin-left: auto; }
 }
 /* 只读账号点开色块看到的详情：两列字段表，全部只读。 */
 .room-readonly-detail { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; margin: 0 0 14px; }

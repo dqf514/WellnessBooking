@@ -1,8 +1,8 @@
 // 系统版本与更新日志：后台“系统设置 → 更新日志”展示，按日期为分界列出主要内容。
-export const APP_VERSION = "1.2.2";
-export const APP_RELEASE_DATE = "2026-12-20";
+export const APP_VERSION = "1.2.3";
+export const APP_RELEASE_DATE = "2026-12-21";
 export const API_VERSION = "v1.0.0";
-export const API_ENDPOINT_COUNT = 200;
+export const API_ENDPOINT_COUNT = 201;
 
 export interface ChangelogText { zh: string; en: string }
 export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] }
@@ -10,10 +10,28 @@ export interface ChangelogRelease { date: string; version: string; title: Change
 
 export const changelogReleases: ChangelogRelease[] = [
   {
+    date: "2026-12-21",
+    version: APP_VERSION,
+    title: { zh: "零售结算、消费记录撤销与操作菜单修复", en: "Retail checkout, sales cancellation and action menu fixes" },
+    summary: { zh: "商品操作菜单改为浮层，结算条固定置底；入流水、营收方式与均摊日期真实生效，零售 / 5D 分别按词典税率入账。消费记录、筛选、Excel 与小票统一使用分摊实收，撤销整单同步回库存并取消流水，已撤销订单可移入回收站。编辑商品支持上传图片，接口总数 200 → 201。", en: "Product actions now open in a portal and checkout stays at the bottom. Cash, revenue and amortization options take effect, with separate dictionary tax rates for retail and 5D. Sales, filters, Excel and receipts share allocated net amounts; cancelling an order restores stock and cancels its entries, while cancelled orders can be recycled. Product editing supports image upload. Endpoints 200 → 201." },
+    groups: [
+      { title: { zh: "结算与财务", en: "Checkout and finance" }, points: [
+        { zh: "入流水、立即营收、每日均摊与均摊日期均真实写入；零售 / 5D 默认税率 13% / 6%", en: "Cash, immediate revenue, amortization and dates are persisted; retail / 5D default to 13% / 6%" },
+        { zh: "分摊实收与折前小计分开，分账尾差由最后一笔承接；零售流水不能再单独退款", en: "Allocated net and gross amounts are distinct, rounding goes to the last entry, and retail entries cannot be refunded separately" },
+        { zh: "商品搜索只返回相关订单，销售单号改用 12 位随机后缀", en: "Product search returns only related orders and order codes use a 12-character random suffix" },
+      ] },
+      { title: { zh: "消费记录与商品操作", en: "Sales and product actions" }, points: [
+        { zh: "每张销售单可撤销整单；已撤销记录可移入回收站，恢复不会重复回库存或入账", en: "Cancel an entire order once; cancelled records can be recycled without duplicating stock or entries on restore" },
+        { zh: "商品操作菜单不再被滚动容器裁切，编辑表单支持图片上传，下架商品不能结算", en: "Product menus escape table clipping, edit supports images, and off-shelf goods cannot be sold" },
+        { zh: "结算条固定置底并适配侧栏折叠与手机后台", en: "The checkout bar stays at the bottom with collapsed sidebars and mobile layouts" },
+      ] },
+    ],
+  },
+  {
     date: "2026-12-20",
     version: APP_VERSION,
     title: { zh: "零售商品板块上线；教室总览只读账号也看得清、点得开", en: "A retail goods section, plus a room board read-only accounts can actually read and open" },
-    summary: { zh: "新增**「零售商品」**板块（主菜单「资源与商品」改名「资源与产品」给腾位置）：商品分**自有**与**寄售**，字段按财务要求排成「商品名称 → 商品编号（≥3 位）→ 单位 → 图片 → 单价 → 成本/结算价（非必填）→ 供应商名称」，每行有编辑 / 下架 / 入库 / 出库 / 报损 / 赠送 / 明细 / 删除八种操作。**卖货结算就在商品列表里**——填购买数量，底部「已选购 N 种商品 共计 ¥X」点「去结算」，弹窗里可逐行标 5D、调折扣与实收，零售税率固定 13%。财务入账新增**「5D课程」**类别，报表能单独查出 5D 课程卖掉的零售；零售小票逐行列出商品名称与编号，但**不显示自有 / 寄售字样**。另外教室总览的色块底色加深、文字改墨色，只读账号**点得开只读详情**（仍改不了内容）。接口总数 183 → 200。", en: "A new **Retail goods** section (the “Resources & products” menu was renamed to make room): goods are split into **own** and **consigned**, the form follows finance’s order — name → product code (3+ digits) → unit → image → unit price → cost / settlement price (optional) → supplier — and every row has edit, shelf, stock in, stock out, damage, gift, details and delete. **Checkout happens right on the product list**: set quantities, hit the “N products · ¥X” bar and “Checkout”, then mark lines 5D and adjust the discount or the amount received; retail tax is a flat 13%. Finance gains a **“5D course”** entry category so reports can isolate retail sold inside 5D courses, and retail receipts list each item and code — but never say “own” or “consigned”. The room board also got darker blocks and ink-coloured text, and read-only accounts can now **open a read-only detail view** (still no editing). Endpoints 183 → 200." },
+    summary: { zh: "新增**「零售商品」**板块（主菜单「资源与商品」改名「资源与产品」给腾位置）：商品分**自有**与**寄售**，字段按财务要求排成「商品名称 → 商品编号（≥3 位）→ 单位 → 图片 → 单价 → 成本/结算价（非必填）→ 供应商名称」，每行有编辑 / 下架 / 入库 / 出库 / 报损 / 赠送 / 明细 / 删除八种操作。**卖货结算就在商品列表里**——填购买数量，底部「已选购 N 种商品 共计 ¥X」点「去结算」，弹窗里可逐行标 5D、调折扣与实收，零售与 5D 税率分别读取类别词典（默认 13% / 6%）。财务入账新增**「5D课程」**类别，报表能单独查出 5D 课程卖掉的零售；零售小票逐行列出商品名称与编号，但**不显示自有 / 寄售字样**。另外教室总览的色块底色加深、文字改墨色，只读账号**点得开只读详情**（仍改不了内容）。接口总数 183 → 200。", en: "A new **Retail goods** section (the “Resources & products” menu was renamed to make room): goods are split into **own** and **consigned**, the form follows finance’s order — name → product code (3+ digits) → unit → image → unit price → cost / settlement price (optional) → supplier — and every row has edit, shelf, stock in, stock out, damage, gift, details and delete. **Checkout happens right on the product list**: set quantities, hit the “N products · ¥X” bar and “Checkout”, then mark lines 5D and adjust the discount or the amount received; retail and 5D use their dictionary tax rates (13% / 6% by default). Finance gains a **“5D course”** entry category so reports can isolate retail sold inside 5D courses, and retail receipts list each item and code — but never say “own” or “consigned”. The room board also got darker blocks and ink-coloured text, and read-only accounts can now **open a read-only detail view** (still no editing). Endpoints 183 → 200." },
     groups: [
       { title: { zh: "零售商品：商品、库存与结算", en: "Retail goods: products, stock and checkout" }, points: [
         { zh: "商品分自有与寄售，列表可切换查看，结算时可以混在一单里一起结", en: "Goods are own or consigned; filter the list by either, but check them out together" },

@@ -120,7 +120,7 @@ def no_show_dict(row: Booking) -> dict:
 def transaction_dict(row: Transaction) -> dict:
     # 税率是入账那一刻的快照；老数据没有快照时按当前词典现查，保证小票上仍有税额。
     rate = row.tax_rate if row.tax_rate is not None and row.tax_rate >= 0 else category_tax_rate(row.category)
-    return {"id": row.id, "member_id": row.member_id, "member_name": row.member.name if row.member else "", "member_card_id": row.member_card_id, "product_id": row.product_id, "booking_id": row.booking_id, "product_name": row.product.name if row.product else "", "product_name_en": row.product.name_en if row.product else "", "category": row.category, "category_name": category_label(row.category), "category_name_en": category_name_en(row.category), "tax_rate": round(float(rate), 4), "kind": row.kind, "amount": row.amount, "payment_method": row.payment_method, "status": row.status, "cash_basis": row.cash_basis, "revenue_mode": row.revenue_mode, "revenue_start_on": row.revenue_start_on, "revenue_days": row.revenue_days, "revenue_sequence": row.revenue_sequence, "created_by": row.created_by, "occurred_at": dt(row.occurred_at), "note": row.note, "redemption_code": row.redemption_code, "redeemed_at": dt(row.redeemed_at), "cancelled_at": dt(row.cancelled_at), "cancelled_by": row.cancelled_by, "is_renewal": bool(row.is_renewal)}
+    return {"id": row.id, "member_id": row.member_id, "member_name": row.member.name if row.member else "", "member_card_id": row.member_card_id, "product_id": row.product_id, "booking_id": row.booking_id, "product_name": row.product.name if row.product else "", "product_name_en": row.product.name_en if row.product else "", "category": row.category, "category_name": category_label(row.category), "category_name_en": category_name_en(row.category), "tax_rate": round(float(rate), 4), "kind": row.kind, "amount": row.amount, "payment_method": row.payment_method, "status": row.status, "cash_basis": row.cash_basis, "revenue_mode": row.revenue_mode, "revenue_start_on": row.revenue_start_on, "revenue_days": row.revenue_days, "revenue_sequence": row.revenue_sequence, "created_by": row.created_by, "occurred_at": dt(row.occurred_at), "note": row.note, "redemption_code": row.redemption_code, "redeemed_at": dt(row.redeemed_at), "cancelled_at": dt(row.cancelled_at), "cancelled_by": row.cancelled_by, "is_renewal": bool(row.is_renewal), "source": row.source or "", "is_5d": bool(row.is_5d), "retail_sale_id": row.retail_sale_id}
 
 
 def transaction_category_dict(row: TransactionCategory) -> dict:
@@ -143,11 +143,15 @@ def retail_stock_move_dict(row: RetailStockMove) -> dict:
     return {"id": row.id, "product_id": row.product_id, "product_name": row.product.name if row.product else "", "product_name_en": row.product.name_en if row.product else "", "product_code": row.product.code if row.product else "", "ownership": row.product.ownership if row.product else "", "unit": row.product.unit if row.product else "", "kind": row.kind, "quantity": int(row.quantity or 0), "total_cost": round(float(row.total_cost or 0), 2), "note": row.note or "", "created_by": row.created_by or "", "occurred_at": dt(row.occurred_at)}
 
 
-def retail_sale_item_dict(row: RetailSaleItem) -> dict:
-    """零售结算明细行：商品名与编号是结算当时的快照。"""
-    return {"id": row.id, "sale_id": row.sale_id, "product_id": row.product_id, "product_name": row.product_name, "product_code": row.product_code, "ownership": row.ownership, "is_5d": bool(row.is_5d), "unit_price": round(float(row.unit_price or 0), 2), "quantity": int(row.quantity or 0), "amount": round(float(row.amount or 0), 2), "tax_rate": round(float(row.tax_rate or 0), 4)}
+def retail_sale_item_dict(row: RetailSaleItem, received_amount: float) -> dict:
+    """商品名与编号是快照；amount 为折前小计，received_amount 为分摊实收。"""
+    return {"id": row.id, "sale_id": row.sale_id, "product_id": row.product_id, "product_name": row.product_name, "product_code": row.product_code, "ownership": row.ownership, "is_5d": bool(row.is_5d), "unit_price": round(float(row.unit_price or 0), 2), "quantity": int(row.quantity or 0), "amount": round(float(row.amount or 0), 2), "received_amount": round(received_amount, 2), "tax_rate": round(float(row.tax_rate or 0), 4)}
 
 
 def retail_sale_dict(row: RetailSale) -> dict:
     """零售结算单：带明细，消费记录列表与详情共用。"""
-    return {"id": row.id, "code": row.code, "member_id": row.member_id, "member_name": row.member.name if row.member else "", "payment_method": row.payment_method, "gross_amount": round(float(row.gross_amount or 0), 2), "discount_amount": round(float(row.discount_amount or 0), 2), "amount": round(float(row.amount or 0), 2), "tax_rate": round(float(row.tax_rate or 0), 4), "note": row.note or "", "status": row.status, "created_by": row.created_by or "", "occurred_at": dt(row.occurred_at), "cancelled_at": dt(row.cancelled_at), "cancelled_by": row.cancelled_by or "", "items": [retail_sale_item_dict(item) for item in row.items]}
+    from .retail_service import received_amounts
+
+    allocated = received_amounts(row)
+    items = sorted(row.items, key=lambda item: item.id)
+    return {"id": row.id, "code": row.code, "member_id": row.member_id, "member_name": row.member.name if row.member else "", "payment_method": row.payment_method, "gross_amount": round(float(row.gross_amount or 0), 2), "discount_amount": round(float(row.discount_amount or 0), 2), "amount": round(float(row.amount or 0), 2), "tax_rate": round(float(row.tax_rate or 0), 4), "note": row.note or "", "status": row.status, "created_by": row.created_by or "", "occurred_at": dt(row.occurred_at), "cancelled_at": dt(row.cancelled_at), "cancelled_by": row.cancelled_by or "", "items": [retail_sale_item_dict(item, allocated.get(item.id, 0.0)) for item in items]}

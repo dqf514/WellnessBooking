@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Field, Notice, PageHeader } from "@/components/AdminUI";
 import { Badge, Empty, Icon, Modal, ResponsiveTable, Spinner } from "@/components/UI";
 import { useLanguage } from "@/context/LanguageContext";
+import { RecycleDeleteButton } from "@/components/RecycleDeleteButton";
 import { apiFetch, downloadFile } from "@/lib/api";
 import { useCan } from "@/lib/permissions";
 import { paymentLabel } from "@/lib/financeCopy";
@@ -83,7 +84,7 @@ export function RetailSalesPage() {
       <span className="filter-summary">{local(`${items.length} 笔结算`, `${items.length} checkouts`)}</span>
     </section>
     {error && <Notice error message={error}/>} {message && <Notice message={message}/>}
-    {loading ? <Spinner/> : items.length === 0 ? <Empty>{local("该条件下没有消费记录", "No sales records match these filters")}</Empty> : <section className="panel table-panel"><ResponsiveTable><table className="data-table"><thead><tr><SortableTh column="time" label={local("购买时间", "Time")} sort={sort}/><th>{local("商品名称", "Product")}</th><th>{local("商品编号", "Code")}</th><th>{local("归属", "Ownership")}</th><th>{local("5D", "5D")}</th><th>{local("单价", "Price")}</th><th>{local("数量", "Qty")}</th><SortableTh column="amount" label={local("实收", "Received")} sort={sort}/><th>{local("结账方式", "Payment")}</th><th>{local("会员", "Member")}</th><th>{local("销售单号", "Order")}</th><th>{local("状态", "Status")}</th><th>{local("操作", "Actions")}</th></tr></thead><tbody>{sort.sorted.map((sale) => sale.items.map((item) => <tr key={`${sale.id}-${item.id}`}>
+    {loading ? <Spinner/> : items.length === 0 ? <Empty>{local("该条件下没有消费记录", "No sales records match these filters")}</Empty> : <section className="panel table-panel"><ResponsiveTable><table className="data-table"><thead><tr><SortableTh column="time" label={local("购买时间", "Time")} sort={sort}/><th>{local("商品名称", "Product")}</th><th>{local("商品编号", "Code")}</th><th>{local("归属", "Ownership")}</th><th>{local("5D", "5D")}</th><th>{local("单价", "Price")}</th><th>{local("数量", "Qty")}</th><SortableTh column="amount" label={local("实收", "Received")} sort={sort}/><th>{local("结账方式", "Payment")}</th><th>{local("会员", "Member")}</th><th>{local("销售单号", "Order")}</th><th>{local("状态", "Status")}</th><th>{local("操作", "Actions")}</th></tr></thead><tbody>{sort.sorted.map((sale) => sale.items.map((item, itemIndex) => <tr key={`${sale.id}-${item.id}`}>
       <td>{sale.occurred_at.slice(0, 16)}</td>
       <td><strong>{local(item.product_name, item.product_name)}</strong></td>
       <td>{item.product_code}</td>
@@ -91,18 +92,18 @@ export function RetailSalesPage() {
       <td>{item.is_5d ? <Badge tone="amber">{local("5D", "5D")}</Badge> : <span className="muted">—</span>}</td>
       <td>{retailMoney(item.unit_price)}</td>
       <td>{item.quantity}</td>
-      <td className="amount-cell">{retailMoney(item.amount)}</td>
+      <td className="amount-cell">{retailMoney(item.received_amount)}{item.received_amount !== item.amount && <small>{local(`折前 ${retailMoney(item.amount)}`, `Before adjustment ${retailMoney(item.amount)}`)}</small>}</td>
       <td>{paymentLabel(sale.payment_method, local)}</td>
       <td>{sale.member_name || local("非会员", "Non-member")}</td>
       <td>{sale.code}</td>
       <td><Badge tone={sale.status === "paid" ? "green" : "neutral"}>{sale.status === "paid" ? local("已入账", "Posted") : sale.status === "cancelled" ? local("已取消", "Cancelled") : sale.status}</Badge></td>
-      <td><div className="table-actions">{canWrite && sale.status === "paid" && <button className="text-button danger" type="button" onClick={() => { setError(""); setCancelTarget(sale); }}>{local("取消购买", "Cancel sale")}</button>}</div></td>
+      <td><div className="table-actions">{itemIndex === 0 && canWrite && sale.status === "paid" && <button className="text-button danger" type="button" onClick={() => { setError(""); setCancelTarget(sale); }}>{local("撤销整单", "Cancel order")}</button>}{itemIndex === 0 && canWrite && sale.status === "cancelled" && <RecycleDeleteButton resource="retail-sales" id={sale.id} label={`零售销售单 ${sale.code}`} onDeleted={load}/>}</div></td>
     </tr>))}</tbody></table></ResponsiveTable>
     <div className="retail-total-bar"><span>{local("本页已入账合计", "Posted total on this page")}</span><strong>{retailMoney(totalAmount)}</strong></div></section>}
 
     {cancelTarget && <Modal title={local("取消这笔结算", "Cancel this checkout")} onClose={() => { if (!busy) setCancelTarget(null); }}>
       <div className="logout-confirmation">
-        <p>{local(`确定撤销销售单 ${cancelTarget.code}（${retailMoney(cancelTarget.amount)}）吗？商品库存会退回，这笔流水将不再计入现金实收。`, `Cancel order ${cancelTarget.code} (${retailMoney(cancelTarget.amount)})? Stock will be restored and the entry will no longer count as cash received.`)}</p>
+        <p>{local(`确定撤销整张销售单 ${cancelTarget.code} 吗？订单内全部商品都会退回库存，全部关联流水都会取消，不只是当前筛选出的商品行。`, `Cancel the entire order ${cancelTarget.code}? All items will be returned to stock and every linked ledger entry will be cancelled, not just the rows in this filtered view.`)}</p>
         {error && <Notice error message={error}/>}
         <div className="logout-confirmation-actions"><button className="button button-outline" disabled={busy} type="button" onClick={() => setCancelTarget(null)}>{local("返回", "Back")}</button><button className="button button-danger-ghost" disabled={busy} type="button" onClick={() => void cancel()}>{busy ? local("处理中…", "Processing…") : local("确认撤销", "Confirm")}</button></div>
       </div>

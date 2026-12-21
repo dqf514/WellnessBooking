@@ -1,6 +1,6 @@
 # 音昱 Wellness API 对接文档
 
-> 版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 **200 个 HTTP 接口**。
+> 版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 **201 个 HTTP 接口**。
 >
 > 文档更新：2026-12-20 · 功能基线：预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税、结账方式词典与挂账、会员导出按卡课产品细化、教室安排长图与 Excel 导出、教室总览拖动改约、排课预约者名单与取消预约并删除排课、会员卡专属权益（指定卡课产品）、课程关联卡课产品、零售商品与出入库结算、5D 课程入账类别。
 >
@@ -269,6 +269,7 @@ FastAPI 参数校验错误格式：
 | `revenue_mode` | string | `none`（不计营收）/ `immediate`（即时营收）/ `amortized`（每日均摊）/ `legacy`（历史规则） |
 | `revenue_start_on`、`revenue_days` | string / integer | 每日均摊开始日期和天数 |
 | `revenue_sequence` | integer | 同一预约第几次消课营收周期，配合唯一索引防止重复入账 |
+| `source`、`is_5d`、`retail_sale_id` | string / boolean / integer | 零售来源标记、5D 标记与关联零售销售单；非零售流水为空或 `false` |
 | `created_by` | string | 入账员工显示名 |
 | `occurred_at` | string | 业务发生时间 |
 | `note` | string | 备注 |
@@ -1307,6 +1308,7 @@ ID 必须覆盖当前全部教练且不能重复，否则返回 `400`「请提�
 - **权限**：财务；**Body**：`amount`（默认原单全额）、`note`。
 - **响应**：新建的负数 `refund` 流水，继承原单的流水与营收设置。
 - 原单必须 `paid` 且金额为正，仅限 `purchase`、`upgrade`、`manual`；退款金额须大于 0 且不超过原单金额。
+- `source="retail"` 的流水不能在此单独退款；必须到「零售商品 → 消费记录」撤销整单，以同步退回库存并取消全部关联流水。
 - 原单改为 `refunded`，不能再次退款，部分退款同样如此。若关联会员卡且全额退款，卡状态改为 `cancelled`；不会返还历史已消耗次数，也不会自动删除预约。
 
 ### 9.7 核销购卡电子码
@@ -1961,7 +1963,7 @@ const dashboard = await api("/api/admin/dashboard", {
 
 ## 16. 回收站与 180 天保留（4）
 
-回收站资源标识：`users`、`members`、`teachers`、`rooms`、`courses`、`sessions`、`products`、`cards`、`bookings`、`shares`、`vouchers`、`reminders`、`room-reservations`、`records`、`documents`、`transactions`、`api-keys`。
+回收站资源标识：`users`、`members`、`teachers`、`rooms`、`courses`、`sessions`、`products`、`retail-products`、`retail-sales`、`cards`、`bookings`、`shares`、`vouchers`、`reminders`、`room-reservations`、`records`、`documents`、`transactions`、`api-keys`、`transaction-categories`、`payment-methods`。
 
 删除接口按调用者当前角色的资源写入能力校验（见第 1.4 节与 `RESOURCE_CAPABILITIES`）；读取回收站、恢复和彻底删除仅允许管理员 JWT 会话。`RecycleItem` 包含 `id`、`resource`、`resource_label`、`title`、`subtitle`、`deleted_at`、`deleted_by`、`days_in_recycle`、`purge_after`、`can_purge`。
 
@@ -2277,9 +2279,9 @@ const dashboard = await api("/api/admin/dashboard", {
 - **权限**：`retail.view`。
 - **Query 可选**：`keyword`（商品名称、编号或销售单号）、`date_from`、`date_to`、`ownership`（`own` / `consign`）、`five_d`（`1` 只看 5D / `0` 只看非 5D）、`payment_method`、`status`。
 - **响应**：`{ items: RetailSale[], total_amount: number }`，最多 500 单。
-- `RetailSale` 包含 `id`、`code`（销售单号，`RS` + 日期 + 4 位）、`member_id`、`member_name`、`payment_method`、`gross_amount`（商品合计）、`discount_amount`（折扣 / 调整）、`amount`（实收）、`tax_rate`、`note`、`status`、`created_by`、`occurred_at`、`cancelled_at`、`cancelled_by`、`items`。
-- `items[]` 是 `RetailSaleItem`：`id`、`sale_id`、`product_id`、`product_name`、`product_code`、`ownership`、`is_5d`、`unit_price`、`quantity`、`amount`、`tax_rate`。商品名与编号是**结算当时的快照**，商品改名或下架后记录仍能还原。
-- 传 `ownership` 或 `five_d` 时，不属于这个口径的明细行会被滤掉，`amount` 重算为剩余行之和；一单里全都滤掉了就整单不返回。
+- `RetailSale` 包含 `id`、`code`（销售单号，`RS` + 日期 + 12 位随机后缀）、`member_id`、`member_name`、`payment_method`、`gross_amount`（商品合计）、`discount_amount`（折扣 / 调整）、`amount`（实收）、`tax_rate`、`note`、`status`、`created_by`、`occurred_at`、`cancelled_at`、`cancelled_by`、`items`。
+- `items[]` 是 `RetailSaleItem`：`id`、`sale_id`、`product_id`、`product_name`、`product_code`、`ownership`、`is_5d`、`unit_price`、`quantity`、`amount`（折前小计）、`received_amount`（按整单实收比例分摊到该行的实收）、`tax_rate`。商品名与编号是**结算当时的快照**，商品改名或下架后记录仍能还原。
+- 传 `ownership` 或 `five_d` 时，不属于这个口径的明细行会被滤掉，`amount` 重算为剩余行 `received_amount` 之和；一单里全都滤掉了就整单不返回。`total_amount` 与页面实际返回的已入账销售单口径一致。
 
 ### 22.9 单笔消费记录详情
 
@@ -2294,10 +2296,11 @@ const dashboard = await api("/api/admin/dashboard", {
 
 - **权限**：`retail.write`。
 - **Body 必填**：`items`（数组，每项 `{ product_id, quantity, unit_price?, is_5d? }`；`unit_price` 留空按商品当前单价，`is_5d` 默认 `false`）。
-- **Body 可选**：`member_id`、`payment_method`（默认 `cash`）、`discount_amount`（折扣 / 调整金额，默认 0）、`amount`（实收，留空按「合计 − 折扣」自动算）、`tax_rate`（默认取类别词典里「零售商品」的税率，即 13）、`note`、`record_cash`、`revenue_mode`。
+- **Body 可选**：`member_id`、`payment_method`（默认 `cash`）、`discount_amount`（折扣 / 调整金额，默认 0）、`amount`（实收，留空按「合计 − 折扣」自动算）、`tax_rate`（默认取「零售商品」类别税率）、`tax_rate_5d`（默认取「5D课程」类别税率）、`note`、`record_cash`、`revenue_mode`、`revenue_start_on`、`revenue_days`。
 - **响应**：新建的 RetailSale（含 `items`）。
 - 校验：明细为空返回 `400`；商品不存在返回 `404`；数量不大于 0 或商品已下架返回 `400`；库存不足返回 `400`；折扣为负或大于合计返回 `400`；实收为负返回 `400`。
-- 整单在一个事务里：扣库存 → 建销售单与明细 → 按 5D 与否分两笔流水入账，任何一步失败全部回滚。
+- 整单在一个事务里：扣库存 → 建销售单与明细 → 按 5D 与否分两笔流水入账，任何一步失败全部回滚。折扣与实收按商品小计比例分摊，最后一个分组承接尾差，保证流水之和等于整单实收。
+- `record_cash` 与 `revenue_mode=none|immediate|amortized` 真实写入流水，至少选择流水或一种营收方式；均摊必须提供有效的 `revenue_start_on` 与 1–3650 天的 `revenue_days`。挂账自动不计现金实收。
 
 ### 22.11 撤销零售结算
 
@@ -2305,9 +2308,17 @@ const dashboard = await api("/api/admin/dashboard", {
 
 - **权限**：`retail.write`。
 - **响应**：撤销后的 RetailSale（`status="cancelled"`）。
-- 商品库存按明细原路退回，关联的两笔流水置为 `cancelled` 并记 `cancelled_at` / `cancelled_by`；已取消的单再撤返回 `400`。
+- 商品库存按明细原路退回，关联流水置为 `cancelled` 并记 `cancelled_at` / `cancelled_by`；已取消的单再撤返回 `400`。状态采用条件更新，重复或并发撤销不会重复回库存。
 
-### 22.12 上传商品图片
+### 22.12 删除已撤销消费记录
+
+#### DELETE /api/admin/retail/sales/{sale_id}
+
+- **权限**：`retail.write`（移入回收站另需 `recycle.write`）。
+- **响应**：`{ ok, item, message }`。
+- 仅 `status="cancelled"` 的销售单可删除，已入账订单必须先撤销整单。删除走回收站（资源类型 `retail-sales`），库存和财务流水不再变动；恢复后仍保持已撤销状态，不会重复回库存或重新入账。
+
+### 22.13 上传商品图片
 
 #### POST /api/admin/retail/products/{product_id}/photo
 
@@ -2315,7 +2326,7 @@ const dashboard = await api("/api/admin/dashboard", {
 - **响应**：更新后的 RetailProduct（`image_url` 形如 `/uploads/retail/retail-{id}-{随机}.png`）。
 - 仅接受 PNG / JPG / WebP，上限 6MB；界面建议 200×200、小于 100KB。换图后旧文件自动清理。
 
-### 22.13 删除零售商品
+### 22.14 删除零售商品
 
 #### DELETE /api/admin/retail/products/{product_id}
 
@@ -2324,21 +2335,21 @@ const dashboard = await api("/api/admin/dashboard", {
 - **还有库存时不允许删除**：返回 `400`「「X」还有 N {单位}库存，不能删除；请先出库或报损清零」。
 - 删除走回收站，可在「系统设置 → 回收站」恢复（资源类型 `retail-products`）；恢复时若编号已被另一个在售商品占用，返回 `400`。
 
-### 22.14 导出零售商品
+### 22.15 导出零售商品
 
 #### GET /api/admin/retail/products.xlsx
 
 - **权限**：`retail.view`；API Key 需 `finance:write`（一次吐出全部商品，属敏感导出）。
 - **响应**：Excel 文件流，工作表「零售商品」，列为商品编号、商品名称、自有/寄售、单位、库存、单价、成本/结算价、库存成本、供应商名称、状态。
 
-### 22.15 导出出入库记录
+### 22.16 导出出入库记录
 
 #### GET /api/admin/retail/stock-moves.xlsx
 
 - **权限**：`retail.view`；API Key 需 `finance:write`。
 - **响应**：Excel 文件流，工作表「出入库记录」，列为商品编号、商品名称、类型、数量、总成本/结算价、备注、操作账号、时间。
 
-### 22.16 导出消费记录
+### 22.17 导出消费记录
 
 #### GET /api/admin/retail/sales.xlsx
 
@@ -2346,14 +2357,14 @@ const dashboard = await api("/api/admin/dashboard", {
 - **Query 可选**：`ownership`（`own` / `consign`）、`five_d`（`1` / `0`）、`date_from`、`date_to`——导出报表时也能选择「自有商品 / 寄售商品」与是否只看 5D。
 - **响应**：Excel 文件流，工作表「消费记录」，一行一件商品，列为购买时间、商品名称、商品编号、自有/寄售、5D、单价、数量、实收、结账方式、会员姓名、销售单号。
 
-### 22.17 零售税率
+### 22.18 零售税率
 
 #### GET /api/admin/retail/categories/retail-tax
 
 - **权限**：`retail.view`。
-- **响应**：`{ category: "retail", tax_rate: number }`，取自类别词典里「零售商品」的税率（出厂默认 13%）。结算弹窗显示用。
+- **响应**：`{ category: "retail", tax_rate: number, category_5d: "5d", tax_rate_5d: number }`，分别取自类别词典里的「零售商品」与「5D课程」（出厂默认 13% / 6%）。结算弹窗显示与提交用。
 
-### 22.18 零售相关的入账类别
+### 22.19 零售相关的入账类别
 
 零售结算产生的流水用两个类别，都在「系统设置 → 类别词典」里，出厂默认值随服务启动自动补齐（**已有库也会补**）：
 

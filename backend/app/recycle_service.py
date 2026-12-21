@@ -24,6 +24,7 @@ from .models import (
     MemberReminder,
     PaymentMethod,
     RetailProduct,
+    RetailSale,
     Room,
     RoomReservation,
     Teacher,
@@ -46,6 +47,7 @@ RESOURCE_MODELS = {
     "sessions": ClassSession,
     "products": CardProduct,
     "retail-products": RetailProduct,
+    "retail-sales": RetailSale,
     "cards": MemberCard,
     "bookings": Booking,
     "shares": MemberCardShare,
@@ -68,6 +70,7 @@ RESOURCE_LABELS = {
     "sessions": "排课",
     "products": "卡课产品",
     "retail-products": "零售商品",
+    "retail-sales": "已撤销零售消费记录",
     "cards": "会员卡",
     "bookings": "已取消预约",
     "shares": "共享关系",
@@ -103,6 +106,8 @@ def _title(resource: str, row) -> str:
         return f"{row.name} · {row.phone}"
     if resource in {"teachers", "rooms", "courses", "products", "retail-products", "api-keys"}:
         return row.name
+    if resource == "retail-sales":
+        return f"零售销售单 {row.code}"
     if resource == "sessions":
         return f"{row.course.name} · {row.session_date} {row.start_time}"
     if resource == "cards":
@@ -145,6 +150,8 @@ def _subtitle(resource: str, row) -> str:
         return f"税率 {float(row.tax_rate or 0):g}%"
     if resource == "retail-products":
         return f"{row.code} · 库存 {int(row.stock or 0)}"
+    if resource == "retail-sales":
+        return f"实收 ¥{float(row.amount or 0):.2f} · {row.status}"
     if resource == "payment-methods":
         return row.description or row.name_en or ""
     return RESOURCE_LABELS[resource]
@@ -212,6 +219,8 @@ def _validate_delete(db: Session, resource: str, row, user: User) -> None:
         raise HTTPException(400, "仅已取消预约可移入回收站；其他记录请使用对应业务操作")
     if resource == "transactions" and row.kind != "manual":
         raise HTTPException(400, "购买、升卡和退款流水属于审计凭据，请使用退款或冲销流程，不能删除")
+    if resource == "retail-sales" and row.status != "cancelled":
+        raise HTTPException(400, "请先撤销整单，再将已撤销的消费记录移入回收站")
     if resource == "transaction-categories":
         # 类别被产品与流水引用着，改名要留着；真要撤掉就改成停用。
         products = db.query(CardProduct).filter(CardProduct.category == row.code, CardProduct.deleted_at.is_(None)).count()
