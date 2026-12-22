@@ -5,9 +5,9 @@ import type { Benefit, MemberBooking, MemberCard, Session, Venue } from "@/types
 /** 登录成功后记下手机号，下次打开登录页直接带出来。 */
 export const PHONE_KEY = "wellness_member_phone";
 
-/** 手机站会员端的导航模型：底部四个 tab + 四个带返回箭头的二级页（内存页面栈，不用真实路由）。 */
+/** 手机站会员端的导航模型：底部四个 tab + 带返回箭头的二级页（内存页面栈，不用真实路由）。 */
 export type MobileTab = "home" | "schedule" | "me" | "settings";
-export type SubPageKey = "login" | "code" | "cards" | "guides";
+export type SubPageKey = "login" | "code" | "cards" | "guides" | "usage";
 /** 登录成功后要接着办的事：把会员点过但被登录拦下的操作续上。 */
 export type Resume =
   | { kind: "booking"; sessionId: number }

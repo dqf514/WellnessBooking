@@ -8,7 +8,7 @@
   /* 令牌在 .m-app 上硬覆盖：主题（data-theme）改不到这里，配色始终与小程序一致。 */
   .m-app { --pine-950: #102e27; --pine-900: #173f35; --pine-800: #245447; --pine-700: #2c5f4f; --sage-500: #7b9c88; --sage-300: #b9cbbd; --sage-200: #d8e3d8; --sage-100: #e9efe7; --paper: #f6f7f2; --ink: #1d2925; --muted: #65726c; --line: #dfe4dc; --amber: #a76d36; --amber-soft: #f4eadc; --red: #a64843; --red-soft: #f8e9e6; --blue: #41677a; --blue-soft: #e8f0f3; min-height: 100dvh; background: var(--paper); color: var(--ink); font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 14.6px; line-height: 1.6; }
   /* 全局 button/input 的 16px 字号会压过组件字号：这里按自己的类名做继承重置（特异度 0,1,0，被 .m-app .m-btn 这类 0,2,0 的规则压过）。 */
-  .m-app :where(.m-btn, .m-navbar-back, .m-tb-item, .m-quick-item, .m-card-link, .m-list-item-title-link, .m-date-cell, .m-date-picker-btn, .m-month-cell, .m-tab, .m-avatar-wrap, .m-text-button, .m-me-action, .m-lang-option, .m-cal-arrow, .m-cal-cell, .m-panel-close, .m-dialog-btn, .m-teacher, .m-input) { margin: 0; padding: 0; border: 0; background: none; font-family: inherit; font-size: inherit; color: inherit; line-height: inherit; text-align: inherit; }
+  .m-app :where(.m-btn, .m-navbar-back, .m-tb-item, .m-quick-item, .m-card-link, .m-list-item-title-link, .m-date-cell, .m-date-picker-btn, .m-month-cell, .m-tab, .m-avatar-wrap, .m-text-button, .m-me-action, .m-lang-option, .m-cal-arrow, .m-cal-cell, .m-panel-close, .m-dialog-btn, .m-teacher, .m-input, .m-help-entry) { margin: 0; padding: 0; border: 0; background: none; font-family: inherit; font-size: inherit; color: inherit; line-height: inherit; text-align: inherit; }
   .m-app :where(.m-segmented, .m-carousel-dots) > button { margin: 0; padding: 0; border: 0; font-family: inherit; color: inherit; }
   .m-main { padding-top: calc(45.8px + env(safe-area-inset-top)); padding-bottom: calc(54px + env(safe-area-inset-bottom)); }
 
@@ -150,6 +150,31 @@
   .m-app .m-lang-option { flex: 1 1 0; padding: 10.4px 12.5px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); font-size: 13.5px; text-align: center; }
   .m-app .m-lang-option.is-on { border-color: var(--pine-900); background: var(--pine-900); color: #fff; }
   .m-app .m-staff-link { display: block; margin: 15.6px 0 4px; color: var(--muted); font-size: 12px; text-align: center; text-decoration: underline; text-underline-offset: 3px; }
+
+  /* 设置页入口与扫码使用说明 */
+  .m-app .m-help-entry { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 76px; color: var(--pine-700); text-align: left; cursor: pointer; }
+  .m-app .m-help-entry:active { background: var(--sage-100); }
+  .m-app .m-help-entry-icon { display: grid; place-items: center; flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; background: var(--sage-100); }
+  .m-app .m-help-entry-copy { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
+  .m-app .m-help-entry-copy strong { color: var(--pine-900); font-size: 16px; font-weight: 600; }
+  .m-app .m-help-entry-copy small { margin-top: 2px; color: var(--muted); font-size: 13px; }
+  .m-app .m-usage-hero { display: flex; align-items: flex-start; gap: 12px; border-color: var(--pine-900); background: var(--pine-900); color: #fff; }
+  .m-app .m-usage-hero-icon { display: grid; place-items: center; flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, .12); }
+  .m-app .m-usage-hero h2 { margin: 0; color: #fff; font-size: 20px; font-weight: 600; line-height: 1.4; }
+  .m-app .m-usage-hero p { margin: 5px 0 0; color: #e9efe7; font-size: 14.6px; line-height: 1.7; }
+  .m-app .m-usage-steps { margin: 0; padding: 0; list-style: none; }
+  .m-app .m-usage-step { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .m-app .m-usage-step:first-child { padding-top: 0; }
+  .m-app .m-usage-step:last-child { padding-bottom: 0; border-bottom: 0; }
+  .m-app .m-usage-number { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--sage-100); color: var(--pine-700); font-size: 13px; font-weight: 600; }
+  .m-app .m-usage-step-body { min-width: 0; }
+  .m-app .m-usage-step-body > strong, .m-app .m-usage-save-block > strong { display: flex; align-items: center; gap: 6px; color: var(--pine-900); font-size: 15.6px; font-weight: 600; }
+  .m-app .m-usage-path { display: block; margin-top: 4px; color: var(--pine-700); font-size: 14px; font-weight: 500; line-height: 1.65; overflow-wrap: anywhere; }
+  .m-app .m-usage-step-body p, .m-app .m-usage-save-block > p:last-child { margin: 4px 0 0; color: var(--muted); font-size: 14.6px; line-height: 1.75; overflow-wrap: anywhere; }
+  .m-app .m-usage-env { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+  .m-app .m-usage-save-block { padding: 13px 0; border-top: 1px solid var(--line); }
+  .m-app .m-usage-save-block > .m-usage-path { margin: 7px 0 0; }
+  .m-app .m-usage-guide .m-notice { font-size: 13.5px; line-height: 1.75; }
 
   /* 登录页 */
   .m-app .m-login-wrap { padding-top: 31.2px; }

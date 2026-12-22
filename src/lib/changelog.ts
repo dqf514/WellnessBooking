@@ -12,6 +12,22 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-12-22",
     version: APP_VERSION,
+    title: { zh: "新增扫码使用说明，会员指南同步更新", en: "New mobile web guide with synchronized member documentation" },
+    summary: { zh: "手机网页「设置」顶部新增「扫码使用说明」，集中说明手机号登录、课程预约与取消、到店签到、会员卡，以及微信浮窗、收藏和再次打开的方法。说明只针对扫码打开的会员网页，并明确区分小程序；中英文界面均可查看。后台网页指南与会员手机端 PDF 同步更新，PDF 同时修正旧导航和取消预约权益说明。接口总数保持 201。", en: "Mobile web Settings now opens a dedicated guide for scanned pages, covering phone sign-in, class booking and cancellation, venue check-in, membership cards, and WeChat floating windows, favorites and reopening. It explicitly distinguishes the mobile website from the mini program and supports Chinese and English. The staff web guide and member PDF are synchronized, with outdated navigation and cancellation-benefit wording corrected. Endpoint count stays at 201." },
+    groups: [
+      { title: { zh: "手机扫码使用说明", en: "Mobile web guide" }, points: [
+        { zh: "设置页顶部新增入口，二级页带返回箭头与「返回设置」按钮", en: "A prominent Settings entry opens a sub-page with both navbar and bottom back actions" },
+        { zh: "五项核心操作与微信浮窗、收藏、再次打开路径集中展示；非微信环境会提示先用微信扫码", en: "Five core tasks plus WeChat floating-window, favorite and reopening paths; non-WeChat visitors are prompted to scan with WeChat" },
+      ] },
+      { title: { zh: "两份旧指南同步", en: "Existing guides synchronized" }, points: [
+        { zh: "后台操作指南新增微信扫码、浮窗与收藏章节，设置页和二级页说明同步更新", en: "The staff guide gains WeChat scanning, floating-window and favorites instructions with updated Settings and sub-page details" },
+        { zh: "会员 PDF 改为当前四标签导航与真实预约签到规则，移除取消预约返还次数等过时说法，章节标题不再孤行落页尾", en: "The member PDF now uses current navigation and booking/check-in rules, removes outdated cancellation-refund wording, and keeps section headings with their content" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-22",
+    version: APP_VERSION,
     title: { zh: "只读排课清晰显示，会员端英文与登录布局修正", en: "Readable view-only schedules and mobile client refinements" },
     summary: { zh: "排课中心不再因只读权限把课程卡片整体淡化，课程时间、名称、教练、教室与人数正常清晰，编辑限制保持不变。手机网页与小程序英文首页品牌名改为 Octave Wellness；未登录的「我的」页登录提示与按钮改为在可用页面中垂直居中；「我的卡」只保留正常、未激活与请假/停卡中的卡，过期、用完、销卡和升卡记录不再展示。接口总数保持 201。", en: "View-only schedule cards no longer inherit disabled-button fading, so class details remain readable while editing stays restricted. Mobile web and mini program English home titles now use Octave Wellness, and the signed-out Me screen vertically centers its sign-in prompt and action. My Cards now shows only active, pending and frozen cards, hiding expired, used-up, void and upgraded records. Endpoint count stays at 201." },
     groups: [

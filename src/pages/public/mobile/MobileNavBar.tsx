@@ -13,6 +13,7 @@ const TITLES: Record<MobileTab | SubPageKey, MKey> = {
   code: "nav_code",
   cards: "nav_cards",
   guides: "nav_guides",
+  usage: "nav_usage",
 };
 
 export function MobileNavBar() {

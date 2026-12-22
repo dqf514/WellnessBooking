@@ -30,6 +30,12 @@ export function MobileSettings() {
   }
 
   return <div className="m-wrap m-wrap-tab">
+    <button type="button" className="m-card m-help-entry" onClick={() => push("usage")}>
+      <span className="m-help-entry-icon"><Icon name="book" size={22}/></span>
+      <span className="m-help-entry-copy"><strong>{mt("setGuideTitle")}</strong><small>{mt("setGuideSubtitle")}</small></span>
+      <Icon name="chevron" size={18}/>
+    </button>
+
     <section className="m-card">
       <div className="m-card-head"><strong className="m-card-title">{mt("setVenueInfo")}</strong></div>
       <div className="m-setting-row" role="button" tabIndex={0} onClick={() => void openMap()} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void openMap(); } }}>

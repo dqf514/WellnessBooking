@@ -16,11 +16,12 @@ import { MobileNavBar } from "./MobileNavBar";
 import { MobileSchedule } from "./MobileSchedule";
 import { MobileSettings } from "./MobileSettings";
 import { MobileTabBar } from "./MobileTabBar";
+import { MobileUsageGuide } from "./MobileUsageGuide";
 import type { MobileTab, Resume, SubPage, SubPageKey } from "./shared";
 import "./mobile.css";
 
 /**
- * 手机视口下的会员端：四个 tab + 四个带返回箭头的二级页，结构与交互照小程序来。
+ * 手机视口下的会员端：四个 tab + 带返回箭头的二级页，结构与交互照小程序来。
  * 页面栈放在内存里（不用真实路由），登录续办与浏览器后退都不会把会员带出站点。
  */
 export function MobileSite() {
@@ -137,7 +138,7 @@ export function MobileSite() {
     <div className="m-app">
       <MobileNavBar/>
       <main className="m-main">
-        {top ? (top.key === "login" ? <MobileLogin resume={top.resume}/> : top.key === "code" ? <MobileCode/> : top.key === "cards" ? <MobileCards/> : <MobileGuides/>) : tab === "home" ? <MobileHome/> : tab === "schedule" ? <MobileSchedule/> : tab === "me" ? <MobileMe/> : <MobileSettings/>}
+        {top ? (top.key === "login" ? <MobileLogin resume={top.resume}/> : top.key === "code" ? <MobileCode/> : top.key === "cards" ? <MobileCards/> : top.key === "guides" ? <MobileGuides/> : <MobileUsageGuide/>) : tab === "home" ? <MobileHome/> : tab === "schedule" ? <MobileSchedule/> : tab === "me" ? <MobileMe/> : <MobileSettings/>}
       </main>
       <MobileTabBar/>
       {notice && <div className={`public-notice m-toast ${notice.tone === "error" ? "error" : ""}`} role={notice.tone === "error" ? "alert" : "status"} aria-live="polite"><span className="toast-icon"><Icon name={notice.tone === "error" ? "bell" : "check"} size={19}/></span><div className="toast-copy"><p>{notice.message}</p></div><button type="button" onClick={() => setNotice(null)} aria-label={mt("guidesClose")}><Icon name="close" size={17}/></button></div>}
