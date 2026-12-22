@@ -23,6 +23,10 @@ export function RetailSalesPage() {
   const [ownership, setOwnership] = useState("");
   const [fiveD, setFiveD] = useState("");
   const [cancelTarget, setCancelTarget] = useState<RetailSale | null>(null);
+  const [detailTarget, setDetailTarget] = useState<RetailSale | null>(null);
+  const [detail, setDetail] = useState<RetailSale | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState("");
   const [busy, setBusy] = useState(false);
   const latestRequest = useRef(0);
 
@@ -64,6 +68,15 @@ export function RetailSalesPage() {
     finally { setBusy(false); }
   }
 
+  async function openDetail(sale: RetailSale) {
+    setDetailTarget(sale); setDetail(null); setDetailError(""); setDetailLoading(true);
+    try {
+      const result = await apiFetch<RetailSale>(`/api/admin/retail/sales/${sale.id}`);
+      setDetail(result);
+    } catch (err) { setDetailError(err instanceof Error ? err.message : local("加载消费详情失败", "Loading sale details failed")); }
+    finally { setDetailLoading(false); }
+  }
+
   function exportExcel() {
     const params = new URLSearchParams();
     if (ownership) params.set("ownership", ownership);
@@ -86,7 +99,7 @@ export function RetailSalesPage() {
     {error && <Notice error message={error}/>} {message && <Notice message={message}/>}
     {loading ? <Spinner/> : items.length === 0 ? <Empty>{local("该条件下没有消费记录", "No sales records match these filters")}</Empty> : <section className="panel table-panel"><ResponsiveTable><table className="data-table"><thead><tr><SortableTh column="time" label={local("购买时间", "Time")} sort={sort}/><th>{local("商品名称", "Product")}</th><th>{local("商品编号", "Code")}</th><th>{local("归属", "Ownership")}</th><th>{local("5D", "5D")}</th><th>{local("单价", "Price")}</th><th>{local("数量", "Qty")}</th><SortableTh column="amount" label={local("实收", "Received")} sort={sort}/><th>{local("结账方式", "Payment")}</th><th>{local("会员", "Member")}</th><th>{local("销售单号", "Order")}</th><th>{local("状态", "Status")}</th><th>{local("操作", "Actions")}</th></tr></thead><tbody>{sort.sorted.map((sale) => sale.items.map((item, itemIndex) => <tr key={`${sale.id}-${item.id}`}>
       <td>{sale.occurred_at.slice(0, 16)}</td>
-      <td><strong>{local(item.product_name, item.product_name)}</strong></td>
+      <td><button className="retail-name-button" type="button" title={local(`查看消费详情：${item.product_name}`, `View sale details: ${item.product_name}`)} onClick={() => void openDetail(sale)}>{local(item.product_name, item.product_name)}</button></td>
       <td>{item.product_code}</td>
       <td><Badge tone={item.ownership === "own" ? "blue" : "neutral"}>{local(OWNERSHIP_LABELS[item.ownership][0], OWNERSHIP_LABELS[item.ownership][1])}</Badge></td>
       <td>{item.is_5d ? <Badge tone="amber">{local("5D", "5D")}</Badge> : <span className="muted">—</span>}</td>
@@ -100,6 +113,29 @@ export function RetailSalesPage() {
       <td><div className="table-actions">{itemIndex === 0 && canWrite && sale.status === "paid" && <button className="text-button danger" type="button" onClick={() => { setError(""); setCancelTarget(sale); }}>{local("撤销整单", "Cancel order")}</button>}{itemIndex === 0 && canWrite && sale.status === "cancelled" && <RecycleDeleteButton resource="retail-sales" id={sale.id} label={`零售销售单 ${sale.code}`} onDeleted={load}/>}</div></td>
     </tr>))}</tbody></table></ResponsiveTable>
     <div className="retail-total-bar"><span>{local("本页已入账合计", "Posted total on this page")}</span><strong>{retailMoney(totalAmount)}</strong></div></section>}
+
+    {detailTarget && <Modal wide className="retail-sale-detail-modal" title={local(`消费详情 · ${detailTarget.code}`, `Sale details · ${detailTarget.code}`)} onClose={() => setDetailTarget(null)}>
+      {detailLoading ? <Spinner/> : detailError ? <><Notice error message={detailError}/><button className="button button-outline" type="button" onClick={() => void openDetail(detailTarget)}>{local("重新加载", "Retry")}</button></> : detail ? <>
+        <dl className="retail-sale-meta">
+          <div><dt>{local("销售单号", "Order no.")}</dt><dd>{detail.code}</dd></div>
+          <div><dt>{local("购买时间", "Purchased at")}</dt><dd>{detail.occurred_at.slice(0, 16)}</dd></div>
+          <div><dt>{local("状态", "Status")}</dt><dd><Badge tone={detail.status === "paid" ? "green" : "neutral"}>{detail.status === "paid" ? local("已入账", "Posted") : detail.status === "cancelled" ? local("已取消", "Cancelled") : detail.status}</Badge></dd></div>
+          <div><dt>{local("实收金额", "Amount received")}</dt><dd>{retailMoney(detail.amount)}</dd></div>
+          <div><dt>{local("会员", "Member")}</dt><dd>{detail.member_name || local("非会员", "Non-member")}</dd></div>
+          <div><dt>{local("结账方式", "Payment")}</dt><dd>{paymentLabel(detail.payment_method, local)}</dd></div>
+          <div><dt>{local("商品合计", "Products subtotal")}</dt><dd>{retailMoney(detail.gross_amount)}</dd></div>
+          <div><dt>{local("折扣 / 调整", "Discount / adjustment")}</dt><dd>{retailMoney(detail.discount_amount)}</dd></div>
+          <div><dt>{local("价内税率", "Tax-inclusive rate")}</dt><dd>{detail.tax_rate}%</dd></div>
+          <div><dt>{local("操作账号", "Created by")}</dt><dd>{detail.created_by || "—"}</dd></div>
+          {detail.cancelled_at && <div><dt>{local("撤销时间", "Cancelled at")}</dt><dd>{detail.cancelled_at.slice(0, 16)}</dd></div>}
+          {detail.cancelled_by && <div><dt>{local("撤销账号", "Cancelled by")}</dt><dd>{detail.cancelled_by}</dd></div>}
+          <div className="retail-sale-meta-wide"><dt>{local("备注", "Notes")}</dt><dd>{detail.note || "—"}</dd></div>
+        </dl>
+        <ResponsiveTable><table className="data-table"><thead><tr><th>{local("商品名称", "Product")}</th><th>{local("商品编号", "Code")}</th><th>{local("归属", "Ownership")}</th><th>{local("5D", "5D")}</th><th>{local("单价", "Price")}</th><th>{local("数量", "Qty")}</th><th>{local("折前小计", "Before adjustment")}</th><th>{local("分摊实收", "Allocated received")}</th><th>{local("税率", "Tax")}</th></tr></thead><tbody>{detail.items.map((item) => <tr key={item.id}>
+          <td><strong>{item.product_name}</strong></td><td>{item.product_code}</td><td>{local(OWNERSHIP_LABELS[item.ownership][0], OWNERSHIP_LABELS[item.ownership][1])}</td><td>{item.is_5d ? local("是", "Yes") : "—"}</td><td>{retailMoney(item.unit_price)}</td><td>{item.quantity}</td><td>{retailMoney(item.amount)}</td><td className="amount-cell">{retailMoney(item.received_amount)}</td><td>{item.tax_rate}%</td>
+        </tr>)}</tbody></table></ResponsiveTable>
+      </> : null}
+    </Modal>}
 
     {cancelTarget && <Modal title={local("取消这笔结算", "Cancel this checkout")} onClose={() => { if (!busy) setCancelTarget(null); }}>
       <div className="logout-confirmation">

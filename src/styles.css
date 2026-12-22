@@ -1510,6 +1510,15 @@ body:has(.modal-backdrop .notice-error) .notice-error:not(.modal-backdrop .notic
 .admin-shell { --retail-sidebar-width: 232px; }
 .admin-shell.collapsed { --retail-sidebar-width: 78px; }
 .retail-products-page.has-cart { padding-bottom: 104px; }
+.retail-name-button { min-height: 40px; padding: 3px 0; border: 0; background: transparent; color: var(--pine-700); font: inherit; font-weight: 700; text-align: left; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--pine-700) 35%, transparent); text-underline-offset: 4px; cursor: pointer; }
+.retail-name-button:hover { color: var(--pine-950); text-decoration-color: currentColor; }
+.retail-name-button:focus-visible { outline: 2px solid var(--sage-500); outline-offset: 3px; border-radius: 2px; }
+.retail-sale-meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 20px; margin: 0 0 20px; padding: 16px; border-radius: 6px; background: var(--sage-100); }
+.retail-sale-meta > div { min-width: 0; }
+.retail-sale-meta dt { color: var(--muted); font-size: 12px; }
+.retail-sale-meta dd { margin: 5px 0 0; color: var(--ink); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.retail-sale-meta .retail-sale-meta-wide { grid-column: 1 / -1; }
+.retail-sale-detail-modal .modal-header h2 { flex: 1 1 auto; }
 .retail-thumb { display: block; width: 34px; height: 34px; margin-top: 4px; border: 1px solid var(--line); border-radius: 4px; object-fit: cover; }
 .retail-photo-editor { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .retail-photo-editor > img, .retail-photo-editor > span { display: grid; place-items: center; width: 72px; height: 72px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--muted); font-size: 12px; object-fit: cover; }
@@ -1558,6 +1567,9 @@ body:has(.modal-backdrop .notice-error) .notice-error:not(.modal-backdrop .notic
 @media (max-width: 760px) {
   .admin-shell { --retail-sidebar-width: 0px; }
   .retail-products-page.has-cart { padding-bottom: 134px; }
+  .retail-name-button { min-height: 44px; }
+  .retail-sale-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .retail-sale-detail-modal .modal-header { flex-wrap: nowrap; }
   .retail-cart-bar { right: 13px; left: 13px; }
 }
 @media (max-width: 700px) {

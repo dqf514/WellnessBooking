@@ -22,7 +22,8 @@ export const changelogReleases: ChangelogRelease[] = [
       ] },
       { title: { zh: "消费记录与商品操作", en: "Sales and product actions" }, points: [
         { zh: "每张销售单可撤销整单；已撤销记录可移入回收站，恢复不会重复回库存或入账", en: "Cancel an entire order once; cancelled records can be recycled without duplicating stock or entries on restore" },
-        { zh: "商品操作菜单不再被滚动容器裁切，编辑表单支持图片上传，下架商品不能结算", en: "Product menus escape table clipping, edit supports images, and off-shelf goods cannot be sold" },
+        { zh: "商品操作菜单不再被滚动容器裁切；点击商品名称可编辑，消费记录点名称可看整单详情", en: "Product menus escape table clipping; product names open editing, and names in sales open full order details" },
+        { zh: "编辑表单支持图片上传，下架商品不能结算", en: "Product editing supports images, and off-shelf goods cannot be sold" },
         { zh: "结算条固定置底并适配侧栏折叠与手机后台", en: "The checkout bar stays at the bottom with collapsed sidebars and mobile layouts" },
       ] },
     ],

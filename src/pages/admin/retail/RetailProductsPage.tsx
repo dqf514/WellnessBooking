@@ -152,7 +152,7 @@ export function RetailProductsPage() {
       const setQuantity = (value: number) => setPicked((current) => ({ ...current, [row.id]: Math.max(0, Math.min(value, row.stock)) }));
       return <tr key={row.id} className={quantity > 0 ? "row-selected" : ""}>
         <td><strong>{row.code}</strong></td>
-        <td><strong>{local(row.name, row.name_en)}</strong>{row.supplier && <small>{local("供应商", "Supplier")} · {row.supplier}</small>}{row.image_url && <small><img src={row.image_url} alt="" className="retail-thumb"/></small>}</td>
+        <td>{canWrite ? <button className="retail-name-button" type="button" title={local(`编辑商品：${row.name}`, `Edit product: ${row.name}`)} onClick={() => openEdit(row)}>{local(row.name, row.name_en)}</button> : <strong>{local(row.name, row.name_en)}</strong>}{row.supplier && <small>{local("供应商", "Supplier")} · {row.supplier}</small>}{row.image_url && <small><img src={row.image_url} alt="" className="retail-thumb"/></small>}</td>
         <td><Badge tone={row.ownership === "own" ? "blue" : "neutral"}>{local(OWNERSHIP_LABELS[row.ownership][0], OWNERSHIP_LABELS[row.ownership][1])}</Badge></td>
         <td>{row.stock} {local(row.unit, row.unit)}</td>
         <td>{retailMoney(row.price)}</td>
