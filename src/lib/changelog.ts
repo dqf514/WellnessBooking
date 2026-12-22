@@ -2,13 +2,30 @@
 export const APP_VERSION = "1.2.5";
 export const APP_RELEASE_DATE = "2026-12-22";
 export const API_VERSION = "v1.0.0";
-export const API_ENDPOINT_COUNT = 201;
+export const API_ENDPOINT_COUNT = 204;
 
 export interface ChangelogText { zh: string; en: string }
 export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] }
 export interface ChangelogRelease { date: string; version: string; title: ChangelogText; summary: ChangelogText; groups: ChangelogGroup[] }
 
 export const changelogReleases: ChangelogRelease[] = [
+  {
+    date: "2026-12-22",
+    version: APP_VERSION,
+    title: { zh: "手机网页新增微信验证登录", en: "WeChat verification comes to mobile web sign-in" },
+    summary: { zh: "手机会员网页现在可以通过正式微信小程序验证身份：网页唤起小程序，会员确认后返回网页自动登录。首次使用仍可在小程序授权手机号，短信登录继续保留。验证票据 10 分钟有效且只能兑换一次，会员资料与预约数据继续共用同一份档案。接口总数 201 → 204。", en: "The mobile member website can now verify identity through the release WeChat mini program: open the mini program, confirm, then return to finish web sign-in automatically. First-time phone authorisation remains in the mini program and SMS sign-in is still available. Verification tickets last 10 minutes and can be exchanged once, with both clients sharing the same member profile. Endpoints 201 → 204." },
+    groups: [
+      { title: { zh: "跨端微信验证", en: "Cross-client WeChat verification" }, points: [
+        { zh: "手机网页新增微信入口与等待状态，切出再返回会恢复验证并自动完成登录", en: "Mobile web gains a WeChat entry and waiting state that resumes after switching apps and finishes sign-in automatically" },
+        { zh: "小程序新增独立确认页，未登录时先引导登录，成功后明确提示返回网页", en: "A dedicated mini program confirmation page guides signed-out members through login and clearly asks them to return to the website" },
+        { zh: "短期随机票据一次性兑换，网页令牌不会经过小程序确认响应", en: "Short-lived random tickets are single-use and web tokens are never returned through the mini program confirmation response" },
+      ] },
+      { title: { zh: "指南与接口", en: "Guides and API" }, points: [
+        { zh: "手机扫码说明、后台操作指南与会员 PDF 同步补充微信验证和短信备用路径", en: "The mobile guide, staff guide and member PDF now cover WeChat verification and the SMS fallback" },
+        { zh: "新增发起、确认、兑换三个接口；网页轮询与微信链接响应均禁止缓存", en: "Added start, confirm and claim endpoints; polling and WeChat-link responses disable caching" },
+      ] },
+    ],
+  },
   {
     date: "2026-12-22",
     version: APP_VERSION,

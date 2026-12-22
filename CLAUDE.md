@@ -118,7 +118,7 @@ backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
 
 `miniprogram/` 是微信原生小程序（会员端：约课、课表、我的、签到码、引导者、设置），走同一套后端公开接口（`/api/public/*`、`/api/public/me/check-in-code`）。
 
-- 微信一键登录在 `backend/app/wechat_service.py`：`WX_APPID` + `WX_SECRET` 两个都配了才开放（`GET /api/public/app-config` 的 `wechat_login`）；`session_key` 缓存与票据都在进程内存里。
+- 微信一键登录在 `backend/app/wechat_service.py`：`WX_APPID` + `WX_SECRET` 两个都配了才开放（`GET /api/public/app-config` 的 `wechat_login`）；`session_key` 缓存与票据都在进程内存里。手机网页通过微信小程序确认登录的流程在 `backend/app/wechat_web_service.py`：10 分钟随机票据、单次兑换、网页轮询，目标小程序页为 `pages/web-login/web-login`，需随小程序版本发布后可用。
 - 接口地址按环境切换在 `miniprogram/config.js`；中英双语词条在 `miniprogram/utils/i18n.js`；隐私授权在 `miniprogram/utils/privacy.js`。
 - 发布流程与待办见 `miniprogram_todo.md` 与 `docs/MINIPROGRAM_RELEASE.md`（备案、认证、设为体验版、提审都是人工动作）。
 
@@ -126,7 +126,7 @@ backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
 
 `WELLNESS_ENV=production` 时，启动阶段会跑 `backend/app/production_guard.py:assert_production_ready()`，以下任一项不合规就**拒绝启动**：未显式设置 `JWT_SECRET`、`SMS_DEV_MODE=true`、`LOGIN_DEMO_CREDENTIALS` 不为 `0`、`SEED_DEMO_DATA=true`、仍有账号停在种子口令上。生产模式下 `seed.py` 给初始账号的是随机口令（只打印一次），忘记时用 `backend/scripts/reset_admin_password.py` 重置。
 
-`JWT_SECRET` 没配时不再回退固定默认值，而是生成随机密钥存在 `backend/data/.jwt_secret`（重启不掉线，换机器必须显式设置）。**部署必须是单 worker**：图片验证码、MFA 挑战、微信 `session_key`、权限覆盖表都在进程内存里。
+`JWT_SECRET` 没配时不再回退固定默认值，而是生成随机密钥存在 `backend/data/.jwt_secret`（重启不掉线，换机器必须显式设置）。**部署必须是单 worker**：图片验证码、MFA 挑战、微信 `session_key`、手机网页微信验证票据、权限覆盖表都在进程内存里。
 
 安全响应头（CSP / `X-Frame-Options` / `nosniff` / `Referrer-Policy` / `Permissions-Policy` / HTTPS 下的 HSTS）由 `main.py` 的 `security_headers_middleware` 统一加；`CSP_POLICY` 环境变量可覆盖策略，`CSP_REPORT_ONLY=1` 可先观察不拦截。
 

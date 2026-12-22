@@ -1,0 +1,30 @@
+<view class="wrap web-login-wrap">
+  <view class="web-login-brand">
+    <view class="web-login-icon"><view class="ico ico-wechat"><view class="ico-wechat-body"></view><view class="ico-wechat-tail"></view></view></view>
+    <text class="web-login-logo">音昱 Wellness</text>
+  </view>
+  <view class="card">
+    <block wx:if="{{confirmed}}">
+      <text class="web-login-title">{{t.webLoginSuccessTitle}}</text>
+      <text class="web-login-text">{{t.webLoginSuccessText}}</text>
+      <view wx:if="{{memberName}}" class="web-login-account">{{memberName}}<text wx:if="{{phoneTail}}"> · ****{{phoneTail}}</text></view>
+      <view class="notice notice-ok">{{t.webLoginReturn}}</view>
+      <button class="btn btn-primary btn-block" bindtap="finish">{{t.webLoginFinish}}</button>
+    </block>
+    <block wx:else>
+      <text class="web-login-title">{{t.webLoginTitle}}</text>
+      <text class="web-login-text">{{t.webLoginText}}</text>
+      <view wx:if="{{!ticket}}" class="notice notice-error">{{t.webLoginInvalid}}</view>
+      <block wx:elif="{{!logged}}">
+        <view class="notice">{{t.webLoginNeedLogin}}</view>
+        <button class="btn btn-primary btn-block" bindtap="goLogin">{{t.webLoginGoLogin}}</button>
+      </block>
+      <block wx:else>
+        <button class="btn btn-wechat btn-block" loading="{{busy}}" disabled="{{busy || !ticket}}" bindtap="confirm">{{t.webLoginConfirm}}</button>
+        <button class="btn btn-outline btn-block web-login-cancel" disabled="{{busy}}" bindtap="cancel">{{t.cancel}}</button>
+      </block>
+    </block>
+    <text wx:if="{{error}}" class="notice notice-error web-login-error">{{error}}</text>
+    <text class="web-login-tip">{{t.webLoginTip}}</text>
+  </view>
+</view>

@@ -183,6 +183,13 @@
   .m-app .m-login-logo { font-size: 23.9px; font-weight: 600; letter-spacing: .04em; color: var(--pine-900); }
   .m-app .m-login-sub { margin: 7.3px 0 20.8px; color: var(--muted); font-size: 13px; }
   .m-app .m-login-tip { margin: 12.5px 0 0; color: var(--muted); font-size: 12px; text-align: center; }
+  .m-app .m-btn-wechat { background: #08783c; color: #fff; }
+  .m-app .m-wechat-panel { padding: 15.6px; border: 1px solid var(--sage-300); border-radius: 9.4px; background: var(--sage-100); }
+  .m-app .m-wechat-panel > strong { display: block; color: var(--pine-900); font-size: 16.6px; text-align: center; }
+  .m-app .m-wechat-panel > p { margin: 7.3px 0 15.6px; color: var(--pine-700); font-size: 13.5px; line-height: 1.7; text-align: center; }
+  .m-app .m-wechat-cancel { display: flex; min-height: 44px; margin: 7.3px auto -7.3px; }
+  .m-app .m-login-divider { display: flex; align-items: center; gap: 8.3px; margin: 20.8px 0 15.6px; color: var(--muted); font-size: 12px; }
+  .m-app .m-login-divider::before, .m-app .m-login-divider::after { flex: 1; height: 1px; background: var(--line); content: ""; }
 
   /* 签到码页：复用 DynamicQrCode，只保留码框、倒计时与手动刷新。 */
   .m-app .m-code-card { text-align: center; }

@@ -2,7 +2,7 @@ import random
 import uuid
 from datetime import date, datetime
 
-from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, Response, UploadFile
+from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session, joinedload, selectinload
 
@@ -20,6 +20,7 @@ from ..serializers import booking_dict, card_dict, course_dict, member_booking_d
 from ..sms_service import notify_booking, send_otp, verify_otp
 from ..upload_service import remove_upload, save_image
 from ..wechat_service import WechatError, code_to_session, phone_by_code, phone_by_encrypted_data, wechat_enabled
+from ..wechat_web_service import claim_web_login, confirm_web_login, start_web_login
 from ..utils import add_days, as_int, clean_payload, session_datetime, today, valid_date, valid_phone
 
 router = APIRouter(prefix="/api/public", tags=["public"])
@@ -229,6 +230,46 @@ def wechat_bind_phone(payload: dict = Body(...), db: Session = Depends(get_db)):
     db.refresh(member)
     _wechat_log(db, "bind", {"member_id": member.id, "phone_tail": phone[-4:]})
     return {"access_token": create_access_token(f"member:{member.id}", "member"), "member": member_dict(member), "need_phone": False}
+
+
+@router.post("/auth/wechat/web/start")
+def wechat_web_start(request: Request, response: Response):
+    """手机网页发起微信验证，返回拉起小程序确认页的短期链接。"""
+    response.headers["Cache-Control"] = "no-store"
+    forwarded = request.headers.get("x-forwarded-for", "").split(",", 1)[0].strip()
+    try:
+        return start_web_login(forwarded or (request.client.host if request.client else ""))
+    except WechatError as exc:
+        raise HTTPException(400, str(exc))
+
+
+@router.post("/auth/wechat/web/confirm")
+def wechat_web_confirm(payload: dict = Body(...), db: Session = Depends(get_db), member: Member = Depends(get_current_member)):
+    """小程序里的已登录会员确认授权；仅确认票据，不向小程序下发网页令牌。"""
+    try:
+        confirm_web_login(str(payload.get("ticket", "")), member.id)
+    except WechatError as exc:
+        _wechat_log(db, "web_confirm_failed", {"member_id": member.id, "reason": str(exc)})
+        raise HTTPException(400, str(exc))
+    _wechat_log(db, "web_confirm", {"member_id": member.id, "phone_tail": member.phone[-4:]})
+    return {"ok": True, "member_name": member.name, "phone_tail": member.phone[-4:]}
+
+
+@router.get("/auth/wechat/web/{ticket}")
+def wechat_web_claim(ticket: str, response: Response, db: Session = Depends(get_db)):
+    """手机网页轮询并一次性兑换会员令牌；小程序确认页不能调用此接口。"""
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        result = claim_web_login(ticket)
+    except WechatError as exc:
+        raise HTTPException(400, str(exc))
+    if result["status"] == "pending":
+        return {"status": "pending"}
+    member = db.get(Member, result["member_id"])
+    if not member or not member.active or member.deleted_at is not None:
+        raise HTTPException(403, "会员账号已停用，请联系前台")
+    _wechat_log(db, "web_login", {"member_id": member.id, "phone_tail": member.phone[-4:]})
+    return {"status": "confirmed", "access_token": create_access_token(f"member:{member.id}", "member"), "member": member_dict(member)}
 
 
 @router.post("/auth/wechat/report")

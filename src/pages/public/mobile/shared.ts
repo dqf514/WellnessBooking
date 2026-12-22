@@ -4,6 +4,7 @@ import type { Benefit, MemberBooking, MemberCard, Session, Venue } from "@/types
 
 /** 登录成功后记下手机号，下次打开登录页直接带出来。 */
 export const PHONE_KEY = "wellness_member_phone";
+export const WECHAT_PENDING_KEY = "wellness_wechat_web_pending";
 
 /** 手机站会员端的导航模型：底部四个 tab + 带返回箭头的二级页（内存页面栈，不用真实路由）。 */
 export type MobileTab = "home" | "schedule" | "me" | "settings";
@@ -15,6 +16,14 @@ export type Resume =
   | { kind: "page"; page: SubPageKey }
   | { kind: "tab"; tab: MobileTab };
 export type SubPage = { key: SubPageKey; resume?: Resume };
+export type WechatPending = { ticket: string; launch_url: string; resume?: Resume };
+
+export function readWechatPending(): WechatPending | null {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(WECHAT_PENDING_KEY) || "null") as WechatPending | null;
+    return value?.ticket && value.launch_url ? value : null;
+  } catch { return null; }
+}
 
 export type Mt = (key: MKey, vars?: Record<string, string | number>) => string;
 export type SeatStatus = "available" | "limited" | "full";

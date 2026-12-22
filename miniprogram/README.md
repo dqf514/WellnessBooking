@@ -43,7 +43,8 @@ miniprogram/
     ├── schedule/  课表：日 / 周视图，左右滑动翻页
     ├── me/        我的：个人信息与快捷入口、我的预约、我的卡、卡预约
     ├── settings/  设置：场馆信息（导航 / 拨号）、软件版本、退出登录
-    ├── login/     手机号 + 验证码登录
+    ├── login/     微信一键登录或手机号 + 验证码登录
+    ├── web-login/ 确认手机网页的微信验证登录
     ├── code/      会员动态签到二维码（60 秒过期，自动刷新）
     ├── cards/     预约会员卡（线上预约 → 到店现场支付开卡）
     └── guides/    引导者与课程介绍
@@ -57,6 +58,8 @@ miniprogram/
 | 设置页的场馆名称、地址、电话与坐标 | `GET /api/public/branding` |
 | 团课列表（预约） | `GET /api/public/sessions`、`POST /api/public/bookings` |
 | 取消预约 | `DELETE /api/public/bookings/{id}` |
+| 微信一键登录 / 绑定手机号 | `POST /api/public/auth/wechat/login`、`POST /api/public/auth/wechat/bind-phone` |
+| 确认手机网页微信验证 | `POST /api/public/auth/wechat/web/confirm` |
 | 会员资料 / 预约 / 卡 / 订单 | `GET /api/public/me` |
 | 修改姓名、生日 | `PATCH /api/public/me/profile` |
 | 上传/更换照片 | `POST /api/public/me/photo` |
@@ -126,7 +129,7 @@ const API_BASE = "https://你的域名";   // 不带端口；带端口时与公�
 - 首次进入：首页四个快捷入口与今日团课是否正常显示，「设置」页的场馆信息（名称、地址、电话）是否完整；
 - 「设置」页点地址能否唤起地图导航（需在后台「系统设置 → 场馆资料」填好场馆经纬度，否则会复制地址）、点电话能否唤起拨号；
 - 「我的」页头像能否点击上传或更换照片，底部三个快捷入口（更换手机号 / 到店签到 / 退出登录）是否正常；
-- 手机号登录能否收到验证码（开发模式下不会出现验证码提示行）；
+- 微信一键登录、手机号验证码登录是否都能完成；手机网页能否通过本版本的确认页完成微信验证；
 - 预约 → 取消是否正常；
 - 「到店签到」二维码能否显示，前台扫码能否签到；
 - 上传照片是否成功（隐私授权弹窗是否正常出现）。

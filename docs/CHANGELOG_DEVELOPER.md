@@ -3528,3 +3528,29 @@
 - `npm run build` 通过，接口总数保持 201。
 - Edge 以后端伺服正式构建，真实点击验证设置入口、说明页、顶部与底部返回、键盘 Enter、中文与英文、微信与普通手机 UA；375×667、390×844、667×375 与 700×1000 均无横向溢出。
 - 后台网页指南新章节可见；`GET /api/public/member-guide.pdf` 返回新版 PDF。PyMuPDF 渲染四页逐页检查，无孤立章节标题、文字溢出或重叠。
+
+
+---
+
+## 九十二、手机网页通过微信小程序验证登录（2026-12-22，第 81 批）
+
+### 1. 后端一次性验证票据
+
+- 新增 `wechat_web_service.py`：使用 256 位随机的 10 分钟票据，状态为待确认 / 已确认 / 已兑换；确认与兑换由线程锁保护，兑换成功立即作废，不能重复签发网页会员令牌。
+- 新增 `POST /api/public/auth/wechat/web/start`、`POST /api/public/auth/wechat/web/confirm`、`GET /api/public/auth/wechat/web/{ticket}`，接口总数 201 → 204。
+- `wechat_service.mini_program_url_link()` 调用微信 `generate_urllink`，目标为正式小程序 `pages/web-login/web-login`；复用现有 AppID / AppSecret 与 access token 缓存，不新增密钥配置。
+- 发起与兑换响应均为 `Cache-Control: no-store`；每个客户端 IP 每分钟最多发起 5 次，全局最多保留 500 个待验证票据。小程序确认响应只回姓名与手机号后四位，不回网页令牌。
+
+### 2. 手机网页与小程序
+
+- 手机网页登录页新增微信入口、等待状态、重新打开小程序与取消操作；`sessionStorage` 保存票据及预约 / 购卡续办意图。
+- `MobileSite` 初始化时检测未完成验证并恢复登录页，修复从小程序返回发生整页重载后回到首页、轮询中断的问题。
+- 小程序新增 `pages/web-login/web-login`：未登录先进入现有登录页，已登录需主动确认，成功后提示返回网页；中英文文案与导航标题齐全。
+- 手机扫码说明、后台操作指南、会员 PDF 与发布指南同步补充新流程；正式使用前必须发布包含确认页的小程序新版本。
+
+### 3. 文档与验证
+
+- `docs/API.md` 新增 4.24–4.26，会员端接口计数 25 → 28，总数 201 → 204；`public/api-docs.html` 由 `docs/build_api_docs.py` 重新生成（22 章 / 204 接口）。
+- `npm run build` 通过；后端 `compileall`、小程序 `node --check`、`git diff --check` 通过。
+- 隔离 SQLite + 模拟微信接口 + Chromium 真实页面验证：中文微信确认后自动登录、英文等待 / 返回 / 取消、登录前续办恢复、未授权 401、pending 状态、no-store、一次性及并发兑换（仅一个 200）、发起频率限制均通过；375×667 与 390×844 无横向溢出。
+- 小程序页面 JS 桩测试覆盖确认请求、未登录跳转、缺票据拦截与关闭；会员 PDF 为 4 页并逐页渲染检查。未使用真实微信账号或线上会员数据测试，正式 URL Link 仍需在小程序新版本发布后真机复核。

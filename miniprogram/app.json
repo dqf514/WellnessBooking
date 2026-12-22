@@ -5,6 +5,7 @@
     "pages/me/me",
     "pages/settings/settings",
     "pages/login/login",
+    "pages/web-login/web-login",
     "pages/code/code",
     "pages/cards/cards",
     "pages/guides/guides"

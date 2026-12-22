@@ -60,7 +60,15 @@ curl https://wb.tsaopc.cn/api/public/app-config
 # {"demo_login":false,"captcha":true,"wechat_login":true}
 ```
 
-`wechat_login` 为 `true` 时，小程序登录页才会出现「微信一键登录」按钮；为 `false` 时小程序自动只保留手机号验证码登录（不影响使用，但微信入口不会出现）。
+`wechat_login` 为 `true` 时，小程序登录页才会出现「微信一键登录」按钮，手机网页也会显示「微信验证登录」；为 `false` 时两端自动只保留手机号验证码登录（不影响使用，但微信入口不会出现）。
+
+### 手机网页微信验证的发布前提
+
+手机网页的「微信验证登录」通过 URL Link 打开 `pages/web-login/web-login`，会员确认后网页自动兑换一次性会员令牌。正式上线必须按以下顺序操作：
+
+1. 先上传包含 `pages/web-login/web-login` 的小程序新版本，提交审核并发布；微信要求 URL Link 的目标页面已经存在于正式版。
+2. 再部署包含 `/api/public/auth/wechat/web/start`、`/confirm`、`/{ticket}` 的后端并重启；不新增环境变量，也不改 AppSecret。
+3. 真机验证：手机网页点「微信验证登录」→ 小程序确认 → 返回网页自动登录。小程序确认响应不包含网页令牌；票据 10 分钟过期、只能兑换一次，后端重启后未完成的验证需重新发起。
 
 ---
 
@@ -119,6 +127,7 @@ curl https://wb.tsaopc.cn/api/public/app-config
 - [ ] 「我的」页手机号下方显示绿色「已绑定微信账号」
 - [ ] 预约、到店签到、购卡在小程序里正常
 - [ ] 后台会员档案里能查到该会员（微信绑定落在会员档案上）
+- [ ] 手机网页点「微信验证登录」能打开本版本的小程序确认页，确认后返回网页自动登录
 
 ---
 
