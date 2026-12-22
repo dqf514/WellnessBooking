@@ -2,7 +2,7 @@ import random
 import uuid
 from datetime import date, datetime
 
-from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, Request, Response, UploadFile
+from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, Response, UploadFile
 from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session, joinedload, selectinload
 
@@ -20,7 +20,6 @@ from ..serializers import booking_dict, card_dict, course_dict, member_booking_d
 from ..sms_service import notify_booking, send_otp, verify_otp
 from ..upload_service import remove_upload, save_image
 from ..wechat_service import WechatError, code_to_session, phone_by_code, phone_by_encrypted_data, wechat_enabled
-from ..wechat_web_service import claim_web_login, confirm_web_login, start_web_login
 from ..utils import add_days, as_int, clean_payload, session_datetime, today, valid_date, valid_phone
 
 router = APIRouter(prefix="/api/public", tags=["public"])
@@ -131,30 +130,39 @@ def member_send_code(payload: dict = Body(...), db: Session = Depends(get_db)):
 @router.post("/auth/login")
 def member_login(payload: dict = Body(...), db: Session = Depends(get_db)):
     phone = valid_phone(str(payload.get("phone", "")))
-    verify_otp(db, phone=phone, purpose="member_login", code=str(payload.get("code", "")))
+    try:
+        verify_otp(db, phone=phone, purpose="member_login", code=str(payload.get("code", "")))
+    except HTTPException as exc:
+        _auth_log(db, "member", "login_failed", {"method": "sms", "phone_tail": phone[-4:], "reason": str(exc.detail)})
+        raise
     member = db.query(Member).filter(Member.phone == phone).first()
     if not member:
         name = str(payload.get("name", "")).strip() or f"会员{phone[-4:]}"
         member = Member(name=name, phone=phone, source="线上注册")
         db.add(member)
+        db.flush()
+        audit(db, member, "member", "register", "member", member.id, {"method": "sms", "source": "线上注册"})
         db.commit()
         db.refresh(member)
     if not member.active:
+        _auth_log(db, "member", "login_failed", {"method": "sms", "reason": "会员账号已停用"}, member)
         raise HTTPException(403, "会员账号已停用，请联系前台")
+    _auth_log(db, "member", "login", {"method": "sms"}, member)
     return {"access_token": create_access_token(f"member:{member.id}", "member"), "member": member_dict(member)}
 
 
-def _wechat_log(db: Session, action: str, detail: dict) -> None:
-    """微信登录的成败记进操作日志。
-
-    小程序端的报错只有会员自己看得到，场馆要能在「系统设置 → 操作日志」里查到原始提示，
-    所以这里单独提交，不跟后面的业务事务混在一起。
-    """
+def _auth_log(db: Session, category: str, action: str, detail: dict, member: Member | None = None) -> None:
+    """会员认证日志独立提交，日志故障不影响会员登录。"""
     try:
-        audit(db, None, "wechat", action, "member", "", detail)
+        audit(db, member, category, action, "member", member.id if member else "", detail)
         db.commit()
     except Exception:  # noqa: BLE001 - 写日志失败不能影响登录流程
         db.rollback()
+
+
+def _wechat_log(db: Session, action: str, detail: dict, member: Member | None = None) -> None:
+    """微信登录的成败记进操作日志，已识别会员时同时记录会员身份。"""
+    _auth_log(db, "wechat", action, detail, member)
 
 
 @router.post("/auth/wechat/login")
@@ -173,9 +181,10 @@ def wechat_login(payload: dict = Body(...), db: Session = Depends(get_db)):
     member = db.query(Member).filter(Member.wx_openid == session["openid"], Member.deleted_at.is_(None)).first()
     if member:
         if not member.active:
+            _wechat_log(db, "login_failed", {"method": "wechat", "reason": "会员账号已停用"}, member)
             raise HTTPException(403, "会员账号已停用，请联系前台")
         if member.phone:
-            _wechat_log(db, "login", {"member_id": member.id, "phone_tail": member.phone[-4:]})
+            _wechat_log(db, "login", {"method": "wechat"}, member)
             return {"access_token": create_access_token(f"member:{member.id}", "member"), "member": member_dict(member), "need_phone": False}
     ticket = create_wechat_ticket(session["openid"], session.get("unionid") or "")
     _wechat_log(db, "need_phone", {"openid_tail": session["openid"][-6:]})
@@ -212,10 +221,12 @@ def wechat_bind_phone(payload: dict = Body(...), db: Session = Depends(get_db)):
         _wechat_log(db, "bind_failed", {"reason": str(exc), "client_msg": client_msg})
         raise HTTPException(400, str(exc))
     member = db.query(Member).filter(Member.phone == phone, Member.deleted_at.is_(None)).first()
+    created = member is None
     if member is None:
         name = str(payload.get("name", "")).strip() or f"会员{phone[-4:]}"
         member = Member(name=name, phone=phone, source="微信小程序")
         db.add(member)
+        db.flush()
     elif member.wx_openid and member.wx_openid != openid:
         _wechat_log(db, "bind_failed", {"reason": "该手机号已绑定其他微信", "phone_tail": phone[-4:], "client_msg": client_msg})
         raise HTTPException(409, "该手机号已绑定其他微信，请改用手机号验证码登录")
@@ -228,48 +239,10 @@ def wechat_bind_phone(payload: dict = Body(...), db: Session = Depends(get_db)):
         member.wx_unionid = unionid
     db.commit()
     db.refresh(member)
-    _wechat_log(db, "bind", {"member_id": member.id, "phone_tail": phone[-4:]})
+    if created:
+        audit(db, member, "member", "register", "member", member.id, {"method": "wechat", "source": "微信小程序"})
+    _wechat_log(db, "bind", {"method": "wechat", "registered": created}, member)
     return {"access_token": create_access_token(f"member:{member.id}", "member"), "member": member_dict(member), "need_phone": False}
-
-
-@router.post("/auth/wechat/web/start")
-def wechat_web_start(request: Request, response: Response):
-    """手机网页发起微信验证，返回拉起小程序确认页的短期链接。"""
-    response.headers["Cache-Control"] = "no-store"
-    forwarded = request.headers.get("x-forwarded-for", "").split(",", 1)[0].strip()
-    try:
-        return start_web_login(forwarded or (request.client.host if request.client else ""))
-    except WechatError as exc:
-        raise HTTPException(400, str(exc))
-
-
-@router.post("/auth/wechat/web/confirm")
-def wechat_web_confirm(payload: dict = Body(...), db: Session = Depends(get_db), member: Member = Depends(get_current_member)):
-    """小程序里的已登录会员确认授权；仅确认票据，不向小程序下发网页令牌。"""
-    try:
-        confirm_web_login(str(payload.get("ticket", "")), member.id)
-    except WechatError as exc:
-        _wechat_log(db, "web_confirm_failed", {"member_id": member.id, "reason": str(exc)})
-        raise HTTPException(400, str(exc))
-    _wechat_log(db, "web_confirm", {"member_id": member.id, "phone_tail": member.phone[-4:]})
-    return {"ok": True, "member_name": member.name, "phone_tail": member.phone[-4:]}
-
-
-@router.get("/auth/wechat/web/{ticket}")
-def wechat_web_claim(ticket: str, response: Response, db: Session = Depends(get_db)):
-    """手机网页轮询并一次性兑换会员令牌；小程序确认页不能调用此接口。"""
-    response.headers["Cache-Control"] = "no-store"
-    try:
-        result = claim_web_login(ticket)
-    except WechatError as exc:
-        raise HTTPException(400, str(exc))
-    if result["status"] == "pending":
-        return {"status": "pending"}
-    member = db.get(Member, result["member_id"])
-    if not member or not member.active or member.deleted_at is not None:
-        raise HTTPException(403, "会员账号已停用，请联系前台")
-    _wechat_log(db, "web_login", {"member_id": member.id, "phone_tail": member.phone[-4:]})
-    return {"status": "confirmed", "access_token": create_access_token(f"member:{member.id}", "member"), "member": member_dict(member)}
 
 
 @router.post("/auth/wechat/report")
@@ -327,7 +300,7 @@ def member_update_profile(payload: dict = Body(...), db: Session = Depends(get_d
         raise HTTPException(400, "没有需要更新的内容")
     for key, value in changes.items():
         setattr(member, key, value)
-    audit(db, None, "member", "update_profile", "member", member.id, changes)
+    audit(db, member, "member", "update_profile", "member", member.id, changes)
     db.commit()
     db.refresh(member)
     return member_dict(member)
@@ -338,7 +311,7 @@ def member_upload_photo(file: UploadFile = File(...), db: Session = Depends(get_
     """会员自助上传照片（支持手机直接拍照）。"""
     previous = member.photo_url
     member.photo_url = save_image(file, "members", f"member-{member.id}")
-    audit(db, None, "member", "upload_photo", "member", member.id, {"method": "member_self_service"})
+    audit(db, member, "member", "upload_photo", "member", member.id, {"method": "member_self_service"})
     db.commit()
     remove_upload(previous, "members")
     return member_dict(member)
@@ -348,7 +321,7 @@ def member_upload_photo(file: UploadFile = File(...), db: Session = Depends(get_
 def member_delete_photo(db: Session = Depends(get_db), member: Member = Depends(get_current_member)):
     previous = member.photo_url
     member.photo_url = ""
-    audit(db, None, "member", "delete_photo", "member", member.id, {"method": "member_self_service"})
+    audit(db, member, "member", "delete_photo", "member", member.id, {"method": "member_self_service"})
     db.commit()
     remove_upload(previous, "members")
     return member_dict(member)
@@ -384,7 +357,7 @@ def member_change_phone(payload: dict = Body(...), db: Session = Depends(get_db)
     verify_otp(db, phone=new_phone, purpose="member_phone_new", code=str(payload.get("new_code", "")))
     old_phone = member.phone
     member.phone = new_phone
-    audit(db, None, "member", "change_phone", "member", member.id, {"old_phone": f"{old_phone[:3]}****{old_phone[-4:]}", "new_phone": f"{new_phone[:3]}****{new_phone[-4:]}"})
+    audit(db, member, "member", "change_phone", "member", member.id, {"old_phone": f"{old_phone[:3]}****{old_phone[-4:]}", "new_phone": f"{new_phone[:3]}****{new_phone[-4:]}"})
     db.commit()
     db.refresh(member)
     return member_dict(member)
@@ -451,7 +424,7 @@ def create_order(payload: dict = Body(...), db: Session = Depends(get_db), membe
     row = Transaction(member_id=member.id, product_id=product.id, category=product.category, tax_rate=category_tax_rate(product.category), kind="purchase", amount=product.price, payment_method="offline_verify", status="pending", revenue_mode=mode, revenue_start_on=today() if mode == "amortized" else "", revenue_days=product.validity_days if mode == "amortized" else 0, note=f"线上预约 {product.name}，到店现场支付后开卡", redemption_code=code)
     db.add(row)
     db.flush()
-    audit(db, None, "finance", "create_order", "transaction", row.id, {"member_id": member.id, "product_id": product.id, "method": "member_self_service"})
+    audit(db, member, "finance", "create_order", "transaction", row.id, {"product_id": product.id, "method": "member_self_service"})
     db.commit()
     db.refresh(row)
     return transaction_dict(row)
@@ -471,6 +444,6 @@ def cancel_order(order_id: int, db: Session = Depends(get_db), member: Member = 
     order.status = "cancelled"
     order.cancelled_at = now
     order.cancelled_by = "会员自主取消"
-    audit(db, None, "finance", "cancel_order", "transaction", order.id, {"member_id": member.id, "method": "member_self_service"})
+    audit(db, member, "finance", "cancel_order", "transaction", order.id, {"method": "member_self_service"})
     db.commit()
     return transaction_dict(order)

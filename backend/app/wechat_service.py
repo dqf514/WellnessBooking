@@ -1,4 +1,4 @@
-"""微信小程序登录、手机号快捷授权，以及手机网页唤起小程序的 URL Link。
+"""微信小程序登录与手机号快捷授权。
 
 需要在环境变量里配置小程序的 AppID 与 AppSecret（`backend/app/config.py` 读取）：
 
@@ -214,23 +214,6 @@ def access_token() -> str:
     _access_token_cache["token"] = token
     _access_token_cache["expires_at"] = now + int(result.get("expires_in") or 7200)
     return token
-
-
-def mini_program_url_link(path: str, query: str, expires_in: int) -> str:
-    """生成从手机网页拉起正式小程序指定页面的短期 URL Link。"""
-    token = access_token()
-    url = f"{WX_API}/wxa/generate_urllink?access_token={urllib.parse.quote(token)}"
-    result = _request_json(url, {
-        "path": path,
-        "query": query,
-        "is_expire": True,
-        "expire_type": 0,
-        "expire_time": int(time.time()) + int(expires_in),
-    })
-    link = str(result.get("url_link") or "")
-    if not link:
-        raise WechatError("微信小程序链接生成失败，请稍后再试")
-    return link
 
 
 def phone_by_code(phone_code: str) -> str:

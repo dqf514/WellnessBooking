@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 
 from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, UploadFile
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from ..booking_notice import MAX_BOOKING_NOTICE_LENGTH, booking_notice
@@ -530,7 +531,11 @@ def operation_logs(kind: str = Query("operation"), page: int = Query(1, ge=1), p
     model = SmsSendLog if kind == "sms" else OperationLog
     query = db.query(model)
     if q:
-        query = query.filter(SmsSendLog.phone.like(f"%{q}%")) if kind == "sms" else query.filter(OperationLog.actor_username.like(f"%{q}%"))
+        query = query.filter(SmsSendLog.phone.like(f"%{q}%")) if kind == "sms" else query.filter(or_(
+            OperationLog.actor_username.like(f"%{q}%"),
+            OperationLog.entity_id.like(f"%{q}%"),
+            OperationLog.detail_json.like(f"%{q}%"),
+        ))
     total = query.count()
     rows = query.order_by(model.id.desc()).offset((page - 1) * page_size).limit(page_size).all()
     if kind == "sms":

@@ -17,7 +17,7 @@ import { MobileSchedule } from "./MobileSchedule";
 import { MobileSettings } from "./MobileSettings";
 import { MobileTabBar } from "./MobileTabBar";
 import { MobileUsageGuide } from "./MobileUsageGuide";
-import { readWechatPending, type MobileTab, type Resume, type SubPage, type SubPageKey } from "./shared";
+import { type MobileTab, type Resume, type SubPage, type SubPageKey } from "./shared";
 import "./mobile.css";
 
 /**
@@ -35,10 +35,7 @@ export function MobileSite() {
   const [signedIn, setSignedIn] = useState(() => Boolean(getToken("member")));
   const [sessionsVersion, setSessionsVersion] = useState(0);
   const [tab, setTab] = useState<MobileTab>("home");
-  const [stack, setStack] = useState<SubPage[]>(() => {
-    const pending = readWechatPending();
-    return pending ? [{ key: "login", resume: pending.resume }] : [];
-  });
+  const [stack, setStack] = useState<SubPage[]>([]);
   const [meSection, setMeSection] = useState<MeSection>("profile");
   const [pendingOrder, setPendingOrder] = useState<number | null>(null);
   const [notice, setNotice] = useState<{ message: string; tone: "ok" | "error" } | null>(null);

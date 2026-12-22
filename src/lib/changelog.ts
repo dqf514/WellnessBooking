@@ -1,8 +1,8 @@
 // 系统版本与更新日志：后台“系统设置 → 更新日志”展示，按日期为分界列出主要内容。
-export const APP_VERSION = "1.2.5";
-export const APP_RELEASE_DATE = "2026-12-22";
+export const APP_VERSION = "1.2.6";
+export const APP_RELEASE_DATE = "2026-12-23";
 export const API_VERSION = "v1.0.0";
-export const API_ENDPOINT_COUNT = 204;
+export const API_ENDPOINT_COUNT = 201;
 
 export interface ChangelogText { zh: string; en: string }
 export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] }
@@ -10,8 +10,25 @@ export interface ChangelogRelease { date: string; version: string; title: Change
 
 export const changelogReleases: ChangelogRelease[] = [
   {
-    date: "2026-12-22",
+    date: "2026-12-23",
     version: APP_VERSION,
+    title: { zh: "会员审计更清楚，手机网页恢复短信登录", en: "Clearer member audit logs and SMS-only mobile web sign-in" },
+    summary: { zh: "会员注册、微信与短信登录、资料维护及自助订单日志现在直接记录会员身份，不再一律显示 system。手机浏览器移除报错的微信验证链路，保留稳定的手机号验证码登录；小程序微信一键登录不变。接口总数 204 → 201。", en: "Member registration, WeChat and SMS sign-in, profile maintenance and self-service orders now identify the member instead of showing system throughout. The failing WeChat verification flow has been removed from mobile web, leaving phone and SMS sign-in; mini program WeChat sign-in is unchanged. Endpoints 204 → 201." },
+    groups: [
+      { title: { zh: "会员操作审计", en: "Member audit trail" }, points: [
+        { zh: "微信绑定与登录、资料、照片、换号和自助购卡记录显示会员姓名、角色与会员编号", en: "WeChat binding and sign-in, profile, photo, phone changes and self-service orders show the member name, role and ID" },
+        { zh: "补充首次注册、短信登录成功与失败日志；详情仅保留手机号后四位", en: "Added first-time registration, SMS sign-in success and failure events; details retain only the phone's last four digits" },
+        { zh: "后台日志可按会员姓名、会员编号或详情检索", en: "Admin logs can be searched by member name, member ID or detail content" },
+      ] },
+      { title: { zh: "移除网页微信认证", en: "Mobile web WeChat verification removed" }, points: [
+        { zh: "移除网页入口、轮询续办、专用票据接口及微信 URL Link 生成，短信登录与登录后续办保持原样", en: "Removed the web entry, polling resume, dedicated ticket endpoints and WeChat URL Link generation; SMS sign-in and post-login actions remain intact" },
+        { zh: "小程序代码与微信一键登录流程不变；扫码说明、后台指南、会员 PDF 和接口文档同步更新", en: "Mini program code and WeChat one-tap sign-in are unchanged; the mobile guide, staff guide, member PDF and API documentation are synchronized" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-22",
+    version: "1.2.5",
     title: { zh: "手机网页新增微信验证登录", en: "WeChat verification comes to mobile web sign-in" },
     summary: { zh: "手机会员网页现在可以通过正式微信小程序验证身份：网页唤起小程序，会员确认后返回网页自动登录。首次使用仍可在小程序授权手机号，短信登录继续保留。验证票据 10 分钟有效且只能兑换一次，会员资料与预约数据继续共用同一份档案。接口总数 201 → 204。", en: "The mobile member website can now verify identity through the release WeChat mini program: open the mini program, confirm, then return to finish web sign-in automatically. First-time phone authorisation remains in the mini program and SMS sign-in is still available. Verification tickets last 10 minutes and can be exchanged once, with both clients sharing the same member profile. Endpoints 201 → 204." },
     groups: [
