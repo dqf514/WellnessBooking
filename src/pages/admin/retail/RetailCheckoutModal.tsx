@@ -21,7 +21,6 @@ export function RetailCheckoutModal({ items, picked, fiveD, onClose, onDone }: {
   const [memberId, setMemberId] = useState("");
   const [method, setMethod] = useState(methods[0] ?? "cash");
   const [retailTaxRate, setRetailTaxRate] = useState(13);
-  const [fiveDTaxRate, setFiveDTaxRate] = useState(6);
   const [discount, setDiscount] = useState("");
   const [amount, setAmount] = useState("");
   const [amountTouched, setAmountTouched] = useState(false);
@@ -41,9 +40,8 @@ export function RetailCheckoutModal({ items, picked, fiveD, onClose, onDone }: {
   const fiveDCount = rows.filter((row) => row.is_5d).length;
 
   useEffect(() => {
-    void apiFetch<{ tax_rate: number; tax_rate_5d: number }>("/api/admin/retail/categories/retail-tax").then((result) => {
+    void apiFetch<{ tax_rate: number }>("/api/admin/retail/categories/retail-tax").then((result) => {
       setRetailTaxRate(result.tax_rate);
-      setFiveDTaxRate(result.tax_rate_5d);
     }).catch(() => undefined);
   }, []);
   useEffect(() => { if (isOnAccount(method)) setRecordCash(false); }, [method]);
@@ -57,7 +55,7 @@ export function RetailCheckoutModal({ items, picked, fiveD, onClose, onDone }: {
   async function submit(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError("");
     try {
-      const result = await apiFetch<RetailSale>("/api/admin/retail/checkout", { method: "POST", json: { items: rows.map((row) => ({ product_id: row.id, quantity: row.quantity, unit_price: row.unit_price, is_5d: row.is_5d })), member_id: memberId ? Number(memberId) : null, payment_method: method, discount_amount: discountValue, amount: effectiveAmount, tax_rate: retailTaxRate, tax_rate_5d: fiveDTaxRate, note, record_cash: recordCash, revenue_mode: revenueMode, revenue_start_on: revenueStartOn, revenue_days: Number(revenueDays) } });
+      const result = await apiFetch<RetailSale>("/api/admin/retail/checkout", { method: "POST", json: { items: rows.map((row) => ({ product_id: row.id, quantity: row.quantity, unit_price: row.unit_price, is_5d: row.is_5d })), member_id: memberId ? Number(memberId) : null, payment_method: method, discount_amount: discountValue, amount: effectiveAmount, tax_rate: retailTaxRate, note, record_cash: recordCash, revenue_mode: revenueMode, revenue_start_on: revenueStartOn, revenue_days: Number(revenueDays) } });
       setSale(result);
     } catch (err) { setError(err instanceof Error ? err.message : local("结算失败", "Checkout failed")); }
     finally { setBusy(false); }
@@ -82,7 +80,7 @@ export function RetailCheckoutModal({ items, picked, fiveD, onClose, onDone }: {
         </div>)}
       </div>
       <Field label={local("关联会员（可选）", "Linked member (optional)")}><MemberPicker value={memberId} onChange={setMemberId}/></Field>
-      <Field label={local("价内税率", "Tax-inclusive rates")} hint={local("税率取自入账类别词典，历史订单保留结算时快照", "Rates come from the category dictionary; each order keeps its own snapshot")}><input readOnly value={local(`零售 ${retailTaxRate}% · 5D ${fiveDTaxRate}%`, `Retail ${retailTaxRate}% · 5D ${fiveDTaxRate}%`)}/></Field>
+      <Field label={local("价内税率", "Tax-inclusive rate")} hint={local("所有零售商品统一税率；5D 仅影响营收归类，历史订单保留结算时快照", "One rate for all retail goods; 5D only changes revenue categorization, and each order keeps its own snapshot")}><input readOnly value={local(`零售商品 ${retailTaxRate}%`, `Retail goods ${retailTaxRate}%`)}/></Field>
       <Field label={local("商品合计", "Products subtotal")}><input readOnly value={retailMoney(gross)}/></Field>
       <Field label={local("折扣 / 调整金额", "Discount / adjustment")} hint={local("供应商的货买得多会有折扣；填正数表示优惠掉的金额", "Suppliers may discount bulk orders; enter the amount given off")}><NumberInput min={0} step="0.01" value={discount} onChange={setDiscount}/></Field>
       <Field label={local("实收金额", "Amount received")} hint={local("默认按「合计 − 折扣」自动算，也可以直接改（例如抹零）", "Defaults to subtotal minus discount; override it here (e.g. to round off)")}><NumberInput required min={0} step="0.01" value={amount} onChange={(value) => { setAmountTouched(true); setAmount(value); }}/></Field>

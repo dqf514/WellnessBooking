@@ -16,7 +16,7 @@ from ..export_service import build_table_workbook
 from ..log_util import audit
 from ..recycle_service import move_to_recycle
 from ..models import Member, RetailProduct, RetailSale, RetailSaleItem, RetailStockMove, User
-from ..retail_service import FIVE_D_CATEGORY, RETAIL_CATEGORY, RETAIL_UNITS, STOCK_DECREASE_KINDS, STOCK_KIND_LABELS, STOCK_MOVE_KINDS, add_stock, cancel_sale, checkout, code_exists, move_total_cost, nonnegative_money, normalize_code, normalize_name, normalize_ownership, normalize_unit, take_stock
+from ..retail_service import RETAIL_CATEGORY, RETAIL_UNITS, STOCK_DECREASE_KINDS, STOCK_KIND_LABELS, STOCK_MOVE_KINDS, add_stock, cancel_sale, checkout, code_exists, move_total_cost, nonnegative_money, normalize_code, normalize_name, normalize_ownership, normalize_unit, take_stock
 from ..serializers import retail_product_dict, retail_sale_dict, retail_stock_move_dict
 from ..upload_service import image_size, remove_upload, save_image
 from ..utils import as_bool, as_int, clean_payload, valid_date
@@ -329,4 +329,4 @@ def export_sales(ownership: str = Query(""), five_d: str = Query(""), date_from:
 @router.get("/categories/retail-tax")
 def retail_tax_rate(_: User = Depends(require_retail_view)):
     """零售税率（价内 %）：结算弹层显示用，取自类别词典里的「零售商品」。"""
-    return {"category": RETAIL_CATEGORY, "tax_rate": category_tax_rate(RETAIL_CATEGORY), "category_5d": FIVE_D_CATEGORY, "tax_rate_5d": category_tax_rate(FIVE_D_CATEGORY)}
+    return {"category": RETAIL_CATEGORY, "tax_rate": category_tax_rate(RETAIL_CATEGORY)}

@@ -103,10 +103,8 @@ def checkout(db: Session, items: list[dict], payload: dict, user: User) -> Retai
     member_id = payload.get("member_id") or None
     note = str(payload.get("note") or "").strip()
     retail_tax = nonnegative_money(payload.get("tax_rate"), "零售税率", category_tax_rate(RETAIL_CATEGORY))
-    five_d_tax = nonnegative_money(payload.get("tax_rate_5d"), "5D 税率", category_tax_rate(FIVE_D_CATEGORY))
-    for rate in (retail_tax, five_d_tax):
-        if rate > 100:
-            raise HTTPException(400, "税率需在 0 到 100 之间")
+    if retail_tax > 100:
+        raise HTTPException(400, "税率需在 0 到 100 之间")
     record_cash, revenue_mode = resolve_entry_options(payload)
     revenue_start_on, revenue_days = resolve_revenue_details(payload, revenue_mode, today(), 365)
     if is_on_account(payment_method):
@@ -133,7 +131,7 @@ def checkout(db: Session, items: list[dict], payload: dict, user: User) -> Retai
         take_stock(db, product, quantity)
         amount = round(unit_price * quantity, 2)
         is_5d = as_bool(item.get("is_5d"), "5D 标记") if "is_5d" in item else False
-        row = RetailSaleItem(sale_id=sale.id, product_id=product.id, product_name=product.name, product_code=product.code, ownership=product.ownership, is_5d=is_5d, unit_price=unit_price, quantity=quantity, amount=amount, tax_rate=five_d_tax if is_5d else retail_tax)
+        row = RetailSaleItem(sale_id=sale.id, product_id=product.id, product_name=product.name, product_code=product.code, ownership=product.ownership, is_5d=is_5d, unit_price=unit_price, quantity=quantity, amount=amount, tax_rate=retail_tax)
         db.add(row)
         db.flush()
         gross += amount
@@ -164,7 +162,7 @@ def checkout(db: Session, items: list[dict], payload: dict, user: User) -> Retai
         transaction = Transaction(
             member_id=member_id,
             category=FIVE_D_CATEGORY if is_5d else RETAIL_CATEGORY,
-            tax_rate=five_d_tax if is_5d else retail_tax,
+            tax_rate=retail_tax,
             kind="purchase",
             amount=entry_amount,
             payment_method=payment_method,

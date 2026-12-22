@@ -2204,7 +2204,7 @@ const dashboard = await api("/api/admin/dashboard", {
 
 - **商品编号** `code`：至少 3 位，未删除范围内唯一（回收站里的不占位）。财务用它区分不同供应商的产品，创建后不可修改。
 - **库存** `stock`：由出入库单据驱动。入库加，出库 / 报损 / 赠送减；建商品时填的「期初库存」会额外写一张 `kind="initial"` 的单据。
-- **结算**：一次结算生成一张 `RetailSale`（订单头）+ 若干 `RetailSaleItem`（明细），并**按「是否来自 5D 课程」拆成两笔流水**——非 5D 的商品入 `category="retail"`（零售商品，税率 13%），5D 的入 `category="5d"`（5D课程）。两笔流水都带 `source="retail"` 与 `retail_sale_id`，撤销销售时一起置为 `cancelled`。
+- **结算**：一次结算生成一张 `RetailSale`（订单头）+ 若干 `RetailSaleItem`（明细），并**按「是否来自 5D 课程」拆成两笔流水**——非 5D 的商品入 `category="retail"`（零售商品），5D 的入 `category="5d"`（5D课程）。5D 只影响营收归类，整单商品明细与两笔流水统一使用「零售商品」的价内税率（默认 13%）。两笔流水都带 `source="retail"` 与 `retail_sale_id`，撤销销售时一起置为 `cancelled`。
 - **小票**：零售流水的小票按 `retail_sale_id` 找回明细，逐行列出商品名称、编号、单价 × 数量与小计；**不显示「自有商品 / 寄售商品」字样**（客人看了会奇怪）。每张只列属于自己这一笔的商品，行小计之和等于该张合计。
 
 ### 22.1 零售商品列表
@@ -2296,7 +2296,7 @@ const dashboard = await api("/api/admin/dashboard", {
 
 - **权限**：`retail.write`。
 - **Body 必填**：`items`（数组，每项 `{ product_id, quantity, unit_price?, is_5d? }`；`unit_price` 留空按商品当前单价，`is_5d` 默认 `false`）。
-- **Body 可选**：`member_id`、`payment_method`（默认 `cash`）、`discount_amount`（折扣 / 调整金额，默认 0）、`amount`（实收，留空按「合计 − 折扣」自动算）、`tax_rate`（默认取「零售商品」类别税率）、`tax_rate_5d`（默认取「5D课程」类别税率）、`note`、`record_cash`、`revenue_mode`、`revenue_start_on`、`revenue_days`。
+- **Body 可选**：`member_id`、`payment_method`（默认 `cash`）、`discount_amount`（折扣 / 调整金额，默认 0）、`amount`（实收，留空按「合计 − 折扣」自动算）、`tax_rate`（默认取「零售商品」类别税率，整单所有商品与流水统一使用）、`note`、`record_cash`、`revenue_mode`、`revenue_start_on`、`revenue_days`。
 - **响应**：新建的 RetailSale（含 `items`）。
 - 校验：明细为空返回 `400`；商品不存在返回 `404`；数量不大于 0 或商品已下架返回 `400`；库存不足返回 `400`；折扣为负或大于合计返回 `400`；实收为负返回 `400`。
 - 整单在一个事务里：扣库存 → 建销售单与明细 → 按 5D 与否分两笔流水入账，任何一步失败全部回滚。折扣与实收按商品小计比例分摊，最后一个分组承接尾差，保证流水之和等于整单实收。
@@ -2362,7 +2362,7 @@ const dashboard = await api("/api/admin/dashboard", {
 #### GET /api/admin/retail/categories/retail-tax
 
 - **权限**：`retail.view`。
-- **响应**：`{ category: "retail", tax_rate: number, category_5d: "5d", tax_rate_5d: number }`，分别取自类别词典里的「零售商品」与「5D课程」（出厂默认 13% / 6%）。结算弹窗显示与提交用。
+- **响应**：`{ category: "retail", tax_rate: number }`，取自类别词典里的「零售商品」（出厂默认 13%）。结算弹窗显示与提交用，5D 商品也使用这个税率。
 
 ### 22.19 零售相关的入账类别
 
@@ -2371,6 +2371,6 @@ const dashboard = await api("/api/admin/dashboard", {
 | code | 名称 | 出厂税率 | 用途 |
 | --- | --- | --- | --- |
 | `retail` | 零售商品 | 13% | 非 5D 的零售商品销售 |
-| `5d` | 5D课程 | 6% | 5D 课程中售卖的零售商品；管理层要把 5D 课程的收入单独列出来 |
+| `5d` | 5D课程 | 6% | 5D 课程收入的手动入账与营收归类；零售结算仍统一使用零售商品税率 |
 
-`5d` 排在「企业课」之后、「杂项」之前，所以财务入账的类别筛选、手动入账下拉与报表中心的类别维度都会自动出现这两项，无需改代码。
+`5d` 排在「企业课」之后、「杂项」之前，所以财务入账的类别筛选、手动入账下拉与报表中心的类别维度都会自动出现这两项，无需改代码。类别词典的 `5d` 税率只用于直接选择该类别的手工入账，不参与零售商品结算。

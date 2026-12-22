@@ -1402,7 +1402,7 @@ const dashboard = await api(&quot;/api/admin/dashboard&quot;, {
 </section>
 <h2 id="22-零售商品-19">22. 零售商品（19）<a class="anchor" href="#22-零售商品-19" aria-label="链接到此节">#</a></h2>
 <p>零售商品是场馆自售的实物商品（精油、瑜伽垫、饮品……），与卡课产品是两套东西：有库存、有出入库单据、有一次性销售。分<strong>自有商品</strong>（<code>own</code>，音昱自己的货）与<strong>寄售商品</strong>（<code>consign</code>，供应商的货），财务要分开看，但结算时可以混在一单里一起结。</p>
-<ul><li><strong>商品编号</strong> <code>code</code>：至少 3 位，未删除范围内唯一（回收站里的不占位）。财务用它区分不同供应商的产品，创建后不可修改。</li><li><strong>库存</strong> <code>stock</code>：由出入库单据驱动。入库加，出库 / 报损 / 赠送减；建商品时填的「期初库存」会额外写一张 <code>kind=&quot;initial&quot;</code> 的单据。</li><li><strong>结算</strong>：一次结算生成一张 <code>RetailSale</code>（订单头）+ 若干 <code>RetailSaleItem</code>（明细），并<strong>按「是否来自 5D 课程」拆成两笔流水</strong>——非 5D 的商品入 <code>category=&quot;retail&quot;</code>（零售商品，税率 13%），5D 的入 <code>category=&quot;5d&quot;</code>（5D课程）。两笔流水都带 <code>source=&quot;retail&quot;</code> 与 <code>retail_sale_id</code>，撤销销售时一起置为 <code>cancelled</code>。</li><li><strong>小票</strong>：零售流水的小票按 <code>retail_sale_id</code> 找回明细，逐行列出商品名称、编号、单价 × 数量与小计；<strong>不显示「自有商品 / 寄售商品」字样</strong>（客人看了会奇怪）。每张只列属于自己这一笔的商品，行小计之和等于该张合计。</li></ul>
+<ul><li><strong>商品编号</strong> <code>code</code>：至少 3 位，未删除范围内唯一（回收站里的不占位）。财务用它区分不同供应商的产品，创建后不可修改。</li><li><strong>库存</strong> <code>stock</code>：由出入库单据驱动。入库加，出库 / 报损 / 赠送减；建商品时填的「期初库存」会额外写一张 <code>kind=&quot;initial&quot;</code> 的单据。</li><li><strong>结算</strong>：一次结算生成一张 <code>RetailSale</code>（订单头）+ 若干 <code>RetailSaleItem</code>（明细），并<strong>按「是否来自 5D 课程」拆成两笔流水</strong>——非 5D 的商品入 <code>category=&quot;retail&quot;</code>（零售商品），5D 的入 <code>category=&quot;5d&quot;</code>（5D课程）。5D 只影响营收归类，整单商品明细与两笔流水统一使用「零售商品」的价内税率（默认 13%）。两笔流水都带 <code>source=&quot;retail&quot;</code> 与 <code>retail_sale_id</code>，撤销销售时一起置为 <code>cancelled</code>。</li><li><strong>小票</strong>：零售流水的小票按 <code>retail_sale_id</code> 找回明细，逐行列出商品名称、编号、单价 × 数量与小计；<strong>不显示「自有商品 / 寄售商品」字样</strong>（客人看了会奇怪）。每张只列属于自己这一笔的商品，行小计之和等于该张合计。</li></ul>
 <h3 id="22-1-零售商品列表">22.1 零售商品列表<a class="anchor" href="#22-1-零售商品列表" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/retail/products">
 <h4 id="get-api-admin-retail-products"><span class="method method-get">GET</span><a href="#get-api-admin-retail-products" class="route">/api/admin/retail/products</a></h4>
@@ -1451,7 +1451,7 @@ const dashboard = await api(&quot;/api/admin/dashboard&quot;, {
 <h3 id="22-10-零售结算">22.10 零售结算<a class="anchor" href="#22-10-零售结算" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/retail/checkout">
 <h4 id="post-api-admin-retail-checkout"><span class="method method-post">POST</span><a href="#post-api-admin-retail-checkout" class="route">/api/admin/retail/checkout</a></h4>
-<ul><li><strong>权限</strong>：<code>retail.write</code>。</li><li><strong>Body 必填</strong>：<code>items</code>（数组，每项 <code>{ product_id, quantity, unit_price?, is_5d? }</code>；<code>unit_price</code> 留空按商品当前单价，<code>is_5d</code> 默认 <code>false</code>）。</li><li><strong>Body 可选</strong>：<code>member_id</code>、<code>payment_method</code>（默认 <code>cash</code>）、<code>discount_amount</code>（折扣 / 调整金额，默认 0）、<code>amount</code>（实收，留空按「合计 − 折扣」自动算）、<code>tax_rate</code>（默认取「零售商品」类别税率）、<code>tax_rate_5d</code>（默认取「5D课程」类别税率）、<code>note</code>、<code>record_cash</code>、<code>revenue_mode</code>、<code>revenue_start_on</code>、<code>revenue_days</code>。</li><li><strong>响应</strong>：新建的 RetailSale（含 <code>items</code>）。</li><li>校验：明细为空返回 <code>400</code>；商品不存在返回 <code>404</code>；数量不大于 0 或商品已下架返回 <code>400</code>；库存不足返回 <code>400</code>；折扣为负或大于合计返回 <code>400</code>；实收为负返回 <code>400</code>。</li><li>整单在一个事务里：扣库存 → 建销售单与明细 → 按 5D 与否分两笔流水入账，任何一步失败全部回滚。折扣与实收按商品小计比例分摊，最后一个分组承接尾差，保证流水之和等于整单实收。</li><li><code>record_cash</code> 与 <code>revenue_mode=none|immediate|amortized</code> 真实写入流水，至少选择流水或一种营收方式；均摊必须提供有效的 <code>revenue_start_on</code> 与 1–3650 天的 <code>revenue_days</code>。挂账自动不计现金实收。</li></ul>
+<ul><li><strong>权限</strong>：<code>retail.write</code>。</li><li><strong>Body 必填</strong>：<code>items</code>（数组，每项 <code>{ product_id, quantity, unit_price?, is_5d? }</code>；<code>unit_price</code> 留空按商品当前单价，<code>is_5d</code> 默认 <code>false</code>）。</li><li><strong>Body 可选</strong>：<code>member_id</code>、<code>payment_method</code>（默认 <code>cash</code>）、<code>discount_amount</code>（折扣 / 调整金额，默认 0）、<code>amount</code>（实收，留空按「合计 − 折扣」自动算）、<code>tax_rate</code>（默认取「零售商品」类别税率，整单所有商品与流水统一使用）、<code>note</code>、<code>record_cash</code>、<code>revenue_mode</code>、<code>revenue_start_on</code>、<code>revenue_days</code>。</li><li><strong>响应</strong>：新建的 RetailSale（含 <code>items</code>）。</li><li>校验：明细为空返回 <code>400</code>；商品不存在返回 <code>404</code>；数量不大于 0 或商品已下架返回 <code>400</code>；库存不足返回 <code>400</code>；折扣为负或大于合计返回 <code>400</code>；实收为负返回 <code>400</code>。</li><li>整单在一个事务里：扣库存 → 建销售单与明细 → 按 5D 与否分两笔流水入账，任何一步失败全部回滚。折扣与实收按商品小计比例分摊，最后一个分组承接尾差，保证流水之和等于整单实收。</li><li><code>record_cash</code> 与 <code>revenue_mode=none|immediate|amortized</code> 真实写入流水，至少选择流水或一种营收方式；均摊必须提供有效的 <code>revenue_start_on</code> 与 1–3650 天的 <code>revenue_days</code>。挂账自动不计现金实收。</li></ul>
 </section>
 <h3 id="22-11-撤销零售结算">22.11 撤销零售结算<a class="anchor" href="#22-11-撤销零售结算" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/retail/sales/{sale_id}/cancel">
@@ -1491,7 +1491,7 @@ const dashboard = await api(&quot;/api/admin/dashboard&quot;, {
 <h3 id="22-18-零售税率">22.18 零售税率<a class="anchor" href="#22-18-零售税率" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/retail/categories/retail-tax">
 <h4 id="get-api-admin-retail-categories-retail-tax"><span class="method method-get">GET</span><a href="#get-api-admin-retail-categories-retail-tax" class="route">/api/admin/retail/categories/retail-tax</a></h4>
-<ul><li><strong>权限</strong>：<code>retail.view</code>。</li><li><strong>响应</strong>：<code>{ category: &quot;retail&quot;, tax_rate: number, category_5d: &quot;5d&quot;, tax_rate_5d: number }</code>，分别取自类别词典里的「零售商品」与「5D课程」（出厂默认 13% / 6%）。结算弹窗显示与提交用。</li></ul>
+<ul><li><strong>权限</strong>：<code>retail.view</code>。</li><li><strong>响应</strong>：<code>{ category: &quot;retail&quot;, tax_rate: number }</code>，取自类别词典里的「零售商品」（出厂默认 13%）。结算弹窗显示与提交用，5D 商品也使用这个税率。</li></ul>
 </section>
 <h3 id="22-19-零售相关的入账类别">22.19 零售相关的入账类别<a class="anchor" href="#22-19-零售相关的入账类别" aria-label="链接到此节">#</a></h3>
 <p>零售结算产生的流水用两个类别，都在「系统设置 → 类别词典」里，出厂默认值随服务启动自动补齐（<strong>已有库也会补</strong>）：</p>
@@ -1499,10 +1499,10 @@ const dashboard = await api(&quot;/api/admin/dashboard&quot;, {
 <thead><tr><th>code</th><th>名称</th><th>出厂税率</th><th>用途</th></tr></thead>
 <tbody>
 <tr><td><code>retail</code></td><td>零售商品</td><td>13%</td><td>非 5D 的零售商品销售</td></tr>
-<tr><td><code>5d</code></td><td>5D课程</td><td>6%</td><td>5D 课程中售卖的零售商品；管理层要把 5D 课程的收入单独列出来</td></tr>
+<tr><td><code>5d</code></td><td>5D课程</td><td>6%</td><td>5D 课程收入的手动入账与营收归类；零售结算仍统一使用零售商品税率</td></tr>
 </tbody>
 </table></div>
-<p><code>5d</code> 排在「企业课」之后、「杂项」之前，所以财务入账的类别筛选、手动入账下拉与报表中心的类别维度都会自动出现这两项，无需改代码。</p>
+<p><code>5d</code> 排在「企业课」之后、「杂项」之前，所以财务入账的类别筛选、手动入账下拉与报表中心的类别维度都会自动出现这两项，无需改代码。类别词典的 <code>5d</code> 税率只用于直接选择该类别的手工入账，不参与零售商品结算。</p>
       <footer class="docs-footer"><span>音昱 Wellness · API v1.0.0 · 201 个业务接口</span><span><a href="/help.html">系统操作指南</a> · <a href="/openapi.json">OpenAPI 3</a> · 文档源：<a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md">docs/API.md</a></span></footer>
     </main>
   </div>
