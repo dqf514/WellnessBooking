@@ -3479,3 +3479,28 @@
 
 - 检查手机网页真实引导者详情，确认无拨号链接且资料与关闭按钮正常；小程序脚本通过语法及页面结构检查。
 - `npm run build`、小程序 `node --check` 与 `git diff --check` 通过。
+
+
+---
+
+## 九十、只读排课与会员端英文、登录布局修正（2026-12-22，第 79 批）
+
+### 1. 排课中心只读可读性
+
+- `SchedulePage` 的 `.schedule-class` 仍在 `!canWrite` 时保持原生 `disabled`，但新增 `.schedule-class:disabled:not(.cancelled) { opacity: 1; }`，避免全局禁用按钮的 50% 透明度作用于信息卡片。
+- `.schedule-class.cancelled` 继续保留 45% 透明度与灰度；悬停描边改为仅非禁用卡片生效，编辑权限、接口与数据均未改变。
+
+### 2. 英文品牌与未登录布局
+
+- `mobileI18n.ts` 与小程序 `i18n.js` 的英文 `nav_home` 统一由 `Yinyu Wellness` 改为 `Octave Wellness`，中文 `nav_home` 保持「音昱 Wellness」。
+- 手机网页未登录 `MobileMe` 使用 `m-me-guest`，在顶部与底部导航之间的可用区域内垂直居中提示卡片，并计算安全区高度。
+- 小程序 `me.wxml` 仅在未登录时附加 `me-guest`，使用 flex 垂直居中并保留 `wrap-tab` 的自定义底部导航间距；登录后布局不变。
+- 两端「我的卡」统一按 `display_status` 过滤，仅保留 `active` / `pending` / `frozen`，隐藏 `expired` / `used_up` / `void` / `upgraded`；手机网页数量角标与列表共用 `visibleCards`，小程序在写入页面数据前过滤。
+
+### 3. 验证
+
+- 真实 viewer + 真实 API：电脑与 390px 手机排课各有 20 张卡片，均为禁用、非取消课程 `opacity: 1`，无新建、选择或添加入口，点击不会打开编辑器，页面无横向溢出。
+- 手机网页英文首页实际显示 `Octave Wellness`；小程序执行 `applyChrome('nav_home')` 验证英文导航标题，中文词条不变。
+- 390×844 未登录 Me 页提示卡片中心与可用区域中心误差小于 1px，Sign in 点击后进入登录页；小程序未进行微信真机 UI 测试。
+- 真实会员接口返回 40 张卡时页面仅显示 5 张 `active` / `pending`；通过临时响应补充 `frozen` / `void` 样本，确认停卡保留、销卡隐藏且未修改数据库。小程序 `load()` 以七种状态模拟数据验证只保留 `active` / `pending` / `frozen`。
+- `npm run build`、正式构建页面回归、小程序 `node --check` 与 `git diff --check` 通过。

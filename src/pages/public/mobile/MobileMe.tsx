@@ -42,8 +42,9 @@ export function MobileMe() {
   const upcoming = useMemo(() => upcomingBookings(me?.bookings ?? []), [me]);
   const history = useMemo(() => historyBookings(me?.bookings ?? []), [me]);
   const orders = useMemo(() => (me?.transactions ?? []).filter((order) => order.kind === "purchase" && order.redemption_code), [me]);
+  const visibleCards = useMemo(() => (me?.cards ?? []).filter((card) => ["active", "pending", "frozen"].includes(card.display_status ?? "")), [me]);
 
-  if (!signedIn) return <div className="m-wrap m-wrap-tab"><section className="m-card"><p className="m-empty">{mt("meNotLogged")}</p><button className="m-btn m-btn-primary m-btn-block" type="button" onClick={() => push("login", { kind: "tab", tab: "me" })}><Icon name="user" size={17}/>{mt("signInPhone")}</button></section></div>;
+  if (!signedIn) return <div className="m-wrap m-wrap-tab m-me-guest"><section className="m-card"><p className="m-empty">{mt("meNotLogged")}</p><button className="m-btn m-btn-primary m-btn-block" type="button" onClick={() => push("login", { kind: "tab", tab: "me" })}><Icon name="user" size={17}/>{mt("signInPhone")}</button></section></div>;
   if (!me) return <div className="m-wrap m-wrap-tab"><p className="m-loading">{mt("loading")}</p></div>;
 
   const member = me.member;
@@ -197,8 +198,8 @@ export function MobileMe() {
     </>}
 
     {meSection === "cards" && <section className="m-card">
-      <div className="m-card-head"><strong className="m-card-title">{mt("meMyCards")}</strong><span className="m-card-sub">{me.cards.length} {mt("meCardUnit")}</span></div>
-      {!me.cards.length ? <p className="m-empty">{mt("meNoCards")}</p> : me.cards.map((card) => {
+      <div className="m-card-head"><strong className="m-card-title">{mt("meMyCards")}</strong><span className="m-card-sub">{visibleCards.length} {mt("meCardUnit")}</span></div>
+      {!visibleCards.length ? <p className="m-empty">{mt("meNoCards")}</p> : visibleCards.map((card) => {
         const shared = card.member_id !== member.id;
         const benefits = benefitLines(card.benefits, mt);
         return <div className="m-card-item" key={card.id}>

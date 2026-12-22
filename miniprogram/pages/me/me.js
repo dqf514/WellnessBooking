@@ -75,7 +75,7 @@ Page({
           statusLabel: format.orderStatusLabel(row.status),
           amountLabel: format.money(row.amount),
         }));
-      const cards = (me.cards || []).map((row) => ({
+      const cards = (me.cards || []).filter((row) => ["active", "pending", "frozen"].includes(row.display_status)).map((row) => ({
         ...row,
         productName: i18n.pick(row.product_name, row.product_name_en),
         statusLabel: format.cardStatusLabel(row),

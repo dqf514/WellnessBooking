@@ -12,6 +12,23 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-12-22",
     version: APP_VERSION,
+    title: { zh: "只读排课清晰显示，会员端英文与登录布局修正", en: "Readable view-only schedules and mobile client refinements" },
+    summary: { zh: "排课中心不再因只读权限把课程卡片整体淡化，课程时间、名称、教练、教室与人数正常清晰，编辑限制保持不变。手机网页与小程序英文首页品牌名改为 Octave Wellness；未登录的「我的」页登录提示与按钮改为在可用页面中垂直居中；「我的卡」只保留正常、未激活与请假/停卡中的卡，过期、用完、销卡和升卡记录不再展示。接口总数保持 201。", en: "View-only schedule cards no longer inherit disabled-button fading, so class details remain readable while editing stays restricted. Mobile web and mini program English home titles now use Octave Wellness, and the signed-out Me screen vertically centers its sign-in prompt and action. My Cards now shows only active, pending and frozen cards, hiding expired, used-up, void and upgraded records. Endpoint count stays at 201." },
+    groups: [
+      { title: { zh: "排课只读可读性", en: "View-only schedule readability" }, points: [
+        { zh: "非取消课程在只读账户下保持 100% 不透明度；已取消课程保留原有淡化", en: "Active classes stay fully opaque for view-only accounts while cancelled classes retain their existing faded style" },
+        { zh: "卡片仍不可编辑，新建、批量选择和添加排课入口仍不对只读账户开放", en: "Cards remain non-editable and create, bulk-select and add actions remain unavailable" },
+      ] },
+      { title: { zh: "手机网页与小程序", en: "Mobile web and mini program" }, points: [
+        { zh: "英文首页顶部标题由 Yinyu Wellness 改为 Octave Wellness，中文标题不变", en: "Changed the English home title from Yinyu Wellness to Octave Wellness; Chinese is unchanged" },
+        { zh: "未登录的「我的」页将提示与 Sign in 按钮整体垂直居中，保留底部导航安全间距", en: "The signed-out Me screen vertically centers its prompt and Sign in action while preserving tab-bar clearance" },
+        { zh: "「我的卡」只显示正常、未激活与请假/停卡中的卡，数量角标同步按过滤后的结果显示", en: "My Cards shows only active, pending and frozen cards, with the count badge reflecting the filtered result" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-22",
+    version: APP_VERSION,
     title: { zh: "引导者详情移除拨号入口", en: "Call action removed from guide profiles" },
     summary: { zh: "手机网页与微信小程序的引导者详情不再显示「拨打电话」按钮，头像、姓名、擅长、简介与关闭操作保持不变。设置页的场馆联系电话不受影响；本次仅精简前端展示，接口总数保持 201。", en: "Guide profiles on mobile web and in the WeChat mini program no longer show a Call button. Photos, names, specialties, biographies and close actions are unchanged, as is the venue phone number in Settings. This frontend-only cleanup keeps the endpoint count at 201." },
     groups: [

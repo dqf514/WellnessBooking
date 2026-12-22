@@ -289,7 +289,7 @@ const EN: Record<MKey, string> = {
   tab_schedule: "Schedule",
   tab_me: "Me",
   tab_settings: "Settings",
-  nav_home: "Yinyu Wellness",
+  nav_home: "Octave Wellness",
   nav_schedule: "Schedule",
   nav_me: "Me",
   nav_settings: "Settings",

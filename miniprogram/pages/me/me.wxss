@@ -1,3 +1,5 @@
+.me-guest { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; }
+
 .tabs {
   display: flex;
   margin-bottom: 22rpx;
