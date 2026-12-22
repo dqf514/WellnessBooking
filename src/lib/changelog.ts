@@ -12,6 +12,18 @@ export const changelogReleases: ChangelogRelease[] = [
   {
     date: "2026-12-22",
     version: APP_VERSION,
+    title: { zh: "引导者详情移除拨号入口", en: "Call action removed from guide profiles" },
+    summary: { zh: "手机网页与微信小程序的引导者详情不再显示「拨打电话」按钮，头像、姓名、擅长、简介与关闭操作保持不变。设置页的场馆联系电话不受影响；本次仅精简前端展示，接口总数保持 201。", en: "Guide profiles on mobile web and in the WeChat mini program no longer show a Call button. Photos, names, specialties, biographies and close actions are unchanged, as is the venue phone number in Settings. This frontend-only cleanup keeps the endpoint count at 201." },
+    groups: [
+      { title: { zh: "两端同步精简", en: "Consistent on both clients" }, points: [
+        { zh: "移除手机网页的拨号链接，以及小程序的拨号按钮和 wx.makePhoneCall 调用", en: "Removed the mobile web telephone link and the mini program call button with its wx.makePhoneCall handler" },
+        { zh: "引导者资料与详情弹层其余布局不变，场馆联系电话仍可正常使用", en: "The rest of the guide profile layout is unchanged and venue phone calls still work" },
+      ] },
+    ],
+  },
+  {
+    date: "2026-12-22",
+    version: APP_VERSION,
     title: { zh: "只读账户的教室安排不再淡化", en: "Room schedules stay readable for view-only accounts" },
     summary: { zh: "修复只读账户查看教室总览时，课程与占用色块被禁用按钮样式整体淡化、文字难以辨认的问题。只读不等于禁用：时间轴、交换视图、月视图与手机紧凑列表均保持正常不透明度和深色文字，点击仍打开只读详情。接口总数保持 201。", en: "Fixed view-only room schedules being faded by disabled-button styling, making text hard to read. Read-only does not mean disabled: timelines, swapped and month views and compact mobile lists retain full opacity and dark text, and items still open read-only details. Endpoint count stays at 201." },
     groups: [

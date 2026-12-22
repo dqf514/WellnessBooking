@@ -44,10 +44,6 @@
         </view>
       </view>
       <text class="tip-line" wx:if="{{current.bioLabel}}">{{current.bioLabel}}</text>
-      <button wx:if="{{current.phone}}" class="btn btn-primary btn-block" data-phone="{{current.phone}}" catchtap="callTeacher">
-        <view class="btn-ico"><view class="ico ico-phone"><view class="ico-phone-body"></view><view class="ico-phone-bar"></view></view></view>
-        {{t.guidesCall}}
-      </button>
       <button class="btn btn-ghost btn-block guide-close-btn" catchtap="close">{{t.guidesClose}}</button>
     </view>
   </view>

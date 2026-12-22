@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Icon } from "@/components/UI";
 import { monthLabel, monthStart, today as todayIso } from "@/lib/date";
 import { WEEK_LABELS } from "@/lib/mobileI18n";
 import type { Session, Teacher } from "@/types";
@@ -53,7 +52,7 @@ export function CourseIntroSheet({ session, onClose }: { session: Session | null
   </BottomSheet>;
 }
 
-/** 引导者详情：头像、姓名、专长标签、简介、拨打电话。 */
+/** 引导者详情：头像、姓名、专长标签与简介。 */
 export function GuideDetailSheet({ teacher, onClose }: { teacher: Teacher | null; onClose: () => void }) {
   const { mt, mpick } = useMobile();
   if (!teacher) return null;
@@ -66,7 +65,6 @@ export function GuideDetailSheet({ teacher, onClose }: { teacher: Teacher | null
       <div className="m-guide-head-main"><strong className="m-guide-name">{name}</strong>{specialties.length > 0 && <div className="m-teacher-tags m-teacher-tags-wrap">{specialties.map((item) => <span className="m-tag" key={item}>{item}</span>)}</div>}</div>
     </div>
     {bio && <p className="m-tip-line">{bio}</p>}
-    {teacher.phone && <a className="m-btn m-btn-primary m-btn-block" href={`tel:${teacher.phone}`}><Icon name="phone" size={16}/>{mt("guidesCall")}</a>}
     <button className="m-btn m-btn-ghost m-btn-block m-guide-close" type="button" onClick={onClose}>{mt("guidesClose")}</button>
   </BottomSheet>;
 }

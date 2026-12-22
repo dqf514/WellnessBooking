@@ -242,7 +242,6 @@ const ZH = {
   guidesEmpty: "暂时没有可展示的引导者",
   guidesDetail: "详情",
   guidesSpecialty: "擅长：",
-  guidesCall: "拨打电话",
   guidesClose: "关闭",
 
   // 登录
@@ -507,7 +506,6 @@ const EN: Record<MKey, string> = {
   guidesEmpty: "No coaches to show right now",
   guidesDetail: "Details",
   guidesSpecialty: "Specialties: ",
-  guidesCall: "Call",
   guidesClose: "Close",
 
   loginSub: "Sign in to book classes, check your cards and check in at the venue",

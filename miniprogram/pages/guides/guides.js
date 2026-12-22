@@ -54,9 +54,4 @@ Page({
   /** 详情面板内部点击：吃掉事件，避免冒泡到遮罩把面板关掉。 */
   noop() {},
 
-  callTeacher(event) {
-    const phone = event.currentTarget.dataset.phone;
-    if (!phone) return;
-    wx.makePhoneCall({ phoneNumber: phone });
-  },
 });
