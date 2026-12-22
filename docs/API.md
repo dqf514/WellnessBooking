@@ -538,12 +538,13 @@ curl -X POST "$API/api/auth/login" \
 - **权限**：会员；**请求**：无 Body。
 - **响应**：`member`，`photo_url` 为空字符串；原照片文件同时从服务器删除。
 
-### 4.18 登录页运行期开关
+### 4.18 运行期开关与预约确认提示
 
 #### GET /api/public/app-config
 
 - **权限**：公开；**请求**：无。
-- **响应**：`{ demo_login: bool, captcha: bool, wechat_login: bool }`。
+- **响应**：`{ demo_login: bool, captcha: bool, wechat_login: bool, cancel_cutoff_minutes: number, booking_notice_zh: string, booking_notice_en: string }`。
+- `booking_notice_zh` / `booking_notice_en` 是后台维护的中英文预约确认提示，电脑网页、手机网页与小程序共用；旧库未设置时返回系统默认文案。
 - `demo_login` 为真时，员工登录页会预填演示账号 `admin / admin123` 并显示账号提示；正式上线前应在后台关闭该开关，或用环境变量 `LOGIN_DEMO_CREDENTIALS=false` 强制关闭。
 - `captcha` 为真时，账号密码登录需要图片验证码。
 - `wechat_login` 为真时表示后端已配置小程序 `WX_APPID` / `WX_SECRET`，小程序登录页显示「微信一键登录」入口；未配置时小程序只保留手机号验证码登录。
@@ -1419,7 +1420,7 @@ ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提�
 #### GET /api/admin/settings
 
 - **权限**：管理员；**响应**：AppSettings。
-- 字段：`venue_name`、`venue_name_en`、`address`、`address_en`、`phone`、`venue_latitude`、`venue_longitude`、`logo_url`、`favicon_url`、`booking_cutoff_minutes`、`no_show_block_days`、`reminder_hours`、`revenue_mode`、`demo_login_enabled`、`demo_login_locked`、`captcha_enabled`、`mfa_enabled`、`receipt_template`、`receipt_options`、`receipt_templates`。
+- 字段：`venue_name`、`venue_name_en`、`address`、`address_en`、`phone`、`venue_latitude`、`venue_longitude`、`logo_url`、`favicon_url`、`booking_cutoff_minutes`、`booking_cancel_cutoff_minutes`、`booking_notice_zh`、`booking_notice_en`、`no_show_block_days`、`reminder_hours`、`revenue_mode`、`demo_login_enabled`、`demo_login_locked`、`captcha_enabled`、`mfa_enabled`、`receipt_template`、`receipt_options`、`receipt_templates`。
 - `carousel` 是小程序首页轮播图清单（`{ id, url, caption }[]`），由 10.5 节的轮播图接口维护；只返回服务器上仍然存在的图片。
 - `receipt_template` 是账单小票的版式：`classic`（经典明细）/ `modern`（现代分层）/ `minimal`（极简账目）；`receipt_options` 是该版式的排版开关对象；`receipt_templates` 返回可选版式的清单（`id`、`name`、`description`），供后台下拉与预览使用。
 - `revenue_mode` 是购卡营收口径：`auto`（按卡种自动）/ `immediate`（购卡即全额确认营收）/ `amortized`（按有效期每日均摊确认营收）；私教与评估卡始终在实际消课后确认营收。
@@ -1432,6 +1433,7 @@ ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提�
 
 - **权限**：管理员；**Body**：上述字段，但品牌 URL 不接受此接口修改。
 - 自助截止 0–10080 分钟，爽约限制 0–365 天，提醒提前量 1–168 小时。
+- `booking_notice_zh` / `booking_notice_en` 分别编辑中英文预约确认提示，均必填、最多 500 字并保留换行；空内容或超长返回 `400`。保存后通过 `GET /api/public/app-config` 下发给电脑网页、手机网页与小程序。
 - `revenue_mode` 只能取 `auto` / `immediate` / `amortized`，其他值返回 `400`；修改后立即对新的购卡与升卡生效。
 - `venue_latitude` / `venue_longitude` 是场馆坐标（十进制度），供小程序点地址跳转导航；纬度 -90–90、经度 -180–180，超出范围返回 `400`，留空按 0 处理表示尚未登记坐标。
 - `demo_login_enabled`、`captcha_enabled`、`mfa_enabled` 接受布尔值；`demo_login_locked` 只读，不可通过接口修改。

@@ -21,6 +21,7 @@ Page({
     // 课程行上的「取消」按钮要用预约 ID：按课节 ID 建一张表。
     bookingMap: {},
     cancelCutoff: 0,
+    bookingTips: "",
     // 点课程名弹出的课程介绍。
     course: null,
     // 自建日历：只能选今天及以后。
@@ -90,10 +91,11 @@ Page({
           url: `/api/public/sessions?date_from=${date}&date_to=${date}&course_type=group`,
           auth: !!getToken(),
         }),
-        getAppConfig().catch(() => ({})),
+        getAppConfig(true).catch(() => ({})),
       ]);
       // 课程取消规则：开课前 N 分钟内会员端不能自己取消（后台不受限）。
       const cutoff = Number(config.cancel_cutoff_minutes || 0);
+      const bookingTips = i18n.pick(config.booking_notice_zh, config.booking_notice_en) || this.data.t.bookingTips;
       const items = (result.items || []).map((item) => ({
         ...item,
         past: format.isPast(item),
@@ -107,7 +109,7 @@ Page({
         coursePrice: item.course ? item.course.price : 0,
         courseImage: item.course && item.course.image_url ? absolute(item.course.image_url) : "",
       }));
-      this.setData({ sessions: items, rangeLabel: format.dateLabel(date), cancelCutoff: cutoff });
+      this.setData({ sessions: items, rangeLabel: format.dateLabel(date), cancelCutoff: cutoff, bookingTips });
       await this.loadBookings();
     } catch (err) {
       this.setData({ error: err.message, logged: !!getToken() });
@@ -258,7 +260,7 @@ Page({
     if (!requireLogin("pages/schedule/schedule")) return;
     // 先弹提醒让会员确认，避免手滑点错：框里回显课程与时间，并说明签到与取消规则。
     const item = (this.data.sessions || []).find((row) => row.id === sessionId);
-    const summary = item ? `${item.courseName}\n${format.dateLabel(item.session_date)} ${item.start_time}–${item.end_time}\n\n${this.data.t.bookingTips}` : this.data.t.bookingTips;
+    const summary = item ? `${item.courseName}\n${format.dateLabel(item.session_date)} ${item.start_time}–${item.end_time}\n\n${this.data.bookingTips || this.data.t.bookingTips}` : (this.data.bookingTips || this.data.t.bookingTips);
     const confirmed = await new Promise((resolve) => {
       wx.showModal({ title: this.data.t.modalConfirmBooking, content: summary, success: (res) => resolve(res.confirm) });
     });

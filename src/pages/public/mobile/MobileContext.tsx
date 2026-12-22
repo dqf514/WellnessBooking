@@ -18,6 +18,7 @@ export interface MobileValue {
   signedIn: boolean;
   /** 开课前多少分钟内会员端不能自己取消（0 = 不限制）。 */
   cutoff: number;
+  bookingNotice: string;
   /** session_id → 仍占着席位的预约（已预约 / 已签到）。 */
   bookingMap: Map<number, MemberBooking>;
   /** 预约 / 取消 / 下单后自增，首页与课表据此重新拉课表。 */

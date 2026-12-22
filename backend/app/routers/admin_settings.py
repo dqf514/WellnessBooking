@@ -8,6 +8,7 @@ from pathlib import Path
 from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy.orm import Session
 
+from ..booking_notice import MAX_BOOKING_NOTICE_LENGTH, booking_notice
 from ..category_service import DEFAULT_TAX_RATE, RESERVED_CODES, refresh_cache
 from ..carousel_service import MAX_ITEMS, MAX_UPLOAD_BYTES, load_items, public_items, remove_image, save_items, store_image
 from ..config import UPLOAD_DIR
@@ -33,7 +34,7 @@ router = APIRouter(prefix="/api/admin", tags=["admin-settings"])
 
 def _settings_dict(row: AppSettings) -> dict:
     receipt = receipt_settings(row)
-    return {"venue_name": row.venue_name, "venue_name_en": row.venue_name_en, "address": row.address, "address_en": row.address_en, "phone": row.phone, "venue_latitude": float(row.venue_latitude or 0), "venue_longitude": float(row.venue_longitude or 0), "logo_url": row.logo_url, "favicon_url": row.favicon_url, "booking_cutoff_minutes": row.booking_cutoff_minutes, "booking_cancel_cutoff_minutes": int(row.booking_cancel_cutoff_minutes or 0), "no_show_block_days": row.no_show_block_days, "reminder_hours": row.reminder_hours, "revenue_mode": row.revenue_mode or "auto", "demo_login_enabled": bool(row.demo_login_enabled), "demo_login_locked": demo_login_locked(), "captcha_enabled": bool(row.captcha_enabled), "mfa_enabled": bool(row.mfa_enabled), "receipt_template": receipt["template"], "receipt_options": receipt["options"], "receipt_templates": RECEIPT_TEMPLATES, "carousel": public_items(row)}
+    return {**booking_notice(row), "venue_name": row.venue_name, "venue_name_en": row.venue_name_en, "address": row.address, "address_en": row.address_en, "phone": row.phone, "venue_latitude": float(row.venue_latitude or 0), "venue_longitude": float(row.venue_longitude or 0), "logo_url": row.logo_url, "favicon_url": row.favicon_url, "booking_cutoff_minutes": row.booking_cutoff_minutes, "booking_cancel_cutoff_minutes": int(row.booking_cancel_cutoff_minutes or 0), "no_show_block_days": row.no_show_block_days, "reminder_hours": row.reminder_hours, "revenue_mode": row.revenue_mode or "auto", "demo_login_enabled": bool(row.demo_login_enabled), "demo_login_locked": demo_login_locked(), "captcha_enabled": bool(row.captcha_enabled), "mfa_enabled": bool(row.mfa_enabled), "receipt_template": receipt["template"], "receipt_options": receipt["options"], "receipt_templates": RECEIPT_TEMPLATES, "carousel": public_items(row)}
 
 
 @router.get("/settings")
@@ -83,6 +84,16 @@ def put_app_settings(payload: dict = Body(...), db: Session = Depends(get_db), u
     row.booking_cutoff_minutes = cutoff
     row.no_show_block_days = block_days
     row.reminder_hours = reminder
+    if "booking_notice_zh" in payload or "booking_notice_en" in payload:
+        current_notice = booking_notice(row)
+        notice_zh = str(payload.get("booking_notice_zh", current_notice["booking_notice_zh"])).strip()
+        notice_en = str(payload.get("booking_notice_en", current_notice["booking_notice_en"])).strip()
+        if not notice_zh or not notice_en:
+            raise HTTPException(400, "中英文预约提示都不能为空")
+        if len(notice_zh) > MAX_BOOKING_NOTICE_LENGTH or len(notice_en) > MAX_BOOKING_NOTICE_LENGTH:
+            raise HTTPException(400, f"预约提示每种语言不能超过 {MAX_BOOKING_NOTICE_LENGTH} 字")
+        row.booking_notice_zh = notice_zh
+        row.booking_notice_en = notice_en
     audit(db, user, "settings", "update", "app_settings", 1, payload)
     db.commit()
     return _settings_dict(row)

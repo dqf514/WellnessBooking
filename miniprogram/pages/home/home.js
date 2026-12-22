@@ -10,6 +10,7 @@ Page({
     bookings: [],
     bookingMap: {},
     cancelCutoff: 0,
+    bookingTips: "",
     // 首页轮播图：后台「系统设置 → 小程序轮播图」里维护，这里只管显示。
     carousel: [],
     // 点课程名弹出的课程介绍。
@@ -40,10 +41,11 @@ Page({
     try {
       const [sessions, config] = await Promise.all([
         request({ url: `/api/public/sessions?date_from=${today}&date_to=${today}&course_type=group` }),
-        getAppConfig().catch(() => ({})),
+        getAppConfig(true).catch(() => ({})),
       ]);
       // 课程取消规则：开课前 N 分钟内会员端不能自己取消（后台不受限）。
       const cutoff = Number(config.cancel_cutoff_minutes || 0);
+      const bookingTips = i18n.pick(config.booking_notice_zh, config.booking_notice_en) || this.data.t.bookingTips;
       const items = (sessions.items || []).map((item) => ({
           ...item,
           courseName: i18n.pick(item.course && item.course.name, item.course && item.course.name_en),
@@ -78,10 +80,11 @@ Page({
           })),
           bookingMap,
           cancelCutoff: cutoff,
+          bookingTips,
           sessions: items.map((item) => ({ ...item, canCancel: !!bookingMap[item.id] && format.minutesUntil(item) > cutoff })),
         });
       } else {
-        this.setData({ bookings: [], bookingMap: {}, cancelCutoff: cutoff, sessions: items.map((item) => ({ ...item, canCancel: false })) });
+        this.setData({ bookings: [], bookingMap: {}, cancelCutoff: cutoff, bookingTips, sessions: items.map((item) => ({ ...item, canCancel: false })) });
       }
     } catch (err) {
       this.setData({ error: err.message, logged: !!getToken(), bookings: getToken() ? this.data.bookings : [] });
@@ -121,7 +124,7 @@ Page({
     if (!requireLogin("pages/home/home")) return;
     // 先弹提醒让会员确认，避免手滑点错：框里回显课程与时间，并说明签到与取消规则。
     const item = (this.data.sessions || []).find((row) => row.id === sessionId);
-    const summary = item ? `${item.courseName}\n${format.dateLabel(item.session_date)} ${item.start_time}–${item.end_time}\n\n${this.data.t.bookingTips}` : this.data.t.bookingTips;
+    const summary = item ? `${item.courseName}\n${format.dateLabel(item.session_date)} ${item.start_time}–${item.end_time}\n\n${this.data.bookingTips || this.data.t.bookingTips}` : (this.data.bookingTips || this.data.t.bookingTips);
     const confirmed = await new Promise((resolve) => {
       wx.showModal({ title: this.data.t.modalConfirmBooking, content: summary, success: (res) => resolve(res.confirm) });
     });

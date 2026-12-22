@@ -8,7 +8,7 @@ export type CarouselItem = { id: string; url: string; caption: string };
 export const mobileApi = {
   bootstrap: () => apiFetch<Bootstrap>("/api/public/bootstrap", { tokenKind: "member" }),
   carousel: () => apiFetch<{ items: CarouselItem[] }>("/api/public/carousel", { tokenKind: "member" }),
-  appConfig: () => apiFetch<{ cancel_cutoff_minutes?: number }>("/api/public/app-config", { tokenKind: "member" }),
+  appConfig: () => apiFetch<{ cancel_cutoff_minutes?: number; booking_notice_zh?: string; booking_notice_en?: string }>("/api/public/app-config", { tokenKind: "member" }),
   /** 会员端课表只展示团课，私教与评估由前台人工安排。 */
   sessions: (from: string, to: string) => apiFetch<{ items: Session[] }>(`/api/public/sessions?${new URLSearchParams({ date_from: from, date_to: to, course_type: "group" })}`, { tokenKind: "member" }),
   me: () => apiFetch<MemberMe>("/api/public/me", { tokenKind: "member" }),

@@ -36,6 +36,9 @@ function DesktopHome() {
   const [loadedScheduleKey, setLoadedScheduleKey] = useState("");
   // 课程取消规则：开课前 N 分钟内会员端不能自己取消（后台不受限）。
   const [cancelCutoff, setCancelCutoff] = useState(0);
+  const [bookingNotices, setBookingNotices] = useState({ zh: "", en: "" });
+  const [confirmBooking, setConfirmBooking] = useState<Session | null>(null);
+  const [bookingError, setBookingError] = useState("");
   const siteRef = useRef<HTMLDivElement>(null);
   const scheduleRequest = useRef(0);
   const revealedElements = useRef(new WeakSet<HTMLElement>());
@@ -120,7 +123,7 @@ function DesktopHome() {
 
   useEffect(() => {
     // 课程取消规则：开课前 N 分钟内会员端不能自己取消。
-    void apiFetch<{ cancel_cutoff_minutes?: number }>("/api/public/app-config").then((result) => setCancelCutoff(Number(result.cancel_cutoff_minutes || 0))).catch(() => setCancelCutoff(0));
+    void apiFetch<{ cancel_cutoff_minutes?: number; booking_notice_zh?: string; booking_notice_en?: string }>("/api/public/app-config").then((result) => { setCancelCutoff(Number(result.cancel_cutoff_minutes || 0)); setBookingNotices({ zh: result.booking_notice_zh ?? "", en: result.booking_notice_en ?? "" }); }).catch(() => setCancelCutoff(0));
   }, []);
   useEffect(() => {
     void apiFetch<Bootstrap>("/api/public/bootstrap").then(setData).catch((err) => setError(err instanceof Error ? err.message : t("error")));
@@ -184,17 +187,17 @@ function DesktopHome() {
   }
 
   async function completeBooking(sessionId: number) {
-    setBusy(true); setError("");
+    setBusy(true); setError(""); setBookingError("");
     try {
       await apiFetch<Booking>("/api/public/bookings", { method: "POST", json: { session_id: sessionId }, tokenKind: "member" });
-      setMessage(t("confirmedBooking")); setSelected(null); await Promise.all([loadSessions(), loadMe()]);
-    } catch (err) { setError(err instanceof Error ? err.message : t("error")); }
+      setMessage(t("confirmedBooking")); setSelected(null); setConfirmBooking(null); await Promise.all([loadSessions(), loadMe()]);
+    } catch (err) { setBookingError(err instanceof Error ? err.message : t("error")); }
     finally { setBusy(false); }
   }
 
   function requestBooking(session: Session) {
     if (!getToken("member")) { setPendingSession(session.id); setLoginOpen(true); return; }
-    void completeBooking(session.id);
+    setBookingError(""); setConfirmBooking(session);
   }
 
   /** 已约课程直接取消：从我的预约里找到这节课的预约记录，取消后回到“立即预约”。 */
@@ -242,7 +245,7 @@ function DesktopHome() {
       localStorage.setItem("wellness_member_token", result.access_token);
       localStorage.setItem(PHONE_KEY, phone);
       await Promise.all([loadMe(), loadSessions()]); setLoginOpen(false);
-      if (pendingSession) { await completeBooking(pendingSession); setPendingSession(null); }
+      if (pendingSession) { const session = sessions.find((item) => item.id === pendingSession); if (session) { setBookingError(""); setConfirmBooking(session); } setPendingSession(null); }
       if (pendingProduct) {
         const product = data?.products.find((item) => item.id === pendingProduct);
         if (product) setConfirmProduct(product);
@@ -388,6 +391,8 @@ function DesktopHome() {
     <footer className="public-footer"><div><span className="brand footer-brand"><BrandLogo/><strong>{data ? local(data.venue.name, data.venue.name_en) : "音昱 Wellness"}</strong></span><p>{data && local(data.venue.address, data.venue.address_en)}</p></div><div><a href={`tel:${data?.venue.phone}`}><Icon name="phone" size={17}/>{data?.venue.phone}</a><Link to="/admin"><Icon name="user" size={17}/>{t("staff")}</Link></div></footer>
 
     {selected && <Modal title={t("details")} onClose={() => setSelected(null)}><div className="class-detail"><div className="class-detail-color" style={{ background: selected.course.color }}/><span className="class-category">{t(selected.course.course_type)}</span><h3>{local(selected.course.name, selected.course.name_en)}</h3><p>{local(selected.course.description, selected.course.description_en)}</p><dl><div><dt>{t("teacher")}</dt><dd>{local(selected.teacher.name, selected.teacher.name_en)}</dd></div><div><dt>{t("room")}</dt><dd>{local(selected.room.name, selected.room.name_en)}</dd></div><div><dt><Icon name="calendar" size={17}/></dt><dd>{selected.session_date} · {selected.start_time}–{selected.end_time}</dd></div><div><dt><Icon name="clock" size={17}/></dt><dd>{selected.course.duration_minutes} {t("minutes")}</dd></div></dl><div className="teacher-mini">{selected.teacher.image_url && <img src={selected.teacher.image_url} alt=""/>}<p>{local(selected.teacher.bio, selected.teacher.bio_en)}</p></div><button className={`button button-primary button-full ${selected.booked ? "is-booked" : ""}`} disabled={isPast(selected) || busy || (selected.available === 0 && !selected.booked)} type="button" onClick={() => selected.booked ? void cancelSessionBooking(selected) : requestBooking(selected)}>{isPast(selected) ? local("已结束", "Ended") : selected.booked ? local("已预约 · 点击取消", "Booked · tap to cancel") : selected.available === 0 ? t("full") : `${t("bookNow")} · ${selected.available} ${t("available")}`}</button></div></Modal>}
+
+    {confirmBooking && <Modal title={local("确认预约", "Confirm booking")} onClose={() => { if (!busy) { setConfirmBooking(null); setBookingError(""); } }}><div className="logout-confirmation order-confirmation"><span className="logout-confirmation-icon"><Icon name="calendar" size={26}/></span><h3>{local(confirmBooking.course.name, confirmBooking.course.name_en)}</h3><div className="order-confirmation-details"><span>{confirmBooking.session_date} · {confirmBooking.start_time}–{confirmBooking.end_time}</span></div><p className="booking-notice-text">{(language === "en" ? bookingNotices.en || bookingNotices.zh : bookingNotices.zh) || local("请按时到现场签到（开课前 30 分钟起可签到）。\n可在「我的预约」中查看，开课前可随时取消。", "Please check in at the venue (check-in opens 30 minutes before the class).\nYou can find it under “Me · Bookings”; cancel any time before the class starts.")}</p>{bookingError && <p className="booking-error" role="alert">{bookingError}</p>}<div className="logout-confirmation-actions"><button className="button button-outline" type="button" disabled={busy} onClick={() => { setConfirmBooking(null); setBookingError(""); }}>{local("取消", "Cancel")}</button><button className="button button-primary" type="button" disabled={busy} onClick={() => void completeBooking(confirmBooking.id)}><Icon name="check" size={17}/>{busy ? local("预约中…", "Booking…") : local("确认预约", "Confirm booking")}</button></div></div></Modal>}
 
     {guideTeacher && <Modal title={local(guideTeacher.name, guideTeacher.name_en)} onClose={() => setGuideTeacher(null)}><div className="guide-detail">{guideTeacher.image_url && <img className="guide-detail-photo" src={guideTeacher.image_url} alt={local(guideTeacher.name, guideTeacher.name_en)}/>}<div className="guide-detail-body">{guideTeacher.specialties && <p className="teacher-specialty">{local(guideTeacher.specialties, guideTeacher.specialties_en)}</p>}<p>{local(guideTeacher.bio, guideTeacher.bio_en)}</p>{guideTeacher.name_en && <small>{guideTeacher.name_en}</small>}</div></div></Modal>}
 

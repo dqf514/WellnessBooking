@@ -6,6 +6,7 @@ from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, Respon
 from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session, joinedload, selectinload
 
+from ..booking_notice import booking_notice
 from ..booking_service import create_booking, transition_booking
 from ..category_service import tax_rate as category_tax_rate
 from ..database import get_db
@@ -92,7 +93,7 @@ def public_carousel(db: Session = Depends(get_db)):
 def app_config(db: Session = Depends(get_db)):
     """登录页需要的运行期开关（不含任何敏感数据）。"""
     settings = db.get(AppSettings, 1)
-    return {"demo_login": demo_login_enabled(db), "captcha": True if settings is None else bool(settings.captcha_enabled), "wechat_login": wechat_enabled(), "cancel_cutoff_minutes": int(getattr(settings, "booking_cancel_cutoff_minutes", 0) or 0) if settings else 0}
+    return {**booking_notice(settings), "demo_login": demo_login_enabled(db), "captcha": True if settings is None else bool(settings.captcha_enabled), "wechat_login": wechat_enabled(), "cancel_cutoff_minutes": int(getattr(settings, "booking_cancel_cutoff_minutes", 0) or 0) if settings else 0}
 
 
 @router.get("/member-guide.pdf")

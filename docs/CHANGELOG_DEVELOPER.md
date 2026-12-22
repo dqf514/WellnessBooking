@@ -3419,3 +3419,28 @@
 - 浏览器真实点击覆盖桌面与 390px 手机视口：8 项商品菜单完整可见，编辑与图片上传打开，动态税率与均摊字段显示，下架商品禁止选购；消费记录完成撤销整单、显示删除、移入回收站。
 - 两张零售小票真实生成且均为单页，金额与尾差调整可核对。
 - `npm run build`、69 个后端 Python 文件 AST 解析、OpenAPI 201 个操作计数、Impeccable 布局扫描及 `git diff --check` 均通过。
+
+
+---
+
+## 八十七、三端预约确认提示统一配置（2026-12-22，第 76 批）
+
+### 1. 设置与公开接口
+
+- 新增 `backend/app/booking_notice.py`，集中管理中英文默认提示、500 字上限与旧数据回退；`AppSettings` 新增 `booking_notice_zh` / `booking_notice_en`，`ensure_schema()` 同步补列。
+- `GET /api/admin/settings` 返回两项提示；`PUT /api/admin/settings` 支持编辑，去除首尾空白后校验中英文均非空且各不超过 500 字。
+- `GET /api/public/app-config` 新增同名字段，复用现有接口向电脑网页、手机网页与小程序下发；接口总数保持 201。
+
+### 2. 后台与三端接入
+
+- `GeneralSettings` 在「场馆与预约」新增「预约确认提示」，中英文 textarea 均为必填、最多 500 字并保留换行，沿用原保存按钮与反馈。
+- 电脑网页 `PublicHome` 新增预约确认弹窗，显示课程、日期、时间、后台提示与行内失败原因；已登录及登录后续办都先确认再占座，成功反馈保持不变。
+- 手机网页通过 `MobileContext.bookingNotice` 共用配置，按当前语言选择中文或英文，接口失败时回退原 `mobileI18n` 文案。
+- 小程序首页与课表页读取 `getAppConfig(true)`，进入页面强制拉取最新设置；配置缓存增加版本号，避免较早的慢响应覆盖新设置。`wx.showModal` 课程内容与英文回退逻辑保持不变。
+
+### 3. 验证
+
+- 独立 SQLite + 真实 Uvicorn：默认回退、中英文保存、公开下发、空文案与 501 字拦截均通过。
+- Edge 真实页面：后台两个文本框编辑并保存成功；电脑与 390px 手机网页均显示新提示并分别完成真实预约，手机无横向溢出。
+- Node 以 CommonJS 加载器模拟 `Page` / `wx.showModal`，实际执行小程序首页和课表页脚本：中文、英文、强制刷新与两处弹窗内容断言通过；未进行微信真机 UI 测试。
+- `npm run build`、后端模块加载、小程序 `node --check`、`git diff --check` 通过。

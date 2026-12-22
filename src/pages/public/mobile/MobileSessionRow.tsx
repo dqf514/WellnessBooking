@@ -15,7 +15,7 @@ function reason(error: unknown, fallback: string) {
  * 首页、课表、我的预约各调一次，把返回的 dialogs 渲染在页面末尾即可。
  */
 export function useBookingActions() {
-  const { mt, mpick, lang, requireLogin, toast, notifyChanged } = useMobile();
+  const { mt, mpick, lang, bookingNotice, requireLogin, toast, notifyChanged } = useMobile();
   const [booking, setBooking] = useState<Session | null>(null);
   const [cancelling, setCancelling] = useState<MemberBooking | null>(null);
   const [failure, setFailure] = useState<{ title: string; message: string } | null>(null);
@@ -42,7 +42,7 @@ export function useBookingActions() {
   }
 
   const dialogs = <>
-    {booking && <ConfirmDialog title={mt("modalConfirmBooking")} busy={busy} cancelLabel={mt("cancel")} confirmLabel={mt("modalConfirmBooking")} onCancel={() => setBooking(null)} onConfirm={() => void book(booking.id)} body={<p className="m-dialog-text">{mpick(booking.course.name, booking.course.name_en)}{"\n"}{dateLabel(booking.session_date, lang === "en")} {booking.start_time}–{booking.end_time}{"\n\n"}{mt("bookingTips")}</p>}/>}
+    {booking && <ConfirmDialog title={mt("modalConfirmBooking")} busy={busy} cancelLabel={mt("cancel")} confirmLabel={mt("modalConfirmBooking")} onCancel={() => setBooking(null)} onConfirm={() => void book(booking.id)} body={<p className="m-dialog-text">{mpick(booking.course.name, booking.course.name_en)}{"\n"}{dateLabel(booking.session_date, lang === "en")} {booking.start_time}–{booking.end_time}{"\n\n"}{bookingNotice}</p>}/>}
     {cancelling && <ConfirmDialog title={mt("modalCancelBooking")} tone="danger" busy={busy} cancelLabel={mt("cancel")} confirmLabel={mt("modalCancelBooking")} onCancel={() => setCancelling(null)} onConfirm={() => void cancel(cancelling.id)} body={<p className="m-dialog-text">{mt("modalCancelBookingBody")}</p>}/>}
     {failure && <ConfirmDialog title={failure.title} confirmLabel={mt("guidesClose")} onCancel={() => setFailure(null)} onConfirm={() => setFailure(null)} body={<p className="m-dialog-text">{failure.message}</p>}/>}
   </>;

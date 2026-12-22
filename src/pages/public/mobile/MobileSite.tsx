@@ -29,6 +29,7 @@ export function MobileSite() {
   const [bootstrap, setBootstrap] = useState<Bootstrap | null>(null);
   const [carousel, setCarousel] = useState<CarouselItem[]>([]);
   const [cutoff, setCutoff] = useState(0);
+  const [bookingNotices, setBookingNotices] = useState({ zh: "", en: "" });
   const [me, setMe] = useState<MemberMe | null>(null);
   const [signedIn, setSignedIn] = useState(() => Boolean(getToken("member")));
   const [sessionsVersion, setSessionsVersion] = useState(0);
@@ -42,6 +43,7 @@ export function MobileSite() {
 
   const mt = useCallback((key: Parameters<typeof translate>[0], vars?: Record<string, string | number>) => translate(key, lang, vars), [lang]);
   const mpick = useCallback((zh?: string | null, en?: string | null) => pickText(zh, en, lang), [lang]);
+  const bookingNotice = (lang === "en" ? bookingNotices.en || bookingNotices.zh : bookingNotices.zh) || mt("bookingTips");
 
   const toast = useCallback((message: string, tone: "ok" | "error" = "ok") => {
     setNotice({ message, tone });
@@ -102,7 +104,7 @@ export function MobileSite() {
   useEffect(() => {
     void mobileApi.bootstrap().then(setBootstrap).catch(() => {});
     void mobileApi.carousel().then((result) => setCarousel(result.items ?? [])).catch(() => {});
-    void mobileApi.appConfig().then((result) => setCutoff(Number(result.cancel_cutoff_minutes || 0))).catch(() => setCutoff(0));
+    void mobileApi.appConfig().then((result) => { setCutoff(Number(result.cancel_cutoff_minutes || 0)); setBookingNotices({ zh: result.booking_notice_zh ?? "", en: result.booking_notice_en ?? "" }); }).catch(() => setCutoff(0));
   }, []);
 
   // 每次页面显示（切 tab / 进二级页 / 返回）与回到前台时重拉会员资料。
@@ -126,7 +128,7 @@ export function MobileSite() {
   }, [lang, tab, toast]);
 
   const value: MobileValue = {
-    lang, setLang: setLanguage, mt, mpick, bootstrap, carousel, me, signedIn, cutoff, bookingMap, sessionsVersion,
+    lang, setLang: setLanguage, mt, mpick, bootstrap, carousel, me, signedIn, cutoff, bookingNotice, bookingMap, sessionsVersion,
     refreshMe, notifyChanged, tab, top, goTab, push, pop, meSection, setMeSection, requireLogin, completeLogin, signOut,
     pendingOrder, clearPendingOrder: () => setPendingOrder(null), toast,
   };

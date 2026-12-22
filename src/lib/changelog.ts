@@ -1,6 +1,6 @@
 // 系统版本与更新日志：后台“系统设置 → 更新日志”展示，按日期为分界列出主要内容。
-export const APP_VERSION = "1.2.3";
-export const APP_RELEASE_DATE = "2026-12-21";
+export const APP_VERSION = "1.2.4";
+export const APP_RELEASE_DATE = "2026-12-22";
 export const API_VERSION = "v1.0.0";
 export const API_ENDPOINT_COUNT = 201;
 
@@ -9,6 +9,22 @@ export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] 
 export interface ChangelogRelease { date: string; version: string; title: ChangelogText; summary: ChangelogText; groups: ChangelogGroup[] }
 
 export const changelogReleases: ChangelogRelease[] = [
+  {
+    date: "2026-12-22",
+    version: APP_VERSION,
+    title: { zh: "预约确认提示可在后台统一编辑", en: "Booking confirmation notices are now editable" },
+    summary: { zh: "后台「场馆与预约」新增中英文预约确认提示，电脑网页、手机网页与小程序共用同一配置。电脑端补齐预约确认弹窗；保存后刷新生效，旧数据保留默认文案。复用现有设置与公开配置接口，接口总数保持 201。", en: "Venue & booking settings now include Chinese and English booking notices shared by desktop, mobile web and the mini program. Desktop gains the same confirmation dialog; changes apply after reload and existing installs keep their defaults. Existing APIs are reused, so the endpoint count stays at 201." },
+    groups: [
+      { title: { zh: "后台配置", en: "Settings" }, points: [
+        { zh: "中英文分别编辑，每种最多 500 字，保留换行；空文案和超长内容会被拦截", en: "Edit Chinese and English separately up to 500 characters with line breaks; blank and oversized notices are rejected" },
+        { zh: "复用 GET/PUT /api/admin/settings 与 GET /api/public/app-config", en: "Reuses GET/PUT /api/admin/settings and GET /api/public/app-config" },
+      ] },
+      { title: { zh: "三端一致", en: "Consistent clients" }, points: [
+        { zh: "电脑网页新增确认弹窗，手机网页与小程序替换写死提示", en: "Desktop gains a confirmation dialog while mobile web and the mini program replace hard-coded notices" },
+        { zh: "网页刷新生效，小程序重新进入首页或课表页时强制拉取最新配置", en: "Web changes apply on refresh; mini program home and schedule fetch the latest configuration on entry" },
+      ] },
+    ],
+  },
   {
     date: "2026-12-21",
     version: APP_VERSION,

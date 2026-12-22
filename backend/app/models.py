@@ -4,6 +4,7 @@ from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Te
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
+from .booking_notice import DEFAULT_BOOKING_NOTICE_EN, DEFAULT_BOOKING_NOTICE_ZH
 
 
 class TimestampMixin:
@@ -508,6 +509,8 @@ class AppSettings(Base):
     booking_cutoff_minutes: Mapped[int] = mapped_column(Integer, default=120)
     # 课程取消规则：会员在开课前多少分钟内不能自助取消（员工后台不受限）。0 表示不限制。
     booking_cancel_cutoff_minutes: Mapped[int] = mapped_column(Integer, default=120)
+    booking_notice_zh: Mapped[str] = mapped_column(Text, default=DEFAULT_BOOKING_NOTICE_ZH)
+    booking_notice_en: Mapped[str] = mapped_column(Text, default=DEFAULT_BOOKING_NOTICE_EN)
     no_show_block_days: Mapped[int] = mapped_column(Integer, default=7)
     reminder_hours: Mapped[int] = mapped_column(Integer, default=24)
     # 营收确认口径：auto（按卡种自动）/ immediate（购卡即全额确认）/ amortized（按有效期均摊）。
