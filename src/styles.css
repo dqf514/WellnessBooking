@@ -610,9 +610,14 @@ textarea { resize: vertical; line-height: 1.7; }input[readonly] { background: #e
 .axes-toggle { flex: 0 0 auto; width: 26px; height: 26px; }
 .room-block { width: auto; border-top: 0; border-right: 0; border-bottom: 0; cursor: grab; text-align: left; }
 .room-block:active { cursor: grabbing; }
-/* 只读账号不能拖动改约，色块就是「点开看看」，光标不要用抓手误导。 */
-.rooms-readonly .room-block { cursor: pointer; }
+/* 只读不等于禁用：色块保持正常不透明度和墨色文字，仍能点开详情。 */
+.rooms-readonly .room-block,
+.rooms-readonly .room-block:disabled { opacity: 1; color: var(--ink); cursor: pointer; }
+.rooms-readonly .room-block strong { color: var(--ink); }
+.rooms-readonly .room-block span { color: #3d4c44; }
 .rooms-readonly .room-block:active { cursor: pointer; }
+.rooms-readonly .room-compact-row:not(.empty),
+.rooms-readonly .room-month-item { opacity: 1; color: var(--ink); cursor: pointer; }
 /* 拖动改约时跟着指针的浮层：显示松手后会落到哪间教室、哪个时段 */
 .room-drag-ghost { position: fixed; z-index: 60; padding: 6px 10px; border-radius: 4px; background: var(--pine-900, #173f35); color: #fff; font-size: 12px; white-space: nowrap; pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); }
 

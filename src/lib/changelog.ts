@@ -1,5 +1,5 @@
 // 系统版本与更新日志：后台“系统设置 → 更新日志”展示，按日期为分界列出主要内容。
-export const APP_VERSION = "1.2.4";
+export const APP_VERSION = "1.2.5";
 export const APP_RELEASE_DATE = "2026-12-22";
 export const API_VERSION = "v1.0.0";
 export const API_ENDPOINT_COUNT = 201;
@@ -9,6 +9,21 @@ export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] 
 export interface ChangelogRelease { date: string; version: string; title: ChangelogText; summary: ChangelogText; groups: ChangelogGroup[] }
 
 export const changelogReleases: ChangelogRelease[] = [
+  {
+    date: "2026-12-22",
+    version: APP_VERSION,
+    title: { zh: "只读账户的教室安排不再淡化", en: "Room schedules stay readable for view-only accounts" },
+    summary: { zh: "修复只读账户查看教室总览时，课程与占用色块被禁用按钮样式整体淡化、文字难以辨认的问题。只读不等于禁用：时间轴、交换视图、月视图与手机紧凑列表均保持正常不透明度和深色文字，点击仍打开只读详情。接口总数保持 201。", en: "Fixed view-only room schedules being faded by disabled-button styling, making text hard to read. Read-only does not mean disabled: timelines, swapped and month views and compact mobile lists retain full opacity and dark text, and items still open read-only details. Endpoint count stays at 201." },
+    groups: [
+      { title: { zh: "可读性修复", en: "Readability fix" }, points: [
+        { zh: "只读色块明确保持 100% 不透明度，标题与时间使用深色文字，不再继承禁用按钮的淡化效果", en: "Read-only blocks stay fully opaque with dark titles and times instead of inheriting disabled-button fading" },
+        { zh: "电脑时间轴、交换视图、月视图及手机紧凑列表统一生效", en: "Applies consistently to desktop timelines, swapped and month views and compact mobile lists" },
+      ] },
+      { title: { zh: "权限不变", en: "Permissions unchanged" }, points: [
+        { zh: "色块仍可点击查看详情，只读账户没有编辑控件或修改权限", en: "Items still open details; view-only accounts receive no editing controls or write access" },
+      ] },
+    ],
+  },
   {
     date: "2026-12-22",
     version: APP_VERSION,
