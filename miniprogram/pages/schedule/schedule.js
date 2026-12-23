@@ -1,6 +1,7 @@
 const { request, getToken, requireLogin, absolute, getAppConfig } = require("../../utils/api");
 const format = require("../../utils/format");
 const i18n = require("../../utils/i18n");
+const subscriptions = require("../../utils/subscriptions");
 
 /** 横向滑动切换上/下一天的最小位移与纵向占比。 */
 const SWIPE_DISTANCE = 60;
@@ -34,6 +35,7 @@ Page({
     loading: true,
     error: "",
     logged: false,
+    subscriptionItems: [],
   },
 
   onShow() {
@@ -86,12 +88,13 @@ Page({
     const date = this.data.date;
     this.setData({ loading: true, error: "" });
     try {
-      const [result, config] = await Promise.all([
+      const [result, config, subscriptionItems] = await Promise.all([
         request({
           url: `/api/public/sessions?date_from=${date}&date_to=${date}&course_type=group`,
           auth: !!getToken(),
         }),
         getAppConfig(true).catch(() => ({})),
+        getToken() ? subscriptions.loadOptions() : Promise.resolve([]),
       ]);
       // 课程取消规则：开课前 N 分钟内会员端不能自己取消（后台不受限）。
       const cutoff = Number(config.cancel_cutoff_minutes || 0);
@@ -109,7 +112,7 @@ Page({
         coursePrice: item.course ? item.course.price : 0,
         courseImage: item.course && item.course.image_url ? absolute(item.course.image_url) : "",
       }));
-      this.setData({ sessions: items, rangeLabel: format.dateLabel(date), cancelCutoff: cutoff, bookingTips });
+      this.setData({ sessions: items, rangeLabel: format.dateLabel(date), cancelCutoff: cutoff, bookingTips, subscriptionItems });
       await this.loadBookings();
     } catch (err) {
       this.setData({ error: err.message, logged: !!getToken() });
@@ -265,6 +268,7 @@ Page({
       wx.showModal({ title: this.data.t.modalConfirmBooking, content: summary, success: (res) => resolve(res.confirm) });
     });
     if (!confirmed) return;
+    await subscriptions.authorize(this.data.subscriptionItems, ["booking", "reminder"]);
     try {
       await request({ url: "/api/public/bookings", method: "POST", data: { session_id: sessionId }, auth: true });
       wx.showToast({ title: this.data.t.toastBooked, icon: "success" });
@@ -284,6 +288,7 @@ ${this.data.t.cancelCutoffNote.replace("{n}", String(cutoff))}` : "";
       wx.showModal({ title: this.data.t.modalCancelBooking, content: `${this.data.t.modalCancelBookingBodyShort}${note}`, success: (res) => resolve(res.confirm) });
     });
     if (!confirmed) return;
+    await subscriptions.authorize(this.data.subscriptionItems, ["cancel"]);
     try {
       await request({ url: `/api/public/bookings/${bookingId}`, method: "DELETE", auth: true });
       wx.showToast({ title: this.data.t.toastCancelled, icon: "success" });

@@ -1,6 +1,7 @@
 const { request, getToken, requireLogin, absolute, getAppConfig } = require("../../utils/api");
 const format = require("../../utils/format");
 const i18n = require("../../utils/i18n");
+const subscriptions = require("../../utils/subscriptions");
 
 Page({
   data: {
@@ -19,6 +20,7 @@ Page({
     loading: true,
     error: "",
     message: "",
+    subscriptionItems: [],
   },
 
   onShow() {
@@ -39,9 +41,10 @@ Page({
     this.setData({ logged, loading: true, error: "" });
     const today = format.today();
     try {
-      const [sessions, config] = await Promise.all([
+      const [sessions, config, subscriptionItems] = await Promise.all([
         request({ url: `/api/public/sessions?date_from=${today}&date_to=${today}&course_type=group` }),
         getAppConfig(true).catch(() => ({})),
+        logged ? subscriptions.loadOptions() : Promise.resolve([]),
       ]);
       // 课程取消规则：开课前 N 分钟内会员端不能自己取消（后台不受限）。
       const cutoff = Number(config.cancel_cutoff_minutes || 0);
@@ -60,6 +63,7 @@ Page({
           courseImage: item.course && item.course.image_url ? absolute(item.course.image_url) : "",
         }));
       await this.loadCarousel();
+      this.setData({ subscriptionItems });
       if (logged) {
         const me = await request({ url: "/api/public/me/summary", auth: true });
         // 首页只显示还没上的预约：过期的课程不再出现在下面，也不能再取消。
@@ -129,6 +133,7 @@ Page({
       wx.showModal({ title: this.data.t.modalConfirmBooking, content: summary, success: (res) => resolve(res.confirm) });
     });
     if (!confirmed) return;
+    await subscriptions.authorize(this.data.subscriptionItems, ["booking", "reminder"]);
     try {
       await request({ url: "/api/public/bookings", method: "POST", data: { session_id: sessionId }, auth: true });
       wx.showToast({ title: this.data.t.toastBooked, icon: "success" });
@@ -148,6 +153,7 @@ ${this.data.t.cancelCutoffNote.replace("{n}", String(cutoff))}` : "";
       wx.showModal({ title: this.data.t.modalCancelBooking, content: `${this.data.t.modalCancelBookingBody}${note}`, success: (res) => resolve(res.confirm) });
     });
     if (!confirmed) return;
+    await subscriptions.authorize(this.data.subscriptionItems, ["cancel"]);
     try {
       await request({ url: `/api/public/bookings/${bookingId}`, method: "DELETE", auth: true });
       wx.showToast({ title: this.data.t.toastCancelled, icon: "success" });

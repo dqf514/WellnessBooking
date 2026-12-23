@@ -8,7 +8,7 @@ import { mobileApi } from "./api";
 import { useMobile, type MeSection } from "./MobileContext";
 import { BottomSheet, ConfirmDialog } from "./MobileSheets";
 import { useBookingActions } from "./MobileSessionRow";
-import { benefitLines, bookingCopyText, bookingStatusLabel, canCancelBooking, cardRemainingText, cardStatusLabel, cardValidityText, copyText, courseTypeLabel, historyBookings, orderStatusLabel, upcomingBookings } from "./shared";
+import { benefitLines, bookingCopyText, bookingStatusLabel, canCancelBooking, cardRemainingText, cardStatusLabel, cardValidityText, copyText, courseTypeLabel, orderStatusLabel, upcomingBookings } from "./shared";
 
 const TABS: { key: MeSection; label: MKey }[] = [{ key: "profile", label: "tabProfile" }, { key: "bookings", label: "tabBookings" }, { key: "cards", label: "tabCards" }, { key: "orders", label: "tabOrders" }];
 
@@ -17,7 +17,7 @@ function reason(error: unknown, fallback: string) {
 }
 
 export function MobileMe() {
-  const { mt, mpick, lang, me, signedIn, cutoff, meSection, setMeSection, push, requireLogin, signOut, toast, refreshMe } = useMobile();
+  const { mt, mpick, lang, me, signedIn, cutoff, meSection, setMeSection, push, requireLogin, signOut, toast, refreshMe, sessionsVersion, notifyChanged } = useMobile();
   const { requestCancel, dialogs } = useBookingActions();
   const [name, setName] = useState("");
   const [birthDate, setBirthDate] = useState("");
@@ -26,13 +26,25 @@ export function MobileMe() {
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [cancelOrder, setCancelOrder] = useState<Transaction | null>(null);
+  const [orderCode, setOrderCode] = useState<{ order: Transaction; url: string } | null>(null);
   const [currentCode, setCurrentCode] = useState("");
   const [newPhone, setNewPhone] = useState("");
   const [newCode, setNewCode] = useState("");
   const [cooldown, setCooldown] = useState(0);
+  const [history, setHistory] = useState<MemberBooking[]>([]);
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historyPages, setHistoryPages] = useState(1);
+  const [historyBusy, setHistoryBusy] = useState(false);
+  const [orders, setOrders] = useState<Transaction[]>([]);
+  const [orderPage, setOrderPage] = useState(1);
+  const [orderPages, setOrderPages] = useState(1);
+  const [ordersBusy, setOrdersBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const historyRequest = useRef(0);
+  const orderRequest = useRef(0);
 
   useEffect(() => { setName(me?.member.name ?? ""); setBirthDate(me?.member.birth_date ?? ""); }, [me]);
+  useEffect(() => () => { if (orderCode) URL.revokeObjectURL(orderCode.url); }, [orderCode]);
   useEffect(() => {
     if (cooldown <= 0) return;
     const timer = window.setInterval(() => setCooldown((value) => Math.max(0, value - 1)), 1000);
@@ -40,9 +52,47 @@ export function MobileMe() {
   }, [cooldown]);
 
   const upcoming = useMemo(() => upcomingBookings(me?.bookings ?? []), [me]);
-  const history = useMemo(() => historyBookings(me?.bookings ?? []), [me]);
-  const orders = useMemo(() => (me?.transactions ?? []).filter((order) => order.kind === "purchase" && order.redemption_code), [me]);
   const visibleCards = useMemo(() => (me?.cards ?? []).filter((card) => ["active", "pending", "frozen"].includes(card.display_status ?? "")), [me]);
+
+  async function loadHistory(page: number, append = false) {
+    const requestId = ++historyRequest.current;
+    setHistoryBusy(true);
+    try {
+      const result = await mobileApi.bookings(page);
+      if (requestId !== historyRequest.current) return;
+      const upcomingIds = new Set(upcoming.map((booking) => booking.id));
+      setHistory((current) => {
+        const base = append ? current : [];
+        const existing = new Set(base.map((booking) => booking.id));
+        return [...base, ...result.items.filter((booking) => !upcomingIds.has(booking.id) && !existing.has(booking.id))];
+      });
+      setHistoryPage(result.page); setHistoryPages(result.pages);
+    } catch (error) { toast(reason(error, mt("errRequest")), "error"); }
+    finally { if (requestId === historyRequest.current) setHistoryBusy(false); }
+  }
+
+  async function loadOrders(page: number, append = false) {
+    const requestId = ++orderRequest.current;
+    setOrdersBusy(true);
+    try {
+      const result = await mobileApi.transactions(page);
+      if (requestId !== orderRequest.current) return;
+      const items = result.items.filter((order) => order.kind === "purchase" && order.redemption_code);
+      setOrders((current) => {
+        const base = append ? current : [];
+        const existing = new Set(base.map((order) => order.id));
+        return [...base, ...items.filter((order) => !existing.has(order.id))];
+      });
+      setOrderPage(result.page); setOrderPages(result.pages);
+    } catch (error) { toast(reason(error, mt("errRequest")), "error"); }
+    finally { if (requestId === orderRequest.current) setOrdersBusy(false); }
+  }
+
+  useEffect(() => {
+    if (!signedIn) return;
+    if (meSection === "bookings") void loadHistory(1);
+    if (meSection === "orders") void loadOrders(1);
+  }, [signedIn, meSection, sessionsVersion, me?.member.id]);
 
   if (!signedIn) return <div className="m-wrap m-wrap-tab m-me-guest"><section className="m-card"><p className="m-empty">{mt("meNotLogged")}</p><button className="m-btn m-btn-primary m-btn-block" type="button" onClick={() => push("login", { kind: "tab", tab: "me" })}><Icon name="user" size={17}/>{mt("signInPhone")}</button></section></div>;
   if (!me) return <div className="m-wrap m-wrap-tab"><p className="m-loading">{mt("loading")}</p></div>;
@@ -107,10 +157,18 @@ export function MobileMe() {
     finally { setBusy(false); }
   }
 
+  async function openOrderCode(order: Transaction) {
+    if (order.status !== "pending" || busy) return;
+    setBusy(true);
+    try { setOrderCode({ order, url: await mobileApi.orderCode(order.id) }); }
+    catch (error) { toast(reason(error, mt("errQrFetch")), "error"); }
+    finally { setBusy(false); }
+  }
+
   async function confirmCancelOrder() {
     if (!cancelOrder) return;
     setBusy(true);
-    try { await mobileApi.cancelOrder(cancelOrder.id); setCancelOrder(null); toast(mt("toastCancelled")); await refreshMe(); }
+    try { await mobileApi.cancelOrder(cancelOrder.id); setCancelOrder(null); toast(mt("toastCancelled")); notifyChanged(); }
     catch (error) { setCancelOrder(null); toast(reason(error, mt("errRequest")), "error"); }
     finally { setBusy(false); }
   }
@@ -186,7 +244,7 @@ export function MobileMe() {
 
       <section className="m-card">
         <div className="m-card-head"><strong className="m-card-title">{mt("meHistory")}</strong><span className="m-card-sub">{history.length} {mt("meRecordUnit")}</span></div>
-        {!history.length ? <p className="m-empty">{mt("meNoHistory")}</p> : history.map((booking) => <div className="m-list-item" key={booking.id}>
+        {historyBusy && !history.length ? <p className="m-loading">{mt("loading")}</p> : !history.length ? <p className="m-empty">{mt("meNoHistory")}</p> : history.map((booking) => <div className="m-list-item" key={booking.id}>
           <div className="m-list-item-main">
             <span className="m-list-item-title">{mpick(booking.course_name, booking.course_name_en)}</span>
             <span className="m-list-item-meta">{booking.session_date} {booking.start_time}–{booking.end_time}</span>
@@ -194,6 +252,7 @@ export function MobileMe() {
           </div>
           <div className="m-list-item-side"><span className="m-tag m-tag-gray">{bookingStatusLabel(booking.status, mt)}</span></div>
         </div>)}
+        {historyPage < historyPages && <button className="m-btn m-btn-outline m-btn-block m-more-btn" type="button" disabled={historyBusy} onClick={() => void loadHistory(historyPage + 1, true)}>{historyBusy ? mt("loading") : mt("meShowMore")}</button>}
       </section>
     </>}
 
@@ -215,7 +274,7 @@ export function MobileMe() {
 
     {meSection === "orders" && <section className="m-card">
       <div className="m-card-head"><strong className="m-card-title">{mt("meOrders")}</strong><span className="m-card-sub">{orders.length} {mt("meOrderUnit")}</span></div>
-      {!orders.length ? <p className="m-empty">{mt("meNoOrders")}</p> : orders.map((order) => <div className="m-list-item" key={order.id}>
+      {ordersBusy && !orders.length ? <p className="m-loading">{mt("loading")}</p> : !orders.length ? <p className="m-empty">{mt("meNoOrders")}</p> : orders.map((order) => <div className="m-list-item" key={order.id}>
         <div className="m-list-item-main">
           <span className="m-list-item-title">{mpick(order.product_name || order.note, order.product_name_en)}</span>
           <span className="m-list-item-meta">{money(order.amount)} · {order.occurred_at}</span>
@@ -223,9 +282,10 @@ export function MobileMe() {
         </div>
         <div className="m-list-item-side">
           <span className={`m-tag ${order.status === "pending" ? "m-tag-amber" : "m-tag-gray"}`}>{orderStatusLabel(order.status, mt)}</span>
-          {order.status === "pending" && <div className="m-side-btn"><button type="button" className="m-btn m-btn-danger m-btn-sm" onClick={() => setCancelOrder(order)}>{mt("meCancelOrder")}</button></div>}
+          {order.status === "pending" && <div className="m-side-btn"><button type="button" className="m-btn m-btn-outline m-btn-sm" disabled={busy} onClick={() => void openOrderCode(order)}>{mt("meShowOrderCode")}</button><button type="button" className="m-btn m-btn-danger m-btn-sm" onClick={() => setCancelOrder(order)}>{mt("meCancelOrder")}</button></div>}
         </div>
       </div>)}
+      {orderPage < orderPages && <button className="m-btn m-btn-outline m-btn-block m-more-btn" type="button" disabled={ordersBusy} onClick={() => void loadOrders(orderPage + 1, true)}>{ordersBusy ? mt("loading") : mt("meShowMore")}</button>}
       <button className="m-btn m-btn-outline m-btn-block m-more-btn" type="button" onClick={() => push("cards")}>{mt("meGoShopping")}</button>
     </section>}
 
@@ -241,6 +301,7 @@ export function MobileMe() {
       </div>
     </BottomSheet>
 
+    {orderCode && <ConfirmDialog title={mt("meCode")} confirmLabel={mt("guidesClose")} onCancel={() => setOrderCode(null)} onConfirm={() => setOrderCode(null)} body={<div className="m-order-code"><img src={orderCode.url} alt={mt("meCode")}/><strong>{orderCode.order.redemption_code}</strong><p>{mpick(orderCode.order.product_name || orderCode.order.note, orderCode.order.product_name_en)}</p></div>}/>}
     {signOutOpen && <ConfirmDialog title={mt("modalSignOut")} tone="danger" cancelLabel={mt("cancel")} confirmLabel={mt("meSignOut")} onCancel={() => setSignOutOpen(false)} onConfirm={() => { setSignOutOpen(false); signOut(); }} body={<p className="m-dialog-text">{mt("modalSignOutBody")}</p>}/>}
     {cancelOrder && <ConfirmDialog title={mt("modalCancelOrder")} tone="danger" busy={busy} cancelLabel={mt("cancel")} confirmLabel={mt("meCancelOrder")} onCancel={() => setCancelOrder(null)} onConfirm={() => void confirmCancelOrder()} body={<p className="m-dialog-text">{mt("modalCancelOrderBody")}</p>}/>}
     {dialogs}

@@ -179,6 +179,7 @@ const ZH = {
   meOrderUnit: "条",
   meNoOrders: "还没有卡预约",
   meCode: "电子码",
+  meShowOrderCode: "出示核销码",
   meCancelOrder: "取消预约",
   meGoShopping: "去预约",
 
@@ -481,6 +482,7 @@ const EN: Record<MKey, string> = {
   meOrderUnit: "requests",
   meNoOrders: "No card reservations yet",
   meCode: "Code",
+  meShowOrderCode: "Show redemption code",
   meCancelOrder: "Cancel reservation",
   meGoShopping: "Browse cards",
 

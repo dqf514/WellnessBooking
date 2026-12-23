@@ -2,6 +2,7 @@ const { request, uploadImage, downloadBinary, cleanupQrFiles, absolute, getToken
 const format = require("../../utils/format");
 const i18n = require("../../utils/i18n");
 const privacy = require("../../utils/privacy");
+const subscriptions = require("../../utils/subscriptions");
 
 function bookingView(row, t) {
   return Object.assign({}, row, {
@@ -57,6 +58,7 @@ Page({
     historyPages: 1,
     orderPage: 1,
     orderPages: 1,
+    subscriptionItems: [],
   },
 
   onShow() {
@@ -81,10 +83,11 @@ Page({
   async load() {
     this.setData({ loading: true, error: "" });
     try {
-      const [me, bookingResult, transactionResult] = await Promise.all([
+      const [me, bookingResult, transactionResult, subscriptionItems] = await Promise.all([
         request({ url: "/api/public/me/summary", auth: true }),
         request({ url: "/api/public/me/bookings?page=1&page_size=20", auth: true }),
         request({ url: "/api/public/me/transactions?page=1&page_size=20", auth: true }),
+        subscriptions.loadOptions(),
       ]);
       const upcoming = (me.bookings || []).map((row) => bookingView(row, this.data.t));
       const upcomingIds = upcoming.map((row) => row.id);
@@ -111,6 +114,7 @@ Page({
         historyPages: bookingResult.pages || 1,
         orderPage: transactionResult.page || 1,
         orderPages: transactionResult.pages || 1,
+        subscriptionItems,
         name: me.member.name || "",
         birthDate: me.member.birth_date || "",
         phone: me.member.phone || "",
@@ -325,6 +329,7 @@ Page({
       wx.showModal({ title: this.data.t.modalCancelBooking, content: this.data.t.modalCancelBookingBodyShort, success: (res) => resolve(res.confirm) });
     });
     if (!confirmed) return;
+    await subscriptions.authorize(this.data.subscriptionItems, ["cancel"]);
     try {
       await request({ url: `/api/public/bookings/${bookingId}`, method: "DELETE", auth: true });
       wx.showToast({ title: this.data.t.toastCancelled, icon: "success" });

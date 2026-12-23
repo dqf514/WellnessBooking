@@ -1,1 +1,261 @@
-.staff-content { padding-top: 0; }
+.staff-home {
+  background: var(--paper);
+}
+
+.staff-home .staff-hero {
+  padding: 36rpx 30rpx 34rpx;
+  border-radius: 0 0 26rpx 26rpx;
+  box-shadow: 0 8rpx 24rpx rgba(23, 63, 53, .12);
+}
+
+.staff-home .staff-kicker {
+  margin-bottom: 16rpx;
+  font-size: 20rpx;
+  letter-spacing: .12em;
+}
+
+.staff-home .staff-hero-row {
+  align-items: center;
+}
+
+.staff-hero-identity {
+  min-width: 0;
+  flex: 1;
+}
+
+.staff-home .staff-hero-title {
+  overflow: hidden;
+  font-size: 42rpx;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.staff-home .staff-hero-sub {
+  display: flex;
+  margin-top: 12rpx;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.staff-role-badge {
+  padding: 2rpx 12rpx;
+  border: 1rpx solid rgba(255, 255, 255, .24);
+  border-radius: 6rpx;
+  background: rgba(255, 255, 255, .1);
+  color: #fff;
+  font-size: 21rpx;
+}
+
+.staff-home .staff-exit {
+  min-width: 104rpx;
+  min-height: 88rpx;
+  margin-left: 20rpx;
+  border-color: rgba(255, 255, 255, .35);
+  border-radius: 10rpx;
+  line-height: 86rpx;
+}
+
+.staff-exit-hover {
+  background: rgba(255, 255, 255, .12);
+}
+
+.staff-home .staff-stats {
+  margin-top: 30rpx;
+  padding-top: 24rpx;
+}
+
+.staff-home .staff-stat {
+  padding-left: 24rpx;
+}
+
+.staff-home .staff-stat:first-child {
+  padding-left: 0;
+}
+
+.staff-home .staff-stat + .staff-stat {
+  border-left: 1rpx solid rgba(255, 255, 255, .16);
+}
+
+.staff-home .staff-stat-value {
+  font-size: 38rpx;
+  line-height: 1.25;
+}
+
+.staff-content {
+  padding-top: 26rpx;
+}
+
+.staff-home .staff-section-head {
+  margin: 30rpx 2rpx 16rpx;
+}
+
+.staff-home .staff-actions-head {
+  margin-top: 0;
+}
+
+.staff-home .staff-section-title {
+  font-size: 31rpx;
+}
+
+.staff-home .staff-section-sub {
+  font-size: 24rpx;
+}
+
+.staff-action-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.staff-home .staff-action {
+  display: flex;
+  width: 100%;
+  min-height: 138rpx;
+  margin: 0;
+  padding: 22rpx 22rpx;
+  border: 1rpx solid var(--line);
+  border-radius: 16rpx;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 4rpx 14rpx rgba(23, 63, 53, .04);
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.staff-home .staff-action::after {
+  border: none;
+}
+
+.staff-action-hover {
+  border-color: var(--sage-300) !important;
+  background: var(--paper) !important;
+}
+
+.staff-action-icon {
+  display: flex;
+  width: 82rpx;
+  height: 82rpx;
+  flex: 0 0 auto;
+  border-radius: 14rpx;
+  background: var(--sage-100);
+  color: var(--pine-700);
+  align-items: center;
+  justify-content: center;
+}
+
+.staff-action-icon .ico {
+  font-size: 44rpx;
+}
+
+.staff-action-copy {
+  min-width: 0;
+  margin-left: 22rpx;
+  flex: 1;
+}
+
+.staff-home .staff-action-title {
+  color: var(--pine-900);
+  font-size: 30rpx;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.staff-home .staff-action-sub {
+  margin-top: 6rpx;
+  color: var(--muted);
+  font-size: 24rpx;
+  line-height: 1.5;
+}
+
+.staff-action-enter {
+  display: flex;
+  min-height: 88rpx;
+  margin-left: 16rpx;
+  padding-left: 16rpx;
+  border-left: 1rpx solid var(--line);
+  color: var(--pine-700);
+  align-items: center;
+  font-size: 23rpx;
+  white-space: nowrap;
+}
+
+.staff-action-chevron {
+  margin-left: 8rpx;
+  font-size: 38rpx;
+  line-height: 1;
+}
+
+.staff-bag-icon {
+  position: relative;
+  width: 44rpx;
+  height: 46rpx;
+  color: inherit;
+}
+
+.staff-bag-icon > view {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.staff-bag-handle {
+  top: 0;
+  left: 50%;
+  width: 22rpx;
+  height: 18rpx;
+  margin-left: -11rpx;
+  border: 4rpx solid currentColor;
+  border-bottom: none;
+  border-radius: 10rpx 10rpx 0 0;
+}
+
+.staff-bag-body {
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 34rpx;
+  border: 4rpx solid currentColor;
+  border-radius: 7rpx;
+}
+
+.staff-home .staff-refresh {
+  min-width: 104rpx;
+  min-height: 88rpx;
+  border: 1rpx solid var(--line);
+  border-radius: 10rpx;
+  background: #fff;
+  line-height: 86rpx;
+}
+
+.staff-refresh-hover {
+  background: var(--sage-100) !important;
+}
+
+.staff-home .staff-session-list {
+  border-radius: 16rpx;
+  box-shadow: 0 4rpx 14rpx rgba(23, 63, 53, .03);
+}
+
+.staff-home .staff-session-card {
+  min-height: 148rpx;
+  padding: 24rpx 22rpx;
+}
+
+.staff-session-hover {
+  background: #f5f8f4;
+}
+
+.staff-home .staff-time-block {
+  width: 122rpx;
+}
+
+.staff-home .staff-session-name {
+  color: var(--pine-900);
+}
+
+.staff-home .staff-safe-tip {
+  padding-top: 24rpx;
+  line-height: 1.7;
+  text-align: left;
+}

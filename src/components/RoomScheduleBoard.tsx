@@ -150,7 +150,7 @@ export function RoomScheduleBoard({ rooms, date, hours, local, onPrev, onNext, o
   const zoomRef = useRef(1);
   const panRef = useRef({ x: 0, y: 0 });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
-  const gesture = useRef<{ mode: "pan" | "pinch"; origin: { x: number; y: number }; startDist: number; startZoom: number; startPan: { x: number; y: number } } | null>(null);
+  const gesture = useRef<{ mode: "pan" | "pinch" | "swipe"; origin: { x: number; y: number }; startDist: number; startZoom: number; startPan: { x: number; y: number }; startTime: number } | null>(null);
   const now = useClock();
   const { theme, toggle } = useBoardTheme();
   // 大屏只留当天有安排的教室：空教室没有内容，占着宽度反而看不清排课。
@@ -257,21 +257,22 @@ export function RoomScheduleBoard({ rooms, date, hours, local, onPrev, onNext, o
   function resetView() { zoomRef.current = 1; panRef.current = { x: 0, y: 0 }; setZoom(1); setPan({ x: 0, y: 0 }); }
 
   function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!compact) return;
+    if (!compact && event.pointerType !== "touch") return;
     event.currentTarget.setPointerCapture(event.pointerId);
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (pointers.current.size >= 2) {
+    if (compact && pointers.current.size >= 2) {
       const [a, b] = Array.from(pointers.current.values());
-      gesture.current = { mode: "pinch", origin: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, startDist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), startZoom: zoomRef.current, startPan: { ...panRef.current } };
+      gesture.current = { mode: "pinch", origin: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, startDist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), startZoom: zoomRef.current, startPan: { ...panRef.current }, startTime: Date.now() };
     } else {
-      gesture.current = { mode: "pan", origin: { x: event.clientX, y: event.clientY }, startDist: 0, startZoom: zoomRef.current, startPan: { ...panRef.current } };
+      gesture.current = { mode: compact ? "pan" : "swipe", origin: { x: event.clientX, y: event.clientY }, startDist: 0, startZoom: zoomRef.current, startPan: { ...panRef.current }, startTime: Date.now() };
     }
   }
   function handlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
     const g = gesture.current;
-    if (!g || !compact) return;
+    if (!g) return;
     if (!pointers.current.has(event.pointerId)) return;
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (!compact) return;
     if (g.mode === "pan" && pointers.current.size === 1) {
       const next = { x: g.startPan.x + (event.clientX - g.origin.x), y: g.startPan.y + (event.clientY - g.origin.y) };
       panRef.current = next; setPan(next);
@@ -290,11 +291,23 @@ export function RoomScheduleBoard({ rooms, date, hours, local, onPrev, onNext, o
       setPan(panRef.current);
     }
   }
-  function handlePointerUp(event: ReactPointerEvent<HTMLDivElement>) {
+  function handlePointerUp(event: ReactPointerEvent<HTMLDivElement>, cancelled = false) {
+    const current = gesture.current;
+    const point = pointers.current.get(event.pointerId);
     pointers.current.delete(event.pointerId);
+    if (!cancelled && current && point && current.mode !== "pinch" && pointers.current.size === 0) {
+      const deltaX = point.x - current.origin.x;
+      const deltaY = point.y - current.origin.y;
+      const quick = Date.now() - current.startTime <= 600;
+      if (quick && Math.abs(deltaX) >= 70 && Math.abs(deltaX) >= Math.abs(deltaY) * 1.35) {
+        if (deltaX > 0) onPrev();
+        else onNext();
+        if (compact) resetView();
+      }
+    }
     if (pointers.current.size === 1) {
       const remaining = Array.from(pointers.current.values())[0];
-      gesture.current = { mode: "pan", origin: { x: remaining.x, y: remaining.y }, startDist: 0, startZoom: zoomRef.current, startPan: { ...panRef.current } };
+      gesture.current = { mode: compact ? "pan" : "swipe", origin: { x: remaining.x, y: remaining.y }, startDist: 0, startZoom: zoomRef.current, startPan: { ...panRef.current }, startTime: Date.now() };
       return;
     }
     gesture.current = null;
@@ -351,13 +364,13 @@ export function RoomScheduleBoard({ rooms, date, hours, local, onPrev, onNext, o
           <div className="room-board-clock">{pad(now.getHours())}:{pad(now.getMinutes())}:{pad(now.getSeconds())}</div>
         </div>
         <div className="room-board-tools">
-          <p className="room-board-hint">{compact ? local("单指拖动 · 双指缩放查看全部教室", "Drag to pan · pinch to zoom") : local("← → 切换日期 · Esc 退出 · Ctrl+P 打印当前画面", "← → change date · Esc to exit · Ctrl+P to print")}</p>
+          <p className="room-board-hint">{compact ? local("左右快滑换日期 · 拖动查看 · 双指缩放", "Swipe to change date · drag to pan · pinch to zoom") : local("← → / 触屏左右滑动切换日期 · Esc 退出 · Ctrl+P 打印", "← → / swipe to change date · Esc to exit · Ctrl+P to print")}</p>
           {compact && <div className="room-board-zoom"><button className="icon-button" type="button" aria-label={local("缩小", "Zoom out")} onClick={() => applyZoom(zoomRef.current - 0.2)}><span aria-hidden="true">−</span></button><span>{Math.round(zoom * 100)}%</span><button className="icon-button" type="button" aria-label={local("放大", "Zoom in")} onClick={() => applyZoom(zoomRef.current + 0.2)}><Icon name="plus" size={15}/></button><button className="icon-button" type="button" aria-label={local("复位", "Reset")} onClick={resetView}><Icon name="refresh" size={15}/></button></div>}
           <button className="icon-button room-board-theme" type="button" onClick={toggle} title={theme === "dark" ? local("切换到浅色模式", "Switch to light mode") : local("切换到深色模式", "Switch to dark mode")} aria-label={theme === "dark" ? local("切换到浅色模式", "Switch to light mode") : local("切换到深色模式", "Switch to dark mode")}><Icon name={theme === "dark" ? "sun" : "moon"} size={17}/></button>
           <button className="icon-button" type="button" onClick={() => closeRef.current()} aria-label={local("退出全屏", "Exit full screen")}><Icon name="close"/></button>
         </div>
       </header>
-      <div className="room-board-body" ref={bodyRef} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerUp}>
+      <div className="room-board-body" ref={bodyRef} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={(event) => handlePointerUp(event, true)}>
         <div className="room-board-canvas" style={compact ? { width: `${AXIS_WIDTH + visibleRooms.length * layout.roomWidth}px`, height: `${COLUMN_HEADER + span}px`, transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` } : undefined}>
           <div className="room-board-axis"><header>{local("时间", "Time")}</header><div className="room-board-axis-track" style={{ height: `${span}px` }}>{hours.map((hour) => <span key={hour} style={{ top: `${(hour - hours[0]) * layout.hourHeight}px` }}>{String(hour).padStart(2, "0")}:00</span>)}</div></div>
           {visibleRooms.length ? <div className="room-board-grid" style={(compact ? { "--board-room-count": visibleRooms.length, "--board-room-width": `${layout.roomWidth}px` } : { gridAutoColumns: "minmax(0, 1fr)" }) as React.CSSProperties}>

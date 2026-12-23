@@ -21,7 +21,7 @@ from ..serializers import booking_dict, card_dict, course_dict, member_booking_d
 from ..sms_service import notify_booking, send_otp, verify_otp
 from ..upload_service import remove_upload, save_image
 from ..wechat_message_service import notification_options, save_subscriptions
-from ..wechat_service import WechatError, code_to_session, phone_by_code, phone_by_encrypted_data, wechat_enabled
+from ..wechat_service import WechatError, code_to_session, miniprogram_qr_code, phone_by_code, phone_by_encrypted_data, wechat_enabled
 from ..utils import add_days, as_int, clean_payload, session_datetime, today, valid_date, valid_phone
 
 router = APIRouter(prefix="/api/public", tags=["public"])
@@ -96,6 +96,15 @@ def app_config(db: Session = Depends(get_db)):
     """登录页需要的运行期开关（不含任何敏感数据）。"""
     settings = db.get(AppSettings, 1)
     return {**booking_notice(settings), "demo_login": demo_login_enabled(db), "captcha": True if settings is None else bool(settings.captcha_enabled), "wechat_login": wechat_enabled(), "cancel_cutoff_minutes": int(getattr(settings, "booking_cancel_cutoff_minutes", 0) or 0) if settings else 0}
+
+
+@router.get("/miniprogram-qr.png", include_in_schema=False)
+def public_miniprogram_qr():
+    try:
+        content = miniprogram_qr_code()
+    except WechatError as exc:
+        raise HTTPException(502, str(exc)) from None
+    return Response(content=content, media_type="image/png", headers={"Cache-Control": "public, max-age=86400", "Content-Disposition": 'inline; filename="octave-miniprogram-qr.png"'})
 
 
 @router.get("/member-guide.pdf")

@@ -1,12 +1,12 @@
-<view class="staff-page">
+<view class="staff-page staff-home">
   <view class="staff-hero">
-    <view class="staff-kicker">OCTAVE · STAFF WORKBENCH</view>
+    <view class="staff-kicker">OCTAVE · INTERNAL OPERATIONS</view>
     <view class="staff-hero-row">
-      <view>
+      <view class="staff-hero-identity">
         <view class="staff-hero-title">{{user.full_name || user.username || '员工'}}</view>
-        <view class="staff-hero-sub">{{roleName}} · 今日现场工作</view>
+        <view class="staff-hero-sub"><text class="staff-role-badge">{{roleName}}</text><text>今日现场工作</text></view>
       </view>
-      <button class="staff-exit" bindtap="logout">退出</button>
+      <button class="staff-exit" hover-class="staff-exit-hover" bindtap="logout">退出</button>
     </view>
     <view class="staff-stats">
       <view class="staff-stat"><text class="staff-stat-value">{{sessions.length}}</text><text class="staff-stat-label">今日课程</text></view>
@@ -17,26 +17,49 @@
 
   <view class="wrap staff-content">
     <text wx:if="{{error}}" class="notice notice-error" bindtap="load">{{error}} · 点击重试</text>
-    <view class="staff-action-grid">
-      <button wx:if="{{canCheckIn}}" class="staff-action staff-action-primary" bindtap="openScan">
-        <view class="staff-action-symbol">扫</view><view class="staff-action-title">扫码签到</view><view class="staff-action-sub">扫会员码，自动匹配课程</view>
+
+    <view class="staff-section-head staff-actions-head">
+      <view><view class="staff-section-title">快捷操作</view><view class="staff-section-sub">常用现场业务，按当前账号权限显示</view></view>
+    </view>
+    <view class="staff-action-list">
+      <button wx:if="{{canCheckIn}}" class="staff-action" hover-class="staff-action-hover" bindtap="openScan">
+        <view class="staff-action-icon">
+          <view class="ico ico-scan"><view class="ico-scan-frame"></view><view class="ico-scan-dot ico-scan-a"></view><view class="ico-scan-dot ico-scan-b"></view><view class="ico-scan-dot ico-scan-c"></view></view>
+        </view>
+        <view class="staff-action-copy"><view class="staff-action-title">扫码签到</view><view class="staff-action-sub">扫会员动态码，自动匹配今日课程</view></view>
+        <view class="staff-action-enter"><text>进入</text><text class="staff-action-chevron">›</text></view>
       </button>
-      <button wx:if="{{canManage}}" class="staff-action" bindtap="openRedeem">
-        <view class="staff-action-symbol">卡</view><view class="staff-action-title">卡预约核销</view><view class="staff-action-sub">核对订单后现场开卡</view>
+      <button wx:if="{{canManage}}" class="staff-action" hover-class="staff-action-hover" bindtap="openRedeem">
+        <view class="staff-action-icon">
+          <view class="ico ico-card"><view class="ico-card-body"></view><view class="ico-card-strip"></view></view>
+        </view>
+        <view class="staff-action-copy"><view class="staff-action-title">卡预约核销</view><view class="staff-action-sub">核对预约订单，确认收款后现场开卡</view></view>
+        <view class="staff-action-enter"><text>进入</text><text class="staff-action-chevron">›</text></view>
       </button>
-      <button wx:if="{{canMembers}}" class="staff-action" bindtap="openMembers">
-        <view class="staff-action-symbol">员</view><view class="staff-action-title">会员与跟进</view><view class="staff-action-sub">查卡、建档与课后记录</view>
+      <button wx:if="{{canMembers}}" class="staff-action" hover-class="staff-action-hover" bindtap="openMembers">
+        <view class="staff-action-icon">
+          <view class="ico ico-user"><view class="ico-user-head"></view><view class="ico-user-body"></view></view>
+        </view>
+        <view class="staff-action-copy"><view class="staff-action-title">会员与跟进</view><view class="staff-action-sub">查询有效卡、会员建档与课后记录</view></view>
+        <view class="staff-action-enter"><text>进入</text><text class="staff-action-chevron">›</text></view>
       </button>
-      <button wx:if="{{canRetail}}" class="staff-action" bindtap="openRetail">
-        <view class="staff-action-symbol">售</view><view class="staff-action-title">零售工作台</view><view class="staff-action-sub">商品结算与消费记录</view>
+      <button wx:if="{{canRetail}}" class="staff-action" hover-class="staff-action-hover" bindtap="openRetail">
+        <view class="staff-action-icon">
+          <view class="staff-bag-icon"><view class="staff-bag-handle"></view><view class="staff-bag-body"></view></view>
+        </view>
+        <view class="staff-action-copy"><view class="staff-action-title">零售工作台</view><view class="staff-action-sub">商品结算、出入库与消费记录</view></view>
+        <view class="staff-action-enter"><text>进入</text><text class="staff-action-chevron">›</text></view>
       </button>
     </view>
 
-    <view class="staff-section-head"><view><view class="staff-section-title">今日课程</view><view class="staff-section-sub">点课程查看名单、签到或展示课程码</view></view><button class="staff-refresh" bindtap="load">刷新</button></view>
+    <view class="staff-section-head">
+      <view><view class="staff-section-title">今日课程</view><view class="staff-section-sub">点课程查看名单、签到或展示课程码</view></view>
+      <button class="staff-refresh" hover-class="staff-refresh-hover" bindtap="load">刷新</button>
+    </view>
     <view wx:if="{{loading}}" class="loading">正在读取今日课程…</view>
     <view wx:elif="{{!sessions.length}}" class="card empty">今天没有{{user.role === 'teacher' ? '本人' : ''}}课程安排</view>
     <view wx:else class="staff-session-list">
-      <view class="staff-session-card" wx:for="{{sessions}}" wx:key="id" data-id="{{item.id}}" bindtap="openSession">
+      <view class="staff-session-card" hover-class="staff-session-hover" wx:for="{{sessions}}" wx:key="id" data-id="{{item.id}}" bindtap="openSession">
         <view class="staff-time-block"><text class="staff-time-main">{{item.start_time}}</text><text class="staff-time-sub">{{item.end_time}} 结束</text></view>
         <view class="staff-session-main"><view class="staff-session-name">{{item.course.name}}</view><view class="staff-session-meta">{{item.typeLabel}} · {{item.teacher.name}} · {{item.room.name}}</view><view class="staff-session-meta">{{item.countLabel}} 人次 · {{item.status === 'scheduled' ? '正常' : '已取消'}}</view></view>
         <text class="staff-chevron">›</text>

@@ -1,6 +1,7 @@
 const { request, getToken } = require("../../utils/api");
 const format = require("../../utils/format");
 const i18n = require("../../utils/i18n");
+const subscriptions = require("../../utils/subscriptions");
 
 Page({
   data: {
@@ -9,6 +10,7 @@ Page({
     loading: true,
     error: "",
     busy: false,
+    subscriptionItems: [],
   },
 
   onShow() {
@@ -20,7 +22,11 @@ Page({
   async load() {
     this.setData({ loading: true, error: "" });
     try {
-      const boot = await request({ url: "/api/public/bootstrap" });
+      const [boot, subscriptionItems] = await Promise.all([
+        request({ url: "/api/public/bootstrap" }),
+        getToken() ? subscriptions.loadOptions() : Promise.resolve([]),
+      ]);
+      this.setData({ subscriptionItems });
       const products = (boot.products || []).map((row) => ({
         ...row,
         productName: i18n.pick(row.name, row.name_en),
@@ -63,6 +69,7 @@ Page({
     if (this.data.busy) return;
     this.setData({ busy: true, error: "" });
     try {
+      await subscriptions.authorize(this.data.subscriptionItems, ["card_expiry"]);
       const order = await request({ url: "/api/public/orders", method: "POST", data: { product_id: id }, auth: true });
       wx.showModal({
         title: this.data.t.cardsSubmitted,

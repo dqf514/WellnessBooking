@@ -38,6 +38,14 @@ export async function apiFetch<T>(path: string, options: { method?: string; json
   return data as T;
 }
 
+export async function fileUrl(path: string, tokenKind: TokenKind = "staff") {
+  const token = getToken(tokenKind);
+  const response = await fetch(path, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (response.status === 401 && token) handleUnauthorized(tokenKind);
+  if (!response.ok) throw new Error(await response.text());
+  return URL.createObjectURL(await response.blob());
+}
+
 export async function downloadFile(path: string, filename: string, tokenKind: TokenKind = "staff") {
   const token = getToken(tokenKind);
   const response = await fetch(path, { headers: token ? { Authorization: `Bearer ${token}` } : {} });

@@ -42,16 +42,6 @@
     </view>
   </view>
 
-  <view wx:if="{{logged}}" class="card notification-settings">
-    <view class="card-head"><text class="card-title">{{t.notifyTitle}}</text><text class="card-sub">{{t.notifySubtitle}}</text></view>
-    <view class="setting-row" wx:for="{{notificationItems}}" wx:key="kind">
-      <text class="setting-label">{{item.label}}</text>
-      <text class="setting-text">{{item.configured ? (item.subscribed_count > 0 ? t.notifyReady + ' · ' + item.subscribed_count : t.notifyNotReady) : t.notifyOff}}</text>
-    </view>
-    <button class="btn btn-outline btn-block" loading="{{notifyBusy}}" disabled="{{notifyBusy}}" bindtap="requestNotifications">{{t.notifyAction}}</button>
-    <text class="notification-note">{{t.notifyNote}}</text>
-  </view>
-
   <!-- 软件版本信息 -->
   <view class="card">
     <view class="card-head"><text class="card-title">{{t.setVersionTitle}}</text></view>

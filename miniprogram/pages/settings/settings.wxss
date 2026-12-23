@@ -48,5 +48,3 @@
   color: #fff;
 }
 
-.notification-note { display: block; margin-top: 18rpx; color: var(--muted); font-size: 21rpx; }
-.notification-settings .btn { margin-top: 20rpx; }

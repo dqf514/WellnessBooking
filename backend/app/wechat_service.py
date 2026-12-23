@@ -14,6 +14,7 @@ from __future__ import annotations
 import base64
 import json
 import re
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -25,6 +26,8 @@ WX_API = WX_API_BASE
 
 # 小程序接口调用凭证缓存：{"token": str, "expires_at": float}
 _access_token_cache: dict[str, object] = {"token": "", "expires_at": 0.0}
+_miniprogram_qr_cache = {"content": b""}
+_miniprogram_qr_lock = threading.Lock()
 
 # session_key 缓存：{openid: {"key": str, "expires_at": float}}。
 # session_key 是敏感数据，不能放进发给客户端的票据里，只留在服务端进程内。
@@ -214,6 +217,41 @@ def access_token() -> str:
     _access_token_cache["token"] = token
     _access_token_cache["expires_at"] = now + int(result.get("expires_in") or 7200)
     return token
+
+
+def miniprogram_qr_code() -> bytes:
+    cached = _miniprogram_qr_cache["content"]
+    if cached:
+        return cached
+    with _miniprogram_qr_lock:
+        cached = _miniprogram_qr_cache["content"]
+        if cached:
+            return cached
+        token = access_token()
+        url = f"{WX_API}/wxa/getwxacodeunlimit?access_token={urllib.parse.quote(token)}"
+        payload = json.dumps({"scene": "home", "page": "pages/home/home", "width": 560, "check_path": False, "env_version": "release"}).encode("utf-8")
+        request = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(request, timeout=15) as response:
+                body = response.read(2_000_001)
+                content_type = response.headers.get("Content-Type", "")
+        except urllib.error.URLError as exc:
+            raise WechatError("暂时无法生成小程序二维码，请稍后再试") from exc
+        except Exception as exc:
+            raise WechatError("微信服务暂时不可用，请稍后再试") from exc
+        if len(body) > 2_000_000:
+            raise WechatError("微信返回的小程序二维码异常")
+        if "json" in content_type.lower() or body.startswith(b"{"):
+            try:
+                result = json.loads(body.decode("utf-8", "ignore"))
+            except json.JSONDecodeError:
+                result = {}
+            errcode = int(result.get("errcode") or 0)
+            raise WechatError(_friendly(errcode, str(result.get("errmsg") or "")))
+        if not body.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise WechatError("微信返回的小程序二维码异常")
+        _miniprogram_qr_cache["content"] = body
+        return body
 
 
 def send_subscribe_message(openid: str, template_id: str, data: dict, page: str = "") -> dict:
