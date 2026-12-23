@@ -32,6 +32,8 @@ async def lifespan(_: FastAPI):
     run_seed()
     apply_data_fixes()
     with SessionLocal() as db:
+        maintenance.enforce_backup_retention(db)
+    with SessionLocal() as db:
         reconcile_booking_inventory(db)
     ensure_constraints()
     with SessionLocal() as db:

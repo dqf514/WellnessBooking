@@ -24,6 +24,7 @@ router = APIRouter(prefix="/api/admin/maintenance", tags=["maintenance"])
 
 # 恢复数据库的二次确认口令：与「一键清除」同理，必须原样输入才会执行。
 RESTORE_CONFIRM_TEXT = "恢复数据库"
+MAX_BACKUPS_KEPT = 15
 
 
 def _assert_restore_confirmed(confirm: str) -> None:
@@ -75,13 +76,22 @@ def _backup_plan(db: Session) -> BackupPlanSettings:
         db.add(row)
         db.commit()
         db.refresh(row)
+    keep_last = max(1, min(MAX_BACKUPS_KEPT, row.keep_last))
+    if row.keep_last != keep_last:
+        row.keep_last = keep_last
+        db.commit()
+        db.refresh(row)
     return row
 
 
 def cleanup_backups(keep_last: int) -> None:
     files = sorted(BACKUP_DIR.glob("wellness-backup-*.db"), key=lambda path: path.stat().st_mtime, reverse=True)
-    for path in files[max(1, min(keep_last, 3650)):]:
+    for path in files[max(1, min(keep_last, MAX_BACKUPS_KEPT)):]:
         path.unlink(missing_ok=True)
+
+
+def enforce_backup_retention(db: Session) -> None:
+    cleanup_backups(_backup_plan(db).keep_last)
 
 
 def _csv_cell(value):
@@ -102,7 +112,7 @@ def _csv(filename: str, fieldnames: list[str], rows: list[dict]) -> StreamingRes
 @router.post("/backup-db")
 def backup_now(db: Session = Depends(get_db), user: User = Depends(require_settings_write)):
     path = create_backup()
-    cleanup_backups(_backup_plan(db).keep_last)
+    enforce_backup_retention(db)
     audit(db, user, "maintenance", "backup_db", "database", detail={"filename": path.name, "size": path.stat().st_size})
     db.commit()
     return {"ok": True, "filename": path.name, "size_bytes": path.stat().st_size, "message": "数据库已一致性备份"}
@@ -163,6 +173,7 @@ def _restore(path: Path, actor: User) -> str:
             db.close()
     finally:
         resume_scheduler()
+    cleanup_backups(MAX_BACKUPS_KEPT)
     return before.name
 
 
@@ -210,7 +221,7 @@ def put_backup_plan(payload: dict = Body(...), db: Session = Depends(get_db), us
         raise HTTPException(400, "时间格式应为 HH:MM") from None
     row.enabled = bool(payload.get("enabled", row.enabled))
     row.daily_time_hm = parsed.strftime("%H:%M")
-    row.keep_last = max(1, min(3650, int(payload.get("keep_last", row.keep_last))))
+    row.keep_last = max(1, min(MAX_BACKUPS_KEPT, int(payload.get("keep_last", row.keep_last))))
     audit(db, user, "maintenance", "update_backup_plan", "backup_plan", 1, payload)
     db.commit()
     cleanup_backups(row.keep_last)

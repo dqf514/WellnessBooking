@@ -1170,7 +1170,7 @@
 <h3 id="13-7-更新自动备份计划">13.7 更新自动备份计划<a class="anchor" href="#13-7-更新自动备份计划" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="put /api/admin/maintenance/backup-plan">
 <h4 id="put-api-admin-maintenance-backup-plan"><span class="method method-put">PUT</span><a href="#put-api-admin-maintenance-backup-plan" class="route">/api/admin/maintenance/backup-plan</a></h4>
-<ul><li><strong>Body</strong>：<code>enabled</code>、<code>daily_time_hm</code>（<code>HH:MM</code>）、<code>keep_last</code>，均可选。</li><li>保留份数被限制在 1–3650；保存后立即清理超出份数的旧备份。</li><li><strong>响应</strong>：<code>ok</code> 加完整计划字段。</li></ul>
+<ul><li><strong>Body</strong>：<code>enabled</code>、<code>daily_time_hm</code>（<code>HH:MM</code>）、<code>keep_last</code>，均可选。</li><li>保留份数被限制在 1–15；保存后立即清理超出份数的旧备份。已有设置超过 15 份时会自动调整为 15，服务启动及恢复数据库后也会执行清理。</li><li><strong>响应</strong>：<code>ok</code> 加完整计划字段。</li></ul>
 </section>
 <h3 id="13-8-导出-csv">13.8 导出 CSV<a class="anchor" href="#13-8-导出-csv" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/maintenance/export/{kind}.csv">

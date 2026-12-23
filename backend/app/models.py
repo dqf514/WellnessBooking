@@ -628,7 +628,7 @@ class BackupPlanSettings(Base):
     id: Mapped[int] = mapped_column(primary_key=True, default=1)
     enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     daily_time_hm: Mapped[str] = mapped_column(String(5), default="03:00")
-    keep_last: Mapped[int] = mapped_column(Integer, default=30)
+    keep_last: Mapped[int] = mapped_column(Integer, default=15)
     last_run_date: Mapped[str] = mapped_column(String(10), default="")
 
 
