@@ -1,0 +1,62 @@
+<view class="wrap staff-session-page">
+  <text wx:if="{{error}}" class="notice notice-error">{{error}}</text>
+  <text wx:if="{{message}}" class="notice notice-ok">{{message}}</text>
+  <view wx:if="{{loading}}" class="loading">正在读取预约名单…</view>
+  <block wx:elif="{{session}}">
+    <view class="staff-course-hero">
+      <view class="staff-kicker">{{session.typeLabel}} · {{session.session_date}}</view>
+      <view class="staff-course-title">{{session.course.name}}</view>
+      <view class="staff-course-meta">{{session.start_time}}–{{session.end_time}} · {{session.teacher.name}}</view>
+      <view class="staff-course-meta">{{session.room.name}} · {{session.booked_count}} / {{session.capacity}} 人次</view>
+    </view>
+    <view class="btn-row staff-course-actions">
+      <button wx:if="{{canCheckIn && session.status === 'scheduled'}}" class="btn btn-primary" bindtap="openScan">扫会员码签到</button>
+      <button wx:if="{{canCheckIn && session.status === 'scheduled'}}" class="btn btn-outline" loading="{{busy}}" bindtap="showQr">展示课程码</button>
+      <button wx:if="{{canManage && session.status === 'scheduled'}}" class="btn btn-outline" bindtap="openBooking">添加预约</button>
+    </view>
+
+    <view class="staff-section-head"><view><view class="staff-section-title">预约名单</view><view class="staff-section-sub">共 {{bookings.length}} 条记录</view></view></view>
+    <view wx:if="{{!bookings.length}}" class="card empty">还没有会员预约</view>
+    <view class="card staff-roster-card" wx:for="{{bookings}}" wx:key="id">
+      <view class="staff-roster-head">
+        <image wx:if="{{item.member.photo_url}}" class="staff-avatar" src="{{item.member.photo_url}}" mode="aspectFill" />
+        <view wx:else class="staff-avatar staff-avatar-text">{{item.member.initial}}</view>
+        <view class="staff-roster-person"><button class="staff-name-link" data-id="{{item.member_id}}" bindtap="openMember">{{item.member.name}}</button><view class="staff-roster-phone">{{item.member.phone}}</view></view>
+        <text class="tag {{item.status === 'booked' ? 'tag-amber' : item.status === 'cancelled' || item.status === 'no_show' ? 'tag-gray' : ''}}">{{item.statusLabel}}</text>
+      </view>
+      <view class="staff-roster-meta">{{item.card_name || '签到时匹配'}} · {{item.source === 'public' ? '会员自主预约' : '员工录入'}}</view>
+      <view wx:if="{{item.requires_revenue}}" class="staff-warning">已消课，待确认营收</view>
+      <view class="staff-roster-actions">
+        <button wx:if="{{canCheckIn && item.status === 'booked'}}" class="btn btn-primary btn-sm" data-id="{{item.id}}" bindtap="manualCheckIn" disabled="{{busy}}">签到消课</button>
+        <button wx:if="{{canRecords && item.status !== 'cancelled'}}" class="btn btn-outline btn-sm" data-id="{{item.member_id}}" data-record="1" bindtap="openMember">写跟进</button>
+        <button wx:if="{{item.requires_revenue && item.can_revenue}}" class="btn btn-primary btn-sm" data-id="{{item.id}}" bindtap="openRevenue">确认营收</button>
+        <button wx:if="{{canManage && item.status === 'booked'}}" class="btn btn-outline btn-sm" data-id="{{item.id}}" data-action="cancel" bindtap="bookingAction">取消预约</button>
+        <button wx:if="{{canManage && item.status === 'booked'}}" class="btn btn-danger btn-sm" data-id="{{item.id}}" data-action="no_show" bindtap="bookingAction">标记爽约</button>
+        <button wx:if="{{canManage && (item.status === 'completed' || item.status === 'checked_in')}}" class="btn btn-outline btn-sm" data-id="{{item.id}}" bindtap="undo">取消签到</button>
+      </view>
+    </view>
+  </block>
+
+  <view wx:if="{{bookingOpen}}" class="staff-modal-mask" bindtap="closeBooking"><view class="staff-modal" catchtap="noop">
+    <view class="staff-modal-title">为这节课添加预约</view><view class="staff-modal-sub">搜索并选择已有会员；新会员可先在「会员与跟进」里建档</view>
+    <view class="staff-manual-row"><input class="input" value="{{memberKeyword}}" bindinput="onMemberKeyword" placeholder="姓名或手机号" /><button class="btn btn-outline" bindtap="searchMembers" disabled="{{busy}}">搜索</button></view>
+    <view class="staff-member-results"><view class="staff-member-option {{memberId === item.id ? 'active' : ''}}" wx:for="{{memberResults}}" wx:key="id" data-id="{{item.id}}" bindtap="selectMember"><text>{{item.name}}</text><text class="staff-choice-meta">{{item.phone}}</text></view></view>
+    <view class="field"><text class="field-label">预约备注</text><textarea class="input staff-textarea" value="{{bookingNotes}}" bindinput="onBookingNotes" placeholder="选填" /></view>
+    <button class="btn btn-primary btn-block" loading="{{busy}}" disabled="{{busy || !memberId}}" bindtap="createBooking">确认预约</button><button class="btn btn-outline btn-block" bindtap="closeBooking">关闭</button>
+  </view></view>
+
+  <view wx:if="{{qrOpen}}" class="staff-modal-mask" bindtap="closeQr"><view class="staff-modal staff-qr-modal" catchtap="noop">
+    <view class="staff-modal-title">会员扫此码自助签到</view><view class="staff-modal-sub">{{session.course.name}} · {{session.start_time}}–{{session.end_time}}</view>
+    <image class="staff-qr-image" src="{{qrPath}}" mode="aspectFit" /><view class="staff-qr-count">{{countdown}} 秒后自动刷新</view>
+    <view class="staff-scan-note">开课前 30 分钟至课程结束有效。会员需在小程序「到店签到」里点击“扫课程码”。</view>
+    <button class="btn btn-outline btn-block" bindtap="closeQr">关闭</button>
+  </view></view>
+
+  <view wx:if="{{revenueOpen}}" class="staff-modal-mask" bindtap="closeRevenue"><view class="staff-modal" catchtap="noop">
+    <view class="staff-modal-title">确认消课营收</view><view class="staff-modal-sub">仅确认营收，不重复计入现金流水</view>
+    <view class="field"><text class="field-label">营收金额</text><input class="input" type="digit" value="{{revenueAmount}}" bindinput="onRevenueAmount" /></view>
+    <view class="field"><text class="field-label">结账方式</text><picker range="{{paymentMethods}}" range-key="name" bindchange="onRevenueMethod"><view class="input staff-picker">{{revenueMethod}}</view></picker></view>
+    <view class="field"><text class="field-label">备注</text><textarea class="input staff-textarea" value="{{revenueNote}}" bindinput="onRevenueNote" /></view>
+    <button class="btn btn-primary btn-block" loading="{{busy}}" disabled="{{busy}}" bindtap="postRevenue">确认入营收</button><button class="btn btn-outline btn-block" bindtap="closeRevenue">暂不入账</button>
+  </view></view>
+</view>

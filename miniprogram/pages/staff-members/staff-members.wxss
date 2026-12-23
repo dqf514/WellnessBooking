@@ -1,0 +1,17 @@
+.staff-member-search { margin-bottom: 26rpx; }
+.staff-back { min-height: 72rpx; margin: 0 0 14rpx; padding: 0; background: transparent; color: var(--pine-700); font-size: 25rpx; line-height: 72rpx; }
+.staff-back::after { border: none; }
+.staff-profile-card { text-align: center; }
+.staff-profile-avatar { width: 132rpx; height: 132rpx; border-radius: 50%; background: var(--sage-100); }
+.staff-profile-card .staff-avatar-text { margin: 0 auto; }
+.staff-profile-name { margin-top: 18rpx; color: var(--pine-900); font-size: 36rpx; font-weight: 650; }
+.staff-profile-phone { margin: 6rpx 0 24rpx; color: var(--muted); font-size: 24rpx; }
+.staff-benefit-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18rpx; }
+.staff-benefit-title { color: var(--pine-900); font-size: 28rpx; font-weight: 600; }
+.staff-benefit-meta { margin-top: 10rpx; color: var(--muted); font-size: 23rpx; }
+.staff-record-meta { color: var(--muted); font-size: 21rpx; }
+.staff-record-title { margin-top: 12rpx; color: var(--pine-900); font-size: 29rpx; font-weight: 600; }
+.staff-record-content { margin-top: 12rpx; color: var(--ink); font-size: 25rpx; white-space: pre-wrap; }
+.staff-edit-link { min-height: 64rpx; margin: 14rpx 0 0; padding: 0; background: transparent; color: var(--pine-700); font-size: 23rpx; line-height: 64rpx; }
+.staff-edit-link::after { border: none; }
+.staff-record-textarea { min-height: 260rpx; padding-top: 20rpx; }

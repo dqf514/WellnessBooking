@@ -304,6 +304,37 @@ class MemberNotice(Base):
     sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
+class MemberWechatSubscription(Base):
+    """会员一次订阅授权对应一次发送额度；client_key 防止客户端重试重复累计。"""
+    __tablename__ = "member_wechat_subscriptions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    member_id: Mapped[int] = mapped_column(ForeignKey("members.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(24), index=True)
+    template_id: Mapped[str] = mapped_column(String(80), default="")
+    client_key: Mapped[str] = mapped_column(String(80), default="", index=True)
+    status: Mapped[str] = mapped_column(String(20), default="active", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, index=True)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    member: Mapped[Member] = relationship()
+
+
+class WechatMessageLog(Base):
+    __tablename__ = "wechat_message_logs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    member_id: Mapped[int] = mapped_column(ForeignKey("members.id"), index=True)
+    booking_id: Mapped[int | None] = mapped_column(ForeignKey("bookings.id"), nullable=True, index=True)
+    card_id: Mapped[int | None] = mapped_column(ForeignKey("member_cards.id"), nullable=True, index=True)
+    kind: Mapped[str] = mapped_column(String(24), index=True)
+    template_id: Mapped[str] = mapped_column(String(80), default="")
+    status: Mapped[str] = mapped_column(String(20), index=True)
+    reason: Mapped[str] = mapped_column(String(300), default="")
+    provider_json: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, index=True)
+
+    member: Mapped[Member] = relationship()
+
+
 class MemberReminder(Base, SoftDeleteMixin):
     __tablename__ = "member_reminders"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -527,6 +558,11 @@ class AppSettings(Base):
     receipt_options: Mapped[str] = mapped_column(Text, default="")
     # 小程序首页轮播图：JSON 数组，每项 {"id", "url", "caption"}，图片存在 uploads/carousel 下。
     carousel_json: Mapped[str] = mapped_column(Text, default="")
+    # 微信订阅消息模板：留空表示对应通知只走短信。
+    wechat_template_booking: Mapped[str] = mapped_column(String(80), default="")
+    wechat_template_cancel: Mapped[str] = mapped_column(String(80), default="")
+    wechat_template_reminder: Mapped[str] = mapped_column(String(80), default="")
+    wechat_template_card_expiry: Mapped[str] = mapped_column(String(80), default="")
 
 
 class SmsSettings(Base):

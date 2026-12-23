@@ -1,4 +1,4 @@
-# 音昱 Wellness 会员端小程序
+# 音昱 Wellness 会员与员工工作台小程序
 
 原生微信小程序（无构建步骤、无第三方依赖），直接用微信开发者工具打开 `miniprogram/` 目录即可运行。
 
@@ -36,17 +36,24 @@ miniprogram/
 ├── project.config.json            开发者工具项目配置（urlCheck=false）
 ├── sitemap.json
 ├── utils/
-│   ├── api.js                     wx.request 封装：令牌、超时、中文错误提示、二进制下载
+│   ├── api.js                     wx.request 封装：会员/员工独立令牌、超时、401 与二进制下载
+│   ├── staff.js                   员工能力、扫码、课程与预约显示工具
 │   └── format.js                  日期、金额、状态文案
 └── pages/
     ├── home/      首页：四个快捷入口、今日团课、我的预约
     ├── schedule/  课表：日 / 周视图，左右滑动翻页
     ├── me/        我的：个人信息与快捷入口、我的预约、我的卡、卡预约
-    ├── settings/  设置：场馆信息（导航 / 拨号）、软件版本、退出登录
-    ├── login/     微信一键登录或手机号 + 验证码登录
-    ├── code/      会员动态签到二维码（60 秒过期，自动刷新）
+    ├── settings/  设置：场馆信息、语言、微信订阅消息、员工工作台入口
+    ├── login/     会员微信一键登录或手机号 + 验证码登录
+    ├── code/      出示会员动态码或扫描课程码签到
     ├── cards/     预约会员卡（线上预约 → 到店现场支付开卡）
-    └── guides/    引导者与课程介绍
+    ├── guides/    引导者与课程介绍
+    ├── staff-login/   员工绑定手机号 + 短信验证码登录
+    ├── staff/         员工工作台与今日课程
+    ├── staff-scan/    会员码签到、卡预约电子码预览与核销、私教营收
+    ├── staff-session/ 课程名单、课程码、代约、签到、撤销与爽约
+    ├── staff-members/ 会员搜索、建档、有效卡、提醒与课后跟进
+    └── staff-retail/  零售购物车、结算、销售撤销与出入库登记
 ```
 
 ## 三、功能对照
@@ -58,15 +65,35 @@ miniprogram/
 | 团课列表（预约） | `GET /api/public/sessions`、`POST /api/public/bookings` |
 | 取消预约 | `DELETE /api/public/bookings/{id}` |
 | 微信一键登录 / 绑定手机号 | `POST /api/public/auth/wechat/login`、`POST /api/public/auth/wechat/bind-phone` |
-| 会员资料 / 预约 / 卡 / 订单 | `GET /api/public/me` |
+| 会员资料摘要 / 预约与交易分页 | `GET /api/public/me/summary`、`GET /api/public/me/bookings`、`GET /api/public/me/transactions` |
+| 兼容旧客户端的完整会员资料 | `GET /api/public/me` |
 | 修改姓名、生日 | `PATCH /api/public/me/profile` |
 | 上传/更换照片 | `POST /api/public/me/photo` |
 | 更换手机号 | `POST /api/public/me/phone/code`、`POST /api/public/me/phone` |
 | 签到二维码 | `GET /api/public/me/check-in-code`、`GET /api/public/me/check-in-code.png` |
 | 扫前台课程码自助签到 | `POST /api/public/check-in/scan` |
 | 卡预约 / 取消预约 | `POST /api/public/orders`、`DELETE /api/public/orders/{id}` |
+| 卡预约核销二维码 | `GET /api/public/orders/{id}/code.png` |
+| 微信订阅消息选项与授权 | `GET /api/public/me/notification-options`、`POST /api/public/me/subscriptions` |
+| 员工短信登录 | `POST /api/auth/sms/send-code`、`POST /api/auth/login-sms` |
+| 员工工作台、课程与双向签到 | `GET /api/staff/workbench`、`GET /api/staff/sessions`、`POST /api/staff/check-in/scan` |
+| 课程名单、代约与撤销 | `GET /api/staff/sessions/{id}`、`POST /api/staff/sessions/{id}/bookings`、`POST /api/staff/bookings/{id}/undo-check-in` |
+| 会员建档与课后记录 | `POST /api/staff/members`、`POST /api/staff/members/{id}/records` |
+| 卡预约预览与核销、私教营收 | `GET /api/staff/orders/preview`、`POST /api/staff/orders/redeem`、`POST /api/staff/bookings/{id}/revenue` |
+| 零售结算、撤销与出入库 | 复用 `/api/admin/retail/*` 既有接口 |
 
-## 四、发布上线（一步步照着做）
+## 四、员工工作台本地验收
+
+1. 确认员工账号已在后台绑定手机号，并给教练档案关联对应员工账号；开发短信验证码仍从 `backend/data/dev-sms.log` 读取。
+2. 进入「设置」最底部「员工工作台」，用员工绑定手机号登录。会员登录态与员工登录态互不影响，退出员工账号不会退出会员。
+3. 前台账号可扫码签到、代客预约、取消签到、处理爽约、核销卡预约和结算零售；教练只能查看本人课程、签到本人团课并填写相关会员的课后记录。
+4. 双向签到分别测试：员工扫会员动态码；员工在课程名单里展示课程码，会员在「到店签到」页点「扫课程码签到」。重复扫码不得重复扣次，多课候选必须先选课程。
+5. 私教/评估签到后继续确认消课营收；重复入账应返回 409。取消签到后核对卡权益返还与营收冲销。
+6. 在「我的 → 卡预约」出示核销码，员工扫码后先核对会员、产品和金额，再确认现场收款开卡；同一订单不能重复核销。
+7. 零售结算后核对库存和流水，撤销后核对库存退回；再登记一笔入库、出库或报损，确认库存实时变化。
+8. 管理员在「系统设置 → 场馆与预约 → 微信订阅消息模板」填写测试模板后，会员可在「设置 → 微信通知」授权。模板字段约定见 `docs/API.md` 第 23.19 节；未配置或未授权不影响短信。
+
+## 五、发布上线（一步步照着做）
 
 ### 第 0 步 · 先把后端准备好（线上环境）
 
@@ -84,7 +111,7 @@ miniprogram/
 
 1. **小程序备案**：微信公众平台「设置 → 基本设置 → 小程序备案」，未备案无法提审发布。
 2. **主体认证与类目**：企业主体需完成认证；类目按实际经营选（健身/瑜伽类目），
-   本小程序只做「预约 + 到店签到 + 会员卡预约（到店现场支付）」，**不涉及微信支付**，不需要开通支付类目。
+   本小程序提供会员预约、双向签到、卡预约到店核销及员工现场管理，**不涉及微信支付**，不需要开通支付类目。零售结算仍表示现场收款，不由微信代收。
 3. **用户隐私保护指引**：「设置 → 用户隐私保护指引」里声明会收集的信息——
    **手机号**（会员自己输入，用于登录与换号）、**照片**（会员自选，用于会员档案）。
    未声明的话，正式版里上传照片会被平台拦下。
@@ -129,17 +156,19 @@ const API_BASE = "https://你的域名";   // 不带端口；带端口时与公�
 - 「我的」页头像能否点击上传或更换照片，底部三个快捷入口（更换手机号 / 到店签到 / 退出登录）是否正常；
 - 微信一键登录、手机号验证码登录是否都能完成；
 - 预约 → 取消是否正常；
-- 「到店签到」二维码能否显示，前台扫码能否签到；
+- 「到店签到」二维码能否显示，员工手机与前台扫码设备能否签到；会员扫课程码是否只能签到本人预约；
+- 前台代约、卡预约预览核销、私教营收、零售结算与撤销是否与后台数据一致；教练是否只能操作本人团课；
+- 会员卡预约核销码、历史分页、微信通知授权是否正常；未配置模板时短信是否不受影响；
 - 上传照片是否成功（隐私授权弹窗是否正常出现）。
 
 另外提醒：`project.private.config.json` 是开发者工具为本机生成的本地设置文件（个人偏好、编译缓存等），
 已加入 `.gitignore`，不随代码提交。
 
-## 五、已知的取舍
+## 六、已知的取舍
 
 - 签到二维码由服务端直接渲染成 PNG 返回，小程序端不做二维码编码，依赖少、也避免引入 npm 构建。
   二维码里的内容与 `GET /api/public/me/check-in-code` 返回的 `token` 完全一致（用 `X-Check-In-Token` 请求头带过去），
-  有效期 60 秒，页面每 30 秒自动换一张。
-- 团课只展示 `course_type=group` 的课程；私教与评估类课程仍走前台预约。
+  有效期 60 秒，页面到期自动换一张；旧二维码临时文件会清理，不会长期累积。
+- 会员自助约课只展示 `course_type=group` 的课程；私教与评估由前台预约，移动消课后还需确认营收。教练移动端仅签到本人团课。
 - 场馆坐标存在后台「系统设置 → 场馆资料」的经纬度两栏；没填坐标时点地址会把地址复制到剪贴板，不会报错。
 - 线上预约会员卡只支持 5000 元以内且开启了「线上可售」的产品，其余提示联系前台，与后端 `POST /api/public/orders` 的口径一致。

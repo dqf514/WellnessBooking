@@ -129,6 +129,7 @@
           </view>
           <view class="list-item-side"><text class="tag tag-gray">{{item.statusLabel}}</text></view>
         </view>
+        <button wx:if="{{historyPage < historyPages}}" class="btn btn-outline btn-block" loading="{{loading}}" bindtap="loadMoreHistory">{{t.loadMore}}</button>
       </view>
     </block>
 
@@ -164,14 +165,28 @@
           <view class="list-item-side">
             <text class="tag {{item.status === 'pending' ? 'tag-amber' : 'tag-gray'}}">{{item.statusLabel}}</text>
             <view class="side-btn" wx:if="{{item.status === 'pending'}}">
+              <button class="btn btn-primary btn-sm" data-id="{{item.id}}" bindtap="openOrderCode">{{t.meShowOrderCode}}</button>
               <button class="btn btn-danger btn-sm" data-id="{{item.id}}" bindtap="cancelOrder">{{t.meCancelOrder}}</button>
             </view>
           </view>
         </view>
+        <button wx:if="{{orderPage < orderPages}}" class="btn btn-outline btn-block" loading="{{loading}}" bindtap="loadMoreOrders">{{t.loadMore}}</button>
         <button class="btn btn-outline btn-block" bindtap="openCards">{{t.meGoShopping}}</button>
       </view>
     </block>
   </block>
+
+  <view wx:if="{{orderCodeOrder}}" class="mask" bindtap="closeOrderCode">
+    <view class="panel order-code-panel" catchtap="noop">
+      <view class="panel-head"><text class="panel-title">{{t.meOrderCodeTitle}}</text><text class="panel-close" bindtap="closeOrderCode">{{t.phoneClose}}</text></view>
+      <view class="panel-body center">
+        <image wx:if="{{orderCodePath}}" class="order-code-image" src="{{orderCodePath}}" mode="aspectFit" />
+        <view class="list-item-title">{{orderCodeOrder.productName}}</view>
+        <text class="list-item-meta">{{t.meCode}} {{orderCodeOrder.redemption_code}}</text>
+        <text class="order-code-tip">{{t.meOrderCodeTip}}</text>
+      </view>
+    </view>
+  </view>
 
   <!-- 更换手机号 -->
   <view wx:if="{{phonePanel}}" class="mask" bindtap="closePhonePanel">

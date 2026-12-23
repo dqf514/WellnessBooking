@@ -134,3 +134,7 @@
 .code-row { display: flex; align-items: center; }
 .code-input { flex: 1; min-width: 0; }
 .code-btn { flex: 0 0 auto; margin-left: 14rpx; }
+
+.order-code-panel { width: 620rpx; max-width: 100%; }
+.order-code-image { display: block; width: 480rpx; max-width: 100%; height: 480rpx; margin: 0 auto 22rpx; background: #fff; }
+.order-code-tip { display: block; margin-top: 20rpx; color: var(--muted); font-size: 23rpx; text-align: left; }

@@ -61,7 +61,7 @@ Page({
         }));
       await this.loadCarousel();
       if (logged) {
-        const me = await request({ url: "/api/public/me", auth: true });
+        const me = await request({ url: "/api/public/me/summary", auth: true });
         // 首页只显示还没上的预约：过期的课程不再出现在下面，也不能再取消。
         const upcoming = (me.bookings || [])
           .filter((item) => item.status === "booked" && !format.isPast(item))

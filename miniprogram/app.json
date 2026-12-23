@@ -8,7 +8,13 @@
     "pages/web-login/web-login",
     "pages/code/code",
     "pages/cards/cards",
-    "pages/guides/guides"
+    "pages/guides/guides",
+    "pages/staff-login/staff-login",
+    "pages/staff/staff",
+    "pages/staff-scan/staff-scan",
+    "pages/staff-session/staff-session",
+    "pages/staff-members/staff-members",
+    "pages/staff-retail/staff-retail"
   ],
   "window": {
     "backgroundTextStyle": "light",

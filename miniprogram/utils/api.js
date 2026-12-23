@@ -1,10 +1,12 @@
-// 后端接口封装：统一带上会员令牌、统一把后端的提示抛出来。
+// 后端接口封装：会员与员工令牌分开保存、分别处理 401，统一抛出后端中文提示。
 // 本地兜底文案按小程序语言给出；后端返回的 detail 保持后端口径。
 const { API_BASE } = require("../config");
 const i18n = require("./i18n");
 
 const TOKEN_KEY = "wellness_member_token";
 const PHONE_KEY = "wellness_member_phone";
+const STAFF_TOKEN_KEY = "wellness_staff_token";
+const STAFF_USER_KEY = "wellness_staff_user";
 
 function getToken() {
   try {
@@ -21,6 +23,32 @@ function setToken(token) {
 function clearToken() {
   wx.removeStorageSync(TOKEN_KEY);
   wx.removeStorageSync(PHONE_KEY);
+}
+
+function getStaffToken() {
+  try {
+    return wx.getStorageSync(STAFF_TOKEN_KEY) || "";
+  } catch (err) {
+    return "";
+  }
+}
+
+function setStaffSession(token, user) {
+  wx.setStorageSync(STAFF_TOKEN_KEY, token);
+  wx.setStorageSync(STAFF_USER_KEY, user || {});
+}
+
+function getStaffUser() {
+  try {
+    return wx.getStorageSync(STAFF_USER_KEY) || null;
+  } catch (err) {
+    return null;
+  }
+}
+
+function clearStaffToken() {
+  wx.removeStorageSync(STAFF_TOKEN_KEY);
+  wx.removeStorageSync(STAFF_USER_KEY);
 }
 
 function getPhone() {
@@ -50,12 +78,27 @@ function describeError(data, fallback) {
  * 发请求。
  * @param {{url:string, method?:string, data?:object, auth?:boolean, header?:object}} options
  */
+let unauthorizedRedirecting = false;
+
+function handleUnauthorized(staff) {
+  if (unauthorizedRedirecting) return;
+  const pages = getCurrentPages();
+  const current = pages.length ? pages[pages.length - 1].route : "";
+  if (current === "pages/login/login" || current === "pages/staff-login/staff-login") return;
+  unauthorizedRedirecting = true;
+  wx.navigateTo({
+    url: staff ? "/pages/staff-login/staff-login" : `/pages/login/login?redirect=${encodeURIComponent(current || "pages/home/home")}`,
+    complete: () => setTimeout(() => { unauthorizedRedirecting = false; }, 500),
+  });
+}
+
 function request(options) {
   const method = options.method || "GET";
   const header = Object.assign({ "Content-Type": "application/json" }, options.header || {});
+  const staff = options.tokenKind === "staff";
   if (options.auth) {
-    const token = getToken();
-    if (!token) return Promise.reject(new Error(i18n.t("errSignInFirst")));
+    const token = staff ? getStaffToken() : getToken();
+    if (!token) return Promise.reject(new Error(staff ? "请先登录员工账号" : i18n.t("errSignInFirst")));
     header.Authorization = `Bearer ${token}`;
   }
   return new Promise((resolve, reject) => {
@@ -66,7 +109,11 @@ function request(options) {
       header,
       timeout: 20000,
       success(res) {
-        if (res.statusCode === 401 && options.auth) clearToken();
+        if (res.statusCode === 401 && options.auth) {
+          if (staff) clearStaffToken();
+          else clearToken();
+          handleUnauthorized(staff);
+        }
         if (res.statusCode >= 200 && res.statusCode < 300) {
           resolve(res.data);
           return;
@@ -78,6 +125,10 @@ function request(options) {
       },
     });
   });
+}
+
+function staffRequest(options) {
+  return request(Object.assign({}, options, { auth: true, tokenKind: "staff" }));
 }
 
 /** 上传图片（会员照片）。后端字段名是 file。 */
@@ -93,8 +144,12 @@ function uploadImage(filePath, url) {
       filePath,
       name: "file",
       header: { Authorization: `Bearer ${token}` },
+      timeout: 20000,
       success(res) {
-        if (res.statusCode === 401) clearToken();
+        if (res.statusCode === 401) {
+          clearToken();
+          handleUnauthorized(false);
+        }
         let body = res.data;
         try {
           body = JSON.parse(res.data);
@@ -115,11 +170,12 @@ function uploadImage(filePath, url) {
 }
 
 /** 下载二进制（签到二维码 PNG），写进小程序本地目录后用 <image> 显示。 */
-function downloadBinary(url, fileName, extraHeader) {
+function downloadBinary(url, fileName, extraHeader, tokenKind) {
   return new Promise((resolve, reject) => {
-    const token = getToken();
+    const staff = tokenKind === "staff";
+    const token = staff ? getStaffToken() : getToken();
     if (!token) {
-      reject(new Error(i18n.t("errSignInFirst")));
+      reject(new Error(staff ? "请先登录员工账号" : i18n.t("errSignInFirst")));
       return;
     }
     wx.request({
@@ -129,7 +185,11 @@ function downloadBinary(url, fileName, extraHeader) {
       header: Object.assign({ Authorization: `Bearer ${token}` }, extraHeader || {}),
       timeout: 20000,
       success(res) {
-        if (res.statusCode === 401) clearToken();
+        if (res.statusCode === 401) {
+          if (staff) clearStaffToken();
+          else clearToken();
+          handleUnauthorized(staff);
+        }
         if (res.statusCode < 200 || res.statusCode >= 300) {
           reject(new Error(i18n.t("errQrFetch")));
           return;
@@ -191,17 +251,38 @@ function getAppConfig(refresh) {
   return appConfigPromise;
 }
 
+function cleanupQrFiles(keepPath) {
+  const manager = wx.getFileSystemManager();
+  manager.readdir({
+    dirPath: wx.env.USER_DATA_PATH,
+    success(result) {
+      (result.files || []).forEach((name) => {
+        if (!/^(checkin|staff-session|order)-.*\.png$/.test(name)) return;
+        const filePath = `${wx.env.USER_DATA_PATH}/${name}`;
+        if (filePath !== keepPath) manager.unlink({ filePath, fail: () => {} });
+      });
+    },
+    fail: () => {},
+  });
+}
+
 module.exports = {
   API_BASE,
   absolute,
   getToken,
   setToken,
   clearToken,
+  getStaffToken,
+  setStaffSession,
+  getStaffUser,
+  clearStaffToken,
   getPhone,
   setPhone,
   request,
+  staffRequest,
   uploadImage,
   downloadBinary,
+  cleanupQrFiles,
   requireLogin,
   getAppConfig,
 };

@@ -1,5 +1,11 @@
-const { request, getToken, clearToken } = require("../../utils/api");
+const { request, getToken, clearToken, getStaffToken, getStaffUser } = require("../../utils/api");
 const i18n = require("../../utils/i18n");
+
+function wechatLoginCode() {
+  return new Promise((resolve, reject) => {
+    wx.login({ success: (result) => result.code ? resolve(result.code) : reject(new Error("微信身份验证失败")), fail: () => reject(new Error("微信身份验证失败")) });
+  });
+}
 
 // 「设置」页：场馆信息（地址可导航、电话可拨号）、语言切换、软件版本信息与退出登录。
 Page({
@@ -13,17 +19,22 @@ Page({
     envText: "",
     lang: "zh",
     error: "",
+    staffUser: null,
+    notificationItems: [],
+    notifyBusy: false,
   },
 
   onShow() {
     const t = i18n.dict();
-    this.setData({ t, lang: i18n.getLang(), logged: !!getToken() });
+    this.setData({ t, lang: i18n.getLang(), logged: !!getToken(), staffUser: getStaffToken() ? getStaffUser() : null });
     i18n.applyChrome("nav_settings");
     // 自定义底部导航：告诉它现在选中第几个。
     const bar = typeof this.getTabBar === "function" ? this.getTabBar() : null;
     if (bar) bar.setData({ selected: 3, t });
     this.loadVenue();
     this.loadVersion();
+    if (getToken()) this.loadNotifications();
+    else this.setData({ notificationItems: [] });
   },
 
   /** 场馆资料用轻量的 branding 接口，不拉 bootstrap 里的课程与产品。 */
@@ -110,6 +121,52 @@ Page({
 
   goLogin() {
     wx.navigateTo({ url: "/pages/login/login" });
+  },
+
+  goStaff() {
+    wx.navigateTo({ url: getStaffToken() ? "/pages/staff/staff" : "/pages/staff-login/staff-login" });
+  },
+
+  async loadNotifications() {
+    try {
+      const result = await request({ url: "/api/public/me/notification-options", auth: true });
+      const labels = { booking: this.data.t.notifyKindBooking, cancel: this.data.t.notifyKindCancel, reminder: this.data.t.notifyKindReminder, card_expiry: this.data.t.notifyKindCard };
+      this.setData({ notificationItems: (result.items || []).map((item) => Object.assign({}, item, { label: labels[item.kind] || item.label })) });
+    } catch (err) {
+      this.setData({ notificationItems: [] });
+    }
+  },
+
+  async requestNotifications() {
+    if (this.data.notifyBusy) return;
+    const configured = this.data.notificationItems.filter((item) => item.configured && item.template_id);
+    if (!configured.length) {
+      this.setData({ error: this.data.t.notifyNotConfigured });
+      return;
+    }
+    this.setData({ notifyBusy: true, error: "" });
+    const accepted = [];
+    try {
+      for (let index = 0; index < configured.length; index += 3) {
+        const group = configured.slice(index, index + 3);
+        const result = await new Promise((resolve, reject) => {
+          wx.requestSubscribeMessage({ tmplIds: group.map((item) => item.template_id), success: resolve, fail: reject });
+        });
+        group.forEach((item) => {
+          if (result[item.template_id] === "accept") accepted.push({ kind: item.kind, template_id: item.template_id });
+        });
+      }
+      if (accepted.length) {
+        const wechatCode = await wechatLoginCode();
+        await request({ url: "/api/public/me/subscriptions", method: "POST", data: { subscriptions: accepted, request_id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`, wechat_code: wechatCode }, auth: true });
+      }
+      wx.showToast({ title: accepted.length ? this.data.t.notifyAuthorized : this.data.t.notifyDeclined, icon: "none" });
+      await this.loadNotifications();
+    } catch (err) {
+      this.setData({ error: err.errMsg ? this.data.t.notifyFailed : err.message });
+    } finally {
+      this.setData({ notifyBusy: false });
+    }
   },
 
   logout() {

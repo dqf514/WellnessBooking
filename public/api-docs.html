@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#173f35">
-  <meta name="description" content="音昱 Wellness 完整 API 对接文档，覆盖 201 个接口、权限、字段、业务规则与示例。">
+  <meta name="description" content="音昱 Wellness 完整 API 对接文档，覆盖 225 个接口、权限、字段、业务规则与示例。">
   <meta name="generator" content="docs/build_api_docs.py">
   <link id="api-favicon" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='18' fill='%23173f35'/%3E%3Cpath d='M28 6C15 7 8 13 8 23c7 1 15-2 20-17ZM8 29c3-8 8-12 16-17' fill='none' stroke='%23e9efe7' stroke-width='1.5'/%3E%3C/svg%3E">
   <title>API 对接文档 · 音昱 Wellness</title>
@@ -33,11 +33,11 @@
     <aside class="sidebar" aria-label="API 文档目录">
       <label class="search-label"><span>搜索接口、字段或业务规则</span><input class="search-input" id="api-search" type="search" placeholder="例如：签到、退款、bookings" autocomplete="off"><span class="search-hint">按 / 快速搜索，Esc 清空</span></label>
       <p class="search-results" id="search-results" aria-live="polite"></p>
-      <p class="toc-title">API REFERENCE · 201 ENDPOINTS</p>
+      <p class="toc-title">API REFERENCE · 225 ENDPOINTS</p>
       <nav><ul class="toc-list"><li><a href="#1-接入基础">1. 接入基础</a></li>
 <li><a href="#2-通用数据结构">2. 通用数据结构</a></li>
 <li><a href="#3-健康检查与员工认证-9">3. 健康检查与员工认证（9）</a></li>
-<li><a href="#4-会员端接口-25">4. 会员端接口（25）</a></li>
+<li><a href="#4-会员端接口-31">4. 会员端接口（31）</a></li>
 <li><a href="#5-经营概览与基础元数据-2">5. 经营概览与基础元数据（2）</a></li>
 <li><a href="#6-会员档案-会员卡-权益与爽约-23">6. 会员档案、会员卡、权益与爽约（23）</a></li>
 <li><a href="#7-会员合同与评估文件-7">7. 会员合同与评估文件（7）</a></li>
@@ -55,14 +55,15 @@
 <li><a href="#19-入账类别词典与税率-4">19. 入账类别词典与税率（4）</a></li>
 <li><a href="#20-结账方式-支付方式-词典-4">20. 结账方式（支付方式）词典（4）</a></li>
 <li><a href="#21-教室安排长图与-excel-导出-3">21. 教室安排长图与 Excel 导出（3）</a></li>
-<li><a href="#22-零售商品-19">22. 零售商品（19）</a></li></ul></nav>
+<li><a href="#22-零售商品-19">22. 零售商品（19）</a></li>
+<li><a href="#23-员工移动工作台-18">23. 员工移动工作台（18）</a></li></ul></nav>
       <div class="sidebar-bottom"><a href="/openapi.json" target="_blank" rel="noreferrer">下载 OpenAPI JSON ↗</a><a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md" target="_blank" rel="noreferrer">GitHub Markdown 源文档 ↗</a><a href="/help.html">← 返回系统操作指南</a></div>
     </aside>
     <main class="docs-main" id="api-content">
       <label class="section-jump"><span>跳转到文档章节</span><select id="mobile-jump"><option value="1-接入基础">1. 接入基础</option>
 <option value="2-通用数据结构">2. 通用数据结构</option>
 <option value="3-健康检查与员工认证-9">3. 健康检查与员工认证（9）</option>
-<option value="4-会员端接口-25">4. 会员端接口（25）</option>
+<option value="4-会员端接口-31">4. 会员端接口（31）</option>
 <option value="5-经营概览与基础元数据-2">5. 经营概览与基础元数据（2）</option>
 <option value="6-会员档案-会员卡-权益与爽约-23">6. 会员档案、会员卡、权益与爽约（23）</option>
 <option value="7-会员合同与评估文件-7">7. 会员合同与评估文件（7）</option>
@@ -80,10 +81,11 @@
 <option value="19-入账类别词典与税率-4">19. 入账类别词典与税率（4）</option>
 <option value="20-结账方式-支付方式-词典-4">20. 结账方式（支付方式）词典（4）</option>
 <option value="21-教室安排长图与-excel-导出-3">21. 教室安排长图与 Excel 导出（3）</option>
-<option value="22-零售商品-19">22. 零售商品（19）</option></select></label>
+<option value="22-零售商品-19">22. 零售商品（19）</option>
+<option value="23-员工移动工作台-18">23. 员工移动工作台（18）</option></select></label>
       <div class="search-empty" id="search-empty" hidden>没有匹配的接口。可尝试“预约”“卡”“settings”或清空搜索。</div>
       <h1 id="音昱-wellness-api-对接文档">音昱 Wellness API 对接文档<a class="anchor" href="#音昱-wellness-api-对接文档" aria-label="链接到此节">#</a></h1>
-<aside class="callout">版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 <strong>201 个 HTTP 接口</strong>。 文档更新：2026-12-23 · 功能基线：预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税、结账方式词典与挂账、会员导出按卡课产品细化、教室安排长图与 Excel 导出、教室总览拖动改约、排课预约者名单与取消预约并删除排课、会员卡专属权益（指定卡课产品）、课程关联卡课产品、零售商品与出入库结算、5D 课程入账类别。 在线交互文档：<code>/docs</code>（Swagger UI）、<code>/redoc</code>（ReDoc）；原始 OpenAPI 3 定义：<code>/openapi.json</code>。接口路径、方法、参数和实时响应结构以同版本 <code>/openapi.json</code> 为最终依据。</aside>
+<aside class="callout">版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 <strong>225 个 HTTP 接口</strong>。 文档更新：2026-12-23 · 功能基线：预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税、结账方式词典与挂账、会员导出按卡课产品细化、教室安排长图与 Excel 导出、教室总览拖动改约、排课预约者名单与取消预约并删除排课、会员卡专属权益（指定卡课产品）、课程关联卡课产品、零售商品与出入库结算、5D 课程入账类别、员工移动工作台、双向扫码签到、卡预约移动核销、教练本人课程与跟进、零售移动结算、微信订阅消息及会员历史分页。 在线交互文档：<code>/docs</code>（Swagger UI）、<code>/redoc</code>（ReDoc）；原始 OpenAPI 3 定义：<code>/openapi.json</code>。接口路径、方法、参数和实时响应结构以同版本 <code>/openapi.json</code> 为最终依据。</aside>
 <h2 id="1-接入基础">1. 接入基础<a class="anchor" href="#1-接入基础" aria-label="链接到此节">#</a></h2>
 <h3 id="1-1-服务地址">1.1 服务地址<a class="anchor" href="#1-1-服务地址" aria-label="链接到此节">#</a></h3>
 <div class="table-wrap"><table>
@@ -113,7 +115,7 @@
 <tr><td>管理员</td><td><code>settings.write</code></td><td>仅 <code>admin</code></td></tr>
 </tbody>
 </table></div>
-<p>权限在服务端强制执行，隐藏前端菜单并不等于接口授权。<code>teacher</code> 和 <code>viewer</code> 虽可读取业务数据，但不能执行写操作。</p>
+<p>权限在服务端强制执行，隐藏前端菜单并不等于接口授权。<code>viewer</code> 只能读取业务数据；<code>teacher</code> 除跟进记录外，还可在员工移动接口中签到本人团课，不能操作其他教练课程、私教/评估、排课、取消签到或财务。</p>
 <h3 id="1-4-角色能力矩阵">1.4 角色能力矩阵<a class="anchor" href="#1-4-角色能力矩阵" aria-label="链接到此节">#</a></h3>
 <p>服务端按“能力”而不是“角色名”判断权限。<code>backend/app/permissions.py</code> 是全系统唯一的角色→能力定义处，后台菜单、路由守卫、按钮显隐与接口鉴权共用同一份矩阵。登录响应与 <code>GET /api/auth/me</code> 会在 <code>user.capabilities</code> 中下发当前账号实际拥有的能力，调用方可据此渲染界面。</p>
 <div class="table-wrap"><table>
@@ -121,7 +123,8 @@
 <tbody>
 <tr><td><code>dashboard.view</code></td><td>查看今日课程、预约与本月营收概览</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
 <tr><td><code>bookings.view</code></td><td>查看团课、私教与工作坊的预约名单</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td><code>bookings.write</code></td><td>新建排课、代客预约、签到、取消与爽约处理</td><td>✓</td><td>—</td><td>✓</td><td>—</td><td>—</td></tr>
+<tr><td><code>bookings.write</code></td><td>新建排课、代客预约、取消签到、取消与爽约处理</td><td>✓</td><td>—</td><td>✓</td><td>—</td><td>—</td></tr>
+<tr><td><code>checkin.write</code></td><td>移动扫码与手动签到；教练仅限本人团课</td><td>✓</td><td>—</td><td>✓</td><td>✓</td><td>—</td></tr>
 <tr><td><code>members.view</code></td><td>查看会员档案、卡权益与跟进记录</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
 <tr><td><code>members.write</code></td><td>新建与修改会员资料、附件与爽约限制</td><td>✓</td><td>—</td><td>✓</td><td>—</td><td>—</td></tr>
 <tr><td><code>records.write</code></td><td>书写私教与跟进记录</td><td>✓</td><td>—</td><td>✓</td><td>✓</td><td>—</td></tr>
@@ -344,7 +347,7 @@
 <h4 id="post-api-auth-change-password"><span class="method method-post">POST</span><a href="#post-api-auth-change-password" class="route">/api/auth/change-password</a></h4>
 <ul><li><strong>权限</strong>：员工；<strong>Body</strong>：<code>old_password</code>、<code>new_password</code>。</li><li>新密码至少 8 位；原密码错误返回 <code>400</code>。</li><li><strong>响应</strong>：<code>{ &quot;ok&quot;: true }</code>。只更新当前 Token 对应员工。</li></ul>
 </section>
-<h2 id="4-会员端接口-25">4. 会员端接口（25）<a class="anchor" href="#4-会员端接口-25" aria-label="链接到此节">#</a></h2>
+<h2 id="4-会员端接口-31">4. 会员端接口（31）<a class="anchor" href="#4-会员端接口-31" aria-label="链接到此节">#</a></h2>
 <h3 id="4-1-会员端初始化数据">4.1 会员端初始化数据<a class="anchor" href="#4-1-会员端初始化数据" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/public/bootstrap">
 <h4 id="get-api-public-bootstrap"><span class="method method-get">GET</span><a href="#get-api-public-bootstrap" class="route">/api/public/bootstrap</a></h4>
@@ -472,6 +475,38 @@
 <section class="endpoint" data-search="post /api/public/auth/wechat/report">
 <h4 id="post-api-public-auth-wechat-report"><span class="method method-post">POST</span><a href="#post-api-public-auth-wechat-report" class="route">/api/public/auth/wechat/report</a></h4>
 <ul><li><strong>权限</strong>：公开；<strong>Body</strong>：<code>stage</code>（失败阶段，如 <code>client_denied</code> / <code>client_no_code</code> / <code>bind_failed</code>）、<code>message</code>（微信原始提示或错误文案）。</li><li><strong>响应</strong>：<code>{ ok: true }</code>。</li><li>小程序在微信授权手机号失败时调用，把客户端看到的原始报错落到后台操作日志（分类 <code>wechat</code>），方便场馆排查是「用户拒绝」「接口未开通」还是「票据失效」。该接口不返回任何会员信息，也不参与登录判断。</li><li><code>stage</code> 超过 40 字符会被截断，<code>message</code> 超过 200 字符会被截断；<code>message</code> 为空时不写日志。</li></ul>
+</section>
+<h3 id="4-26-会员首页与个人中心摘要">4.26 会员首页与个人中心摘要<a class="anchor" href="#4-26-会员首页与个人中心摘要" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/public/me/summary">
+<h4 id="get-api-public-me-summary"><span class="method method-get">GET</span><a href="#get-api-public-me-summary" class="route">/api/public/me/summary</a></h4>
+<ul><li><strong>权限</strong>：会员；返回会员资料、有效卡与体验券、尚未开始的预约，以及待核销卡预约。</li><li>首页和「我的」首屏使用此接口，避免每次读取全部历史记录。</li></ul>
+</section>
+<h3 id="4-27-会员预约历史分页">4.27 会员预约历史分页<a class="anchor" href="#4-27-会员预约历史分页" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/public/me/bookings">
+<h4 id="get-api-public-me-bookings"><span class="method method-get">GET</span><a href="#get-api-public-me-bookings" class="route">/api/public/me/bookings</a></h4>
+<ul><li><strong>权限</strong>：会员；<strong>Query</strong>：<code>page</code>（默认 1）、<code>page_size</code>（默认 20，最大 50）。</li><li>按预约时间倒序返回 <code>items / total / page / pages / page_size</code>，只能读取本人记录。</li></ul>
+</section>
+<h3 id="4-28-会员交易历史分页">4.28 会员交易历史分页<a class="anchor" href="#4-28-会员交易历史分页" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/public/me/transactions">
+<h4 id="get-api-public-me-transactions"><span class="method method-get">GET</span><a href="#get-api-public-me-transactions" class="route">/api/public/me/transactions</a></h4>
+<ul><li><strong>权限</strong>：会员；分页参数与预约历史一致，按发生时间倒序返回本人交易。</li></ul>
+</section>
+<h3 id="4-29-微信订阅消息配置与授权状态">4.29 微信订阅消息配置与授权状态<a class="anchor" href="#4-29-微信订阅消息配置与授权状态" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/public/me/notification-options">
+<h4 id="get-api-public-me-notification-options"><span class="method method-get">GET</span><a href="#get-api-public-me-notification-options" class="route">/api/public/me/notification-options</a></h4>
+<ul><li><strong>权限</strong>：会员；返回预约成功、取消、课前提醒、卡到期提醒四类的 <code>template_id / configured / subscribed_count</code>。</li><li>模板 ID 由管理员在「系统设置 → 场馆与预约 → 微信订阅消息模板」维护；未配置时对应通知仍只走短信。</li></ul>
+</section>
+<h3 id="4-30-保存微信订阅授权">4.30 保存微信订阅授权<a class="anchor" href="#4-30-保存微信订阅授权" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="post /api/public/me/subscriptions">
+<h4 id="post-api-public-me-subscriptions"><span class="method method-post">POST</span><a href="#post-api-public-me-subscriptions" class="route">/api/public/me/subscriptions</a></h4>
+<ul><li><strong>权限</strong>：会员；<strong>Body</strong>：</li></ul>
+<p><code>{ &quot;request_id&quot;: &quot;客户端本次唯一编号&quot;, &quot;wechat_code&quot;: &quot;wx.login 凭证（未绑定微信时必传）&quot;, &quot;subscriptions&quot;: [{&quot;kind&quot;: &quot;booking&quot;, &quot;template_id&quot;: &quot;...&quot;}] }</code>。</p>
+<ul><li>已绑定微信的会员可直接保存；仅用手机号登录的会员由服务端用 <code>wechat_code</code> 换取 openid 后绑定，再保存授权。</li><li><code>kind</code> 支持 <code>booking / cancel / reminder / card_expiry</code>；模板必须与后台当前配置一致。</li><li>一次微信授权对应一次发送额度；同一 <code>request_id</code> 重试不会重复累计授权。</li></ul>
+</section>
+<h3 id="4-31-卡预约核销二维码">4.31 卡预约核销二维码<a class="anchor" href="#4-31-卡预约核销二维码" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/public/orders/{order_id}/code.png">
+<h4 id="get-api-public-orders-order-id-code-png"><span class="method method-get">GET</span><a href="#get-api-public-orders-order-id-code-png" class="route">/api/public/orders/{order_id}/code.png</a></h4>
+<ul><li><strong>权限</strong>：订单所属会员；仅 <code>pending</code> 订单可用，返回 <code>image/png</code> 且禁止缓存。</li><li>二维码内容为订单唯一电子码。前台扫描后先预览订单，确认现场收款后再核销，扫码本身不会开卡。</li></ul>
 </section>
 <h2 id="5-经营概览与基础元数据-2">5. 经营概览与基础元数据（2）<a class="anchor" href="#5-经营概览与基础元数据-2" aria-label="链接到此节">#</a></h2>
 <h3 id="5-1-今日经营概览">5.1 今日经营概览<a class="anchor" href="#5-1-今日经营概览" aria-label="链接到此节">#</a></h3>
@@ -1503,7 +1538,117 @@ const dashboard = await api(&quot;/api/admin/dashboard&quot;, {
 </tbody>
 </table></div>
 <p><code>5d</code> 排在「企业课」之后、「杂项」之前，所以财务入账的类别筛选、手动入账下拉与报表中心的类别维度都会自动出现这两项，无需改代码。类别词典的 <code>5d</code> 税率只用于直接选择该类别的手工入账，不参与零售商品结算。</p>
-      <footer class="docs-footer"><span>音昱 Wellness · API v1.0.0 · 201 个业务接口</span><span><a href="/help.html">系统操作指南</a> · <a href="/openapi.json">OpenAPI 3</a> · 文档源：<a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md">docs/API.md</a></span></footer>
+<p>---</p>
+<h2 id="23-员工移动工作台-18">23. 员工移动工作台（18）<a class="anchor" href="#23-员工移动工作台-18" aria-label="链接到此节">#</a></h2>
+<p>本章接口统一使用 <code>/api/staff</code> 前缀，仅接受员工 JWT，不向 API Key 开放。员工先通过 <code>POST /api/auth/login-sms</code> 登录，再携带 <code>Authorization: Bearer &lt;员工令牌&gt;</code>。菜单显隐不是权限边界，服务端会逐请求检查能力和教练课程归属。</p>
+<h3 id="23-1-权限与数据范围">23.1 权限与数据范围<a class="anchor" href="#23-1-权限与数据范围" aria-label="链接到此节">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>能力</th><th>前台 / 管理员</th><th>教练</th></tr></thead>
+<tbody>
+<tr><td><code>bookings.view</code></td><td>查看全部课程与名单</td><td>仅查看 <code>Teacher.user_id</code> 关联教练的本人课程</td></tr>
+<tr><td><code>checkin.write</code> 或 <code>bookings.write</code></td><td>团课、私教、评估扫码与手动签到</td><td>仅本人团课；私教/评估由前台处理</td></tr>
+<tr><td><code>bookings.write</code></td><td>代约、取消、爽约、取消签到</td><td>无</td></tr>
+<tr><td><code>members.view</code></td><td>搜索并查看会员工作档案</td><td>仅本人课程相关会员，手机号脱敏</td></tr>
+<tr><td><code>records.write</code></td><td>新建、修改跟进记录</td><td>仅本人课程相关会员，只能修改本人记录</td></tr>
+<tr><td><code>revenue.write</code></td><td>卡预约核销、私教/评估消课营收</td><td>无</td></tr>
+<tr><td><code>retail.view / retail.write</code></td><td>继续使用第 22 节零售接口</td><td>默认无</td></tr>
+</tbody>
+</table></div>
+<p>移动端档案只返回工作所需的姓名、照片、脱敏手机号、有效卡、提醒和跟进记录，不直接返回完整后台证件号、紧急联系人、内部备注和全部财务历史。</p>
+<h3 id="23-2-今日工作台">23.2 今日工作台<a class="anchor" href="#23-2-今日工作台" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/staff/workbench">
+<h4 id="get-api-staff-workbench"><span class="method method-get">GET</span><a href="#get-api-staff-workbench" class="route">/api/staff/workbench</a></h4>
+<ul><li><strong>权限</strong>：<code>bookings.view</code>；返回 <code>user</code>（含实际 capabilities）与今日 <code>sessions</code>。</li><li>教练只返回本人课程；工作台可据 capabilities 显示扫码、会员、卡核销与零售入口。</li></ul>
+</section>
+<h3 id="23-3-日期范围课程">23.3 日期范围课程<a class="anchor" href="#23-3-日期范围课程" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/staff/sessions">
+<h4 id="get-api-staff-sessions"><span class="method method-get">GET</span><a href="#get-api-staff-sessions" class="route">/api/staff/sessions</a></h4>
+<ul><li><strong>权限</strong>：<code>bookings.view</code>；<strong>Query</strong>：<code>date_from</code>、<code>date_to</code>、<code>course_type</code>。</li><li>默认查询今天，单次最大 63 天；教练自动限定本人课程。</li></ul>
+</section>
+<h3 id="23-4-课程与预约名单">23.4 课程与预约名单<a class="anchor" href="#23-4-课程与预约名单" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/staff/sessions/{session_id}">
+<h4 id="get-api-staff-sessions-session-id"><span class="method method-get">GET</span><a href="#get-api-staff-sessions-session-id" class="route">/api/staff/sessions/{session_id}</a></h4>
+<ul><li><strong>权限</strong>：<code>bookings.view</code>；教练必须为本课程授课教练。</li><li>返回课程摘要与预约名单；每条预约带 <code>requires_revenue / revenue_posted / can_revenue / can_undo</code>。</li></ul>
+</section>
+<h3 id="23-5-获取课程动态签到码">23.5 获取课程动态签到码<a class="anchor" href="#23-5-获取课程动态签到码" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/staff/sessions/{session_id}/check-in-code">
+<h4 id="get-api-staff-sessions-session-id-check-in-code"><span class="method method-get">GET</span><a href="#get-api-staff-sessions-session-id-check-in-code" class="route">/api/staff/sessions/{session_id}/check-in-code</a></h4>
+<ul><li><strong>权限</strong>：<code>checkin.write</code> 或 <code>bookings.write</code>；教练仅本人团课。</li><li>返回 60 秒有效的 <code>YYS1...</code> token、刷新时间和课程摘要；签到窗口为开课前 30 分钟至课程结束。</li></ul>
+</section>
+<h3 id="23-6-课程动态签到码-png">23.6 课程动态签到码 PNG<a class="anchor" href="#23-6-课程动态签到码-png" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/staff/sessions/{session_id}/check-in-code.png">
+<h4 id="get-api-staff-sessions-session-id-check-in-code-png"><span class="method method-get">GET</span><a href="#get-api-staff-sessions-session-id-check-in-code-png" class="route">/api/staff/sessions/{session_id}/check-in-code.png</a></h4>
+<ul><li><strong>权限</strong>：同上；请求头可带 <code>X-Check-In-Token</code>，保证图片内容与刚签发的 token 一致。</li><li>返回 <code>image/png</code>，禁止缓存；无效或过期 token 返回 400。</li></ul>
+</section>
+<h3 id="23-7-员工扫描会员码签到">23.7 员工扫描会员码签到<a class="anchor" href="#23-7-员工扫描会员码签到" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="post /api/staff/check-in/scan">
+<h4 id="post-api-staff-check-in-scan"><span class="method method-post">POST</span><a href="#post-api-staff-check-in-scan" class="route">/api/staff/check-in/scan</a></h4>
+<ul><li><strong>权限</strong>：<code>checkin.write</code> 或 <code>bookings.write</code>；<strong>Body</strong>：<code>{ &quot;token&quot;: &quot;YYM1...&quot;, &quot;session_id&quot;: 可选 }</code>。</li><li>自动匹配当前预约并消课；多个候选返回 <code>requires_selection=true</code> 和 <code>choices</code>，客户端必须用原 token 加 <code>session_id</code> 再请求。</li><li>教练查询与匹配均限定本人团课，无法借扫码操作其他课程。</li><li>重复扫码返回 <code>already_checked_in=true</code>，不会重复扣次；私教/评估结果会标记 <code>requires_revenue</code>。</li></ul>
+</section>
+<h3 id="23-8-名单手动签到消课">23.8 名单手动签到消课<a class="anchor" href="#23-8-名单手动签到消课" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="post /api/staff/bookings/{booking_id}/check-in">
+<h4 id="post-api-staff-bookings-booking-id-check-in"><span class="method method-post">POST</span><a href="#post-api-staff-bookings-booking-id-check-in" class="route">/api/staff/bookings/{booking_id}/check-in</a></h4>
+<ul><li><strong>权限</strong>：<code>checkin.write</code> 或 <code>bookings.write</code>；教练仅本人团课。</li><li>复用统一状态机匹配自有卡、共享卡或体验券，返回到店提醒和营收待办状态。</li></ul>
+</section>
+<h3 id="23-9-取消签到">23.9 取消签到<a class="anchor" href="#23-9-取消签到" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="post /api/staff/bookings/{booking_id}/undo-check-in">
+<h4 id="post-api-staff-bookings-booking-id-undo-check-in"><span class="method method-post">POST</span><a href="#post-api-staff-bookings-booking-id-undo-check-in" class="route">/api/staff/bookings/{booking_id}/undo-check-in</a></h4>
+<ul><li><strong>权限</strong>：<code>bookings.write</code>；教练默认无权限。</li><li>返还原卡权益、冲销相关营收并恢复待签到状态。</li></ul>
+</section>
+<h3 id="23-10-取消预约或标记爽约">23.10 取消预约或标记爽约<a class="anchor" href="#23-10-取消预约或标记爽约" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="post /api/staff/bookings/{booking_id}/action">
+<h4 id="post-api-staff-bookings-booking-id-action"><span class="method method-post">POST</span><a href="#post-api-staff-bookings-booking-id-action" class="route">/api/staff/bookings/{booking_id}/action</a></h4>
+<ul><li><strong>权限</strong>：<code>bookings.write</code>；<strong>Body</strong>：<code>{ &quot;action&quot;: &quot;cancel&quot; }</code> 或 <code>{ &quot;action&quot;: &quot;no_show&quot; }</code>。</li><li>取消预约会通知会员；其他 action 返回 400。</li></ul>
+</section>
+<h3 id="23-11-代客添加预约">23.11 代客添加预约<a class="anchor" href="#23-11-代客添加预约" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="post /api/staff/sessions/{session_id}/bookings">
+<h4 id="post-api-staff-sessions-session-id-bookings"><span class="method method-post">POST</span><a href="#post-api-staff-sessions-session-id-bookings" class="route">/api/staff/sessions/{session_id}/bookings</a></h4>
+<ul><li><strong>权限</strong>：<code>bookings.write</code>；<strong>Body</strong>：<code>{ &quot;member_id&quot;: 1, &quot;notes&quot;: &quot;选填&quot; }</code>。</li><li>校验会员、课程状态、重复预约和容量，操作日志来源为 <code>staff_mobile</code>。</li></ul>
+</section>
+<h3 id="23-12-搜索会员">23.12 搜索会员<a class="anchor" href="#23-12-搜索会员" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/staff/members">
+<h4 id="get-api-staff-members"><span class="method method-get">GET</span><a href="#get-api-staff-members" class="route">/api/staff/members</a></h4>
+<ul><li><strong>权限</strong>：<code>members.view</code>；<strong>Query</strong>：<code>q</code>，支持姓名、英文名、手机号，最多返回 30 条。</li><li>教练只能搜索本人课程相关会员，手机号脱敏。</li></ul>
+</section>
+<h3 id="23-13-新建会员档案">23.13 新建会员档案<a class="anchor" href="#23-13-新建会员档案" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="post /api/staff/members">
+<h4 id="post-api-staff-members"><span class="method method-post">POST</span><a href="#post-api-staff-members" class="route">/api/staff/members</a></h4>
+<ul><li><strong>权限</strong>：<code>members.write</code>；<strong>Body</strong>：<code>name</code>、<code>phone</code>、可选 <code>name_en</code>。</li><li>手机号必须唯一且符合 11 位手机号格式；重复时提示先搜索选择。</li></ul>
+</section>
+<h3 id="23-14-会员移动工作档案">23.14 会员移动工作档案<a class="anchor" href="#23-14-会员移动工作档案" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/staff/members/{member_id}">
+<h4 id="get-api-staff-members-member-id"><span class="method method-get">GET</span><a href="#get-api-staff-members-member-id" class="route">/api/staff/members/{member_id}</a></h4>
+<ul><li><strong>权限</strong>：<code>members.view</code>；教练仅限本人课程相关会员。</li><li>返回精简资料、有效/待开卡/冻结卡、体验券、会员提醒和最近 50 条跟进记录。</li></ul>
+</section>
+<h3 id="23-15-新增私教或跟进记录">23.15 新增私教或跟进记录<a class="anchor" href="#23-15-新增私教或跟进记录" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="post /api/staff/members/{member_id}/records">
+<h4 id="post-api-staff-members-member-id-records"><span class="method method-post">POST</span><a href="#post-api-staff-members-member-id-records" class="route">/api/staff/members/{member_id}/records</a></h4>
+<ul><li><strong>权限</strong>：<code>records.write</code>；<strong>Body</strong>：<code>record_type</code>、<code>title</code>、<code>content</code>、<code>record_date</code>，前台可选 <code>teacher_id</code>。</li><li>教练的 <code>teacher_id</code> 由服务端强制设为本人，不能代其他教练填写。</li></ul>
+</section>
+<h3 id="23-16-修改跟进记录">23.16 修改跟进记录<a class="anchor" href="#23-16-修改跟进记录" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="patch /api/staff/records/{record_id}">
+<h4 id="patch-api-staff-records-record-id"><span class="method method-patch">PATCH</span><a href="#patch-api-staff-records-record-id" class="route">/api/staff/records/{record_id}</a></h4>
+<ul><li><strong>权限</strong>：<code>records.write</code>；可修改 <code>record_type / title / content / record_date</code>。</li><li>教练只能修改本人填写且与本人课程会员相关的记录。</li></ul>
+</section>
+<h3 id="23-17-卡预约订单预览与核销">23.17 卡预约订单预览与核销<a class="anchor" href="#23-17-卡预约订单预览与核销" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/staff/orders/preview">
+<h4 id="get-api-staff-orders-preview"><span class="method method-get">GET</span><a href="#get-api-staff-orders-preview" class="route">/api/staff/orders/preview</a></h4>
+<ul><li><strong>权限</strong>：<code>revenue.write</code>；<strong>Query</strong>：<code>code=电子码</code>。</li><li>返回订单与 <code>can_redeem</code>，供确认会员、产品、金额和状态；不会更改订单。</li></ul>
+</section>
+<section class="endpoint" data-search="post /api/staff/orders/redeem">
+<h4 id="post-api-staff-orders-redeem"><span class="method method-post">POST</span><a href="#post-api-staff-orders-redeem" class="route">/api/staff/orders/redeem</a></h4>
+<ul><li><strong>权限</strong>：<code>revenue.write</code>；<strong>Body</strong>：<code>{ &quot;redemption_code&quot;: &quot;...&quot; }</code>。</li><li>与电脑后台共用原子核销逻辑，确认后开卡；同一电子码不能重复核销。</li></ul>
+</section>
+<h3 id="23-18-私教或评估消课营收入账">23.18 私教或评估消课营收入账<a class="anchor" href="#23-18-私教或评估消课营收入账" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="post /api/staff/bookings/{booking_id}/revenue">
+<h4 id="post-api-staff-bookings-booking-id-revenue"><span class="method method-post">POST</span><a href="#post-api-staff-bookings-booking-id-revenue" class="route">/api/staff/bookings/{booking_id}/revenue</a></h4>
+<ul><li><strong>权限</strong>：<code>revenue.write</code>；<strong>Body</strong>：<code>amount</code>、<code>payment_method</code>、可选 <code>note</code>。</li><li>与电脑后台共用营收服务；重复入账返回 409，取消签到会按既有规则冲销。</li></ul>
+</section>
+<h3 id="23-19-微信订阅消息模板与日志">23.19 微信订阅消息模板与日志<a class="anchor" href="#23-19-微信订阅消息模板与日志" aria-label="链接到此节">#</a></h3>
+<p>微信模板不单独新增管理接口，复用 <code>GET /api/admin/settings</code> 和 <code>PUT /api/admin/settings</code> 的四个字段：</p>
+<ul><li><code>wechat_template_booking</code></li><li><code>wechat_template_cancel</code></li><li><code>wechat_template_reminder</code></li><li><code>wechat_template_card_expiry</code></li></ul>
+<p>预约/取消/课前模板字段约定为 <code>thing1</code> 课程、<code>time2</code> 时间、<code>thing3</code> 教室、<code>phrase4</code> 状态；卡到期模板为 <code>thing1</code> 卡名、<code>date2</code> 到期日、<code>phrase3</code> 状态、<code>thing4</code> 会员名。发送成功与失败写入 <code>wechat_message_logs</code>，同时写入操作日志 <code>category=wechat_message</code>，包含原因但不包含完整 openid。消息发送失败不会回滚预约、取消、签到或开卡。</p>
+      <footer class="docs-footer"><span>音昱 Wellness · API v1.0.0 · 225 个业务接口</span><span><a href="/help.html">系统操作指南</a> · <a href="/openapi.json">OpenAPI 3</a> · 文档源：<a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md">docs/API.md</a></span></footer>
     </main>
   </div>
   <script>

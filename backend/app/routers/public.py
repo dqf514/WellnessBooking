@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from ..booking_notice import booking_notice
 from ..booking_service import create_booking, transition_booking
 from ..category_service import tax_rate as category_tax_rate
+from ..checkin_service import qr_png
 from ..database import get_db
 from ..deps import _payload, bearer, get_current_member
 from ..log_util import audit
@@ -19,6 +20,7 @@ from ..security import create_access_token, create_wechat_ticket, read_wechat_ti
 from ..serializers import booking_dict, card_dict, course_dict, member_booking_dict, member_dict, product_dict, session_dict, teacher_dict, transaction_dict
 from ..sms_service import notify_booking, send_otp, verify_otp
 from ..upload_service import remove_upload, save_image
+from ..wechat_message_service import notification_options, save_subscriptions
 from ..wechat_service import WechatError, code_to_session, phone_by_code, phone_by_encrypted_data, wechat_enabled
 from ..utils import add_days, as_int, clean_payload, session_datetime, today, valid_date, valid_phone
 
@@ -272,6 +274,83 @@ def member_me(db: Session = Depends(get_db), member: Member = Depends(get_curren
     return {"member": member_dict(member), "cards": [card_dict(card) for card in [*own_cards, *shared]], "vouchers": [voucher_dict(row) for row in vouchers], "bookings": [member_booking_dict(row) for row in bookings], "transactions": [transaction_dict(row) for row in transactions]}
 
 
+def _member_card_payload(db: Session, member: Member) -> dict:
+    shared = db.query(MemberCard).options(joinedload(MemberCard.product), selectinload(MemberCard.shares)).join(MemberCardShare, MemberCardShare.card_id == MemberCard.id).filter(MemberCardShare.member_id == member.id, MemberCardShare.deleted_at.is_(None), MemberCard.deleted_at.is_(None)).all()
+    vouchers = db.query(ExperienceVoucher).filter(ExperienceVoucher.member_id == member.id, ExperienceVoucher.status == "active", ExperienceVoucher.deleted_at.is_(None)).all()
+    own_cards = db.query(MemberCard).options(joinedload(MemberCard.product), selectinload(MemberCard.shares)).filter(MemberCard.member_id == member.id).all()
+    return {"cards": [card_dict(card) for card in [*own_cards, *shared]], "vouchers": [voucher_dict(row) for row in vouchers]}
+
+
+@router.get("/me/summary")
+def member_summary(db: Session = Depends(get_db), member: Member = Depends(get_current_member)):
+    upcoming = db.query(Booking).options(
+        joinedload(Booking.session).joinedload(ClassSession.course),
+        joinedload(Booking.session).joinedload(ClassSession.teacher),
+        joinedload(Booking.session).joinedload(ClassSession.room),
+        joinedload(Booking.member_card).joinedload(MemberCard.product),
+    ).join(ClassSession, Booking.session_id == ClassSession.id).filter(
+        Booking.member_id == member.id,
+        Booking.status == "booked",
+        Booking.deleted_at.is_(None),
+        ClassSession.deleted_at.is_(None),
+        ClassSession.session_date >= today(),
+    ).order_by(ClassSession.session_date, ClassSession.start_time, Booking.id).all()
+    upcoming = [row for row in upcoming if session_datetime(row.session.session_date, row.session.start_time) >= datetime.now()]
+    orders = db.query(Transaction).filter(Transaction.member_id == member.id, Transaction.kind == "purchase", Transaction.redemption_code.is_not(None), Transaction.status == "pending", Transaction.deleted_at.is_(None)).order_by(Transaction.occurred_at.desc()).all()
+    return {"member": member_dict(member), **_member_card_payload(db, member), "bookings": [member_booking_dict(row) for row in upcoming], "orders": [transaction_dict(row) for row in orders]}
+
+
+@router.get("/me/bookings")
+def member_bookings(page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=50), db: Session = Depends(get_db), member: Member = Depends(get_current_member)):
+    query = db.query(Booking).options(
+        joinedload(Booking.session).joinedload(ClassSession.course),
+        joinedload(Booking.session).joinedload(ClassSession.teacher),
+        joinedload(Booking.session).joinedload(ClassSession.room),
+        joinedload(Booking.member_card).joinedload(MemberCard.product),
+    ).filter(Booking.member_id == member.id, Booking.deleted_at.is_(None))
+    total = query.count()
+    pages = max(1, (total + page_size - 1) // page_size)
+    current = min(page, pages)
+    rows = query.order_by(Booking.booked_at.desc(), Booking.id.desc()).offset((current - 1) * page_size).limit(page_size).all()
+    return {"items": [member_booking_dict(row) for row in rows], "total": total, "page": current, "pages": pages, "page_size": page_size}
+
+
+@router.get("/me/transactions")
+def member_transactions(page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=50), db: Session = Depends(get_db), member: Member = Depends(get_current_member)):
+    query = db.query(Transaction).filter(Transaction.member_id == member.id, Transaction.deleted_at.is_(None))
+    total = query.count()
+    pages = max(1, (total + page_size - 1) // page_size)
+    current = min(page, pages)
+    rows = query.order_by(Transaction.occurred_at.desc(), Transaction.id.desc()).offset((current - 1) * page_size).limit(page_size).all()
+    return {"items": [transaction_dict(row) for row in rows], "total": total, "page": current, "pages": pages, "page_size": page_size}
+
+
+@router.get("/me/notification-options")
+def member_notification_options(db: Session = Depends(get_db), member: Member = Depends(get_current_member)):
+    return notification_options(db, member)
+
+
+@router.post("/me/subscriptions")
+def member_subscriptions(payload: dict = Body(...), db: Session = Depends(get_db), member: Member = Depends(get_current_member)):
+    subscriptions = payload.get("subscriptions")
+    if not isinstance(subscriptions, list) or not subscriptions:
+        raise HTTPException(400, "没有需要保存的订阅授权")
+    if not member.wx_openid:
+        wechat_code = str(payload.get("wechat_code", "")).strip()
+        if not wechat_code:
+            raise HTTPException(400, "请先使用微信一键登录绑定会员账号，再授权订阅消息")
+        try:
+            session = code_to_session(wechat_code)
+        except WechatError as exc:
+            raise HTTPException(400, f"微信身份验证失败：{exc}") from None
+        member.wx_openid = session["openid"]
+        member.wx_unionid = session.get("unionid") or ""
+    try:
+        return save_subscriptions(db, member, subscriptions[:10], str(payload.get("request_id", "")))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from None
+
+
 @router.patch("/me/profile")
 def member_update_profile(payload: dict = Body(...), db: Session = Depends(get_db), member: Member = Depends(get_current_member)):
     """会员自助维护姓名与生日；手机号变更走原号 + 新号双验证码流程。"""
@@ -428,6 +507,16 @@ def create_order(payload: dict = Body(...), db: Session = Depends(get_db), membe
     db.commit()
     db.refresh(row)
     return transaction_dict(row)
+
+
+@router.get("/orders/{order_id}/code.png")
+def order_redemption_code_png(order_id: int, db: Session = Depends(get_db), member: Member = Depends(get_current_member)):
+    order = db.query(Transaction).filter(Transaction.id == order_id, Transaction.member_id == member.id, Transaction.deleted_at.is_(None)).first()
+    if not order or not order.redemption_code:
+        raise HTTPException(404, "卡预约不存在")
+    if order.status != "pending":
+        raise HTTPException(400, "仅待到店支付的卡预约可以出示核销码")
+    return Response(content=qr_png(order.redemption_code), media_type="image/png", headers={"Cache-Control": "no-store"})
 
 
 @router.delete("/orders/{order_id}")

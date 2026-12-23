@@ -156,6 +156,7 @@ def require_interactive_admin(request: Request, user: User = Depends(get_current
 require_dashboard = require_capability("dashboard.view")
 require_bookings_view = require_capability("bookings.view")
 require_bookings_write = require_capability("bookings.write")
+require_checkin_write = require_capability_any("bookings.write", "checkin.write")
 require_members_view = require_capability("members.view")
 require_members_write = require_capability("members.write")
 require_records_write = require_capability("records.write")

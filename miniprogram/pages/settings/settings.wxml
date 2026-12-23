@@ -42,6 +42,16 @@
     </view>
   </view>
 
+  <view wx:if="{{logged}}" class="card notification-settings">
+    <view class="card-head"><text class="card-title">{{t.notifyTitle}}</text><text class="card-sub">{{t.notifySubtitle}}</text></view>
+    <view class="setting-row" wx:for="{{notificationItems}}" wx:key="kind">
+      <text class="setting-label">{{item.label}}</text>
+      <text class="setting-text">{{item.configured ? (item.subscribed_count > 0 ? t.notifyReady + ' · ' + item.subscribed_count : t.notifyNotReady) : t.notifyOff}}</text>
+    </view>
+    <button class="btn btn-outline btn-block" loading="{{notifyBusy}}" disabled="{{notifyBusy}}" bindtap="requestNotifications">{{t.notifyAction}}</button>
+    <text class="notification-note">{{t.notifyNote}}</text>
+  </view>
+
   <!-- 软件版本信息 -->
   <view class="card">
     <view class="card-head"><text class="card-title">{{t.setVersionTitle}}</text></view>
@@ -63,4 +73,9 @@
     <view class="btn-ico"><view class="ico ico-user"><view class="ico-user-head"></view><view class="ico-user-body"></view></view></view>
     {{t.signInPhone}}
   </button>
+
+  <view class="staff-settings-entry" bindtap="goStaff">
+    <view><view class="staff-settings-title">员工工作台</view><view class="staff-settings-sub">{{staffUser ? (staffUser.full_name || staffUser.username) + ' · 已进入员工模式' : '前台、教练与管理人员专用，需要员工账号验证'}}</view></view>
+    <text class="staff-chevron">›</text>
+  </view>
 </view>

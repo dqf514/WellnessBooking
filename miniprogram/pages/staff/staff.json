@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "员工工作台",
+  "navigationBarBackgroundColor": "#173f35",
+  "navigationBarTextStyle": "white",
+  "enablePullDownRefresh": true
+}

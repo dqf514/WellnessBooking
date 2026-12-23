@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "课程与预约名单",
+  "navigationBarBackgroundColor": "#173f35",
+  "navigationBarTextStyle": "white",
+  "enablePullDownRefresh": true
+}

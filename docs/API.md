@@ -1,8 +1,8 @@
 # 音昱 Wellness API 对接文档
 
-> 版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 **201 个 HTTP 接口**。
+> 版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 **225 个 HTTP 接口**。
 >
-> 文档更新：2026-12-23 · 功能基线：预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税、结账方式词典与挂账、会员导出按卡课产品细化、教室安排长图与 Excel 导出、教室总览拖动改约、排课预约者名单与取消预约并删除排课、会员卡专属权益（指定卡课产品）、课程关联卡课产品、零售商品与出入库结算、5D 课程入账类别。
+> 文档更新：2026-12-23 · 功能基线：预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税、结账方式词典与挂账、会员导出按卡课产品细化、教室安排长图与 Excel 导出、教室总览拖动改约、排课预约者名单与取消预约并删除排课、会员卡专属权益（指定卡课产品）、课程关联卡课产品、零售商品与出入库结算、5D 课程入账类别、员工移动工作台、双向扫码签到、卡预约移动核销、教练本人课程与跟进、零售移动结算、微信订阅消息及会员历史分页。
 >
 > 在线交互文档：`/docs`（Swagger UI）、`/redoc`（ReDoc）；原始 OpenAPI 3 定义：`/openapi.json`。接口路径、方法、参数和实时响应结构以同版本 `/openapi.json` 为最终依据。
 
@@ -47,7 +47,7 @@ Token 类型为 JWT，签名算法 HS256；有效期默认 10080 分钟（7 天�
 | 财务 | `products.write`、`finance.write` | `admin`、`finance` |
 | 管理员 | `settings.write` | 仅 `admin` |
 
-权限在服务端强制执行，隐藏前端菜单并不等于接口授权。`teacher` 和 `viewer` 虽可读取业务数据，但不能执行写操作。
+权限在服务端强制执行，隐藏前端菜单并不等于接口授权。`viewer` 只能读取业务数据；`teacher` 除跟进记录外，还可在员工移动接口中签到本人团课，不能操作其他教练课程、私教/评估、排课、取消签到或财务。
 
 ### 1.4 角色能力矩阵
 
@@ -57,7 +57,8 @@ Token 类型为 JWT，签名算法 HS256；有效期默认 10080 分钟（7 天�
 | --- | --- | --- | --- | --- | --- | --- |
 | `dashboard.view` | 查看今日课程、预约与本月营收概览 | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `bookings.view` | 查看团课、私教与工作坊的预约名单 | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `bookings.write` | 新建排课、代客预约、签到、取消与爽约处理 | ✓ | — | ✓ | — | — |
+| `bookings.write` | 新建排课、代客预约、取消签到、取消与爽约处理 | ✓ | — | ✓ | — | — |
+| `checkin.write` | 移动扫码与手动签到；教练仅限本人团课 | ✓ | — | ✓ | ✓ | — |
 | `members.view` | 查看会员档案、卡权益与跟进记录 | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `members.write` | 新建与修改会员资料、附件与爽约限制 | ✓ | — | ✓ | — | — |
 | `records.write` | 书写私教与跟进记录 | ✓ | — | ✓ | ✓ | — |
@@ -367,7 +368,7 @@ curl -X POST "$API/api/auth/login" \
 - 新密码至少 8 位；原密码错误返回 `400`。
 - **响应**：`{ "ok": true }`。只更新当前 Token 对应员工。
 
-## 4. 会员端接口（25）
+## 4. 会员端接口（31）
 
 ### 4.1 会员端初始化数据
 
@@ -605,6 +606,50 @@ curl -H "Authorization: Bearer <会员令牌>" \
 - **响应**：`{ ok: true }`。
 - 小程序在微信授权手机号失败时调用，把客户端看到的原始报错落到后台操作日志（分类 `wechat`），方便场馆排查是「用户拒绝」「接口未开通」还是「票据失效」。该接口不返回任何会员信息，也不参与登录判断。
 - `stage` 超过 40 字符会被截断，`message` 超过 200 字符会被截断；`message` 为空时不写日志。
+
+### 4.26 会员首页与个人中心摘要
+
+#### GET /api/public/me/summary
+
+- **权限**：会员；返回会员资料、有效卡与体验券、尚未开始的预约，以及待核销卡预约。
+- 首页和「我的」首屏使用此接口，避免每次读取全部历史记录。
+
+### 4.27 会员预约历史分页
+
+#### GET /api/public/me/bookings
+
+- **权限**：会员；**Query**：`page`（默认 1）、`page_size`（默认 20，最大 50）。
+- 按预约时间倒序返回 `items / total / page / pages / page_size`，只能读取本人记录。
+
+### 4.28 会员交易历史分页
+
+#### GET /api/public/me/transactions
+
+- **权限**：会员；分页参数与预约历史一致，按发生时间倒序返回本人交易。
+
+### 4.29 微信订阅消息配置与授权状态
+
+#### GET /api/public/me/notification-options
+
+- **权限**：会员；返回预约成功、取消、课前提醒、卡到期提醒四类的 `template_id / configured / subscribed_count`。
+- 模板 ID 由管理员在「系统设置 → 场馆与预约 → 微信订阅消息模板」维护；未配置时对应通知仍只走短信。
+
+### 4.30 保存微信订阅授权
+
+#### POST /api/public/me/subscriptions
+
+- **权限**：会员；**Body**：
+  `{ "request_id": "客户端本次唯一编号", "wechat_code": "wx.login 凭证（未绑定微信时必传）", "subscriptions": [{"kind": "booking", "template_id": "..."}] }`。
+- 已绑定微信的会员可直接保存；仅用手机号登录的会员由服务端用 `wechat_code` 换取 openid 后绑定，再保存授权。
+- `kind` 支持 `booking / cancel / reminder / card_expiry`；模板必须与后台当前配置一致。
+- 一次微信授权对应一次发送额度；同一 `request_id` 重试不会重复累计授权。
+
+### 4.31 卡预约核销二维码
+
+#### GET /api/public/orders/{order_id}/code.png
+
+- **权限**：订单所属会员；仅 `pending` 订单可用，返回 `image/png` 且禁止缓存。
+- 二维码内容为订单唯一电子码。前台扫描后先预览订单，确认现场收款后再核销，扫码本身不会开卡。
 
 ## 5. 经营概览与基础元数据（2）
 
@@ -2377,3 +2422,161 @@ const dashboard = await api("/api/admin/dashboard", {
 | `5d` | 5D课程 | 6% | 5D 课程收入的手动入账与营收归类；零售结算仍统一使用零售商品税率 |
 
 `5d` 排在「企业课」之后、「杂项」之前，所以财务入账的类别筛选、手动入账下拉与报表中心的类别维度都会自动出现这两项，无需改代码。类别词典的 `5d` 税率只用于直接选择该类别的手工入账，不参与零售商品结算。
+
+
+---
+
+## 23. 员工移动工作台（18）
+
+本章接口统一使用 `/api/staff` 前缀，仅接受员工 JWT，不向 API Key 开放。员工先通过 `POST /api/auth/login-sms` 登录，再携带 `Authorization: Bearer <员工令牌>`。菜单显隐不是权限边界，服务端会逐请求检查能力和教练课程归属。
+
+### 23.1 权限与数据范围
+
+| 能力 | 前台 / 管理员 | 教练 |
+| --- | --- | --- |
+| `bookings.view` | 查看全部课程与名单 | 仅查看 `Teacher.user_id` 关联教练的本人课程 |
+| `checkin.write` 或 `bookings.write` | 团课、私教、评估扫码与手动签到 | 仅本人团课；私教/评估由前台处理 |
+| `bookings.write` | 代约、取消、爽约、取消签到 | 无 |
+| `members.view` | 搜索并查看会员工作档案 | 仅本人课程相关会员，手机号脱敏 |
+| `records.write` | 新建、修改跟进记录 | 仅本人课程相关会员，只能修改本人记录 |
+| `revenue.write` | 卡预约核销、私教/评估消课营收 | 无 |
+| `retail.view / retail.write` | 继续使用第 22 节零售接口 | 默认无 |
+
+移动端档案只返回工作所需的姓名、照片、脱敏手机号、有效卡、提醒和跟进记录，不直接返回完整后台证件号、紧急联系人、内部备注和全部财务历史。
+
+### 23.2 今日工作台
+
+#### GET /api/staff/workbench
+
+- **权限**：`bookings.view`；返回 `user`（含实际 capabilities）与今日 `sessions`。
+- 教练只返回本人课程；工作台可据 capabilities 显示扫码、会员、卡核销与零售入口。
+
+### 23.3 日期范围课程
+
+#### GET /api/staff/sessions
+
+- **权限**：`bookings.view`；**Query**：`date_from`、`date_to`、`course_type`。
+- 默认查询今天，单次最大 63 天；教练自动限定本人课程。
+
+### 23.4 课程与预约名单
+
+#### GET /api/staff/sessions/{session_id}
+
+- **权限**：`bookings.view`；教练必须为本课程授课教练。
+- 返回课程摘要与预约名单；每条预约带 `requires_revenue / revenue_posted / can_revenue / can_undo`。
+
+### 23.5 获取课程动态签到码
+
+#### GET /api/staff/sessions/{session_id}/check-in-code
+
+- **权限**：`checkin.write` 或 `bookings.write`；教练仅本人团课。
+- 返回 60 秒有效的 `YYS1...` token、刷新时间和课程摘要；签到窗口为开课前 30 分钟至课程结束。
+
+### 23.6 课程动态签到码 PNG
+
+#### GET /api/staff/sessions/{session_id}/check-in-code.png
+
+- **权限**：同上；请求头可带 `X-Check-In-Token`，保证图片内容与刚签发的 token 一致。
+- 返回 `image/png`，禁止缓存；无效或过期 token 返回 400。
+
+### 23.7 员工扫描会员码签到
+
+#### POST /api/staff/check-in/scan
+
+- **权限**：`checkin.write` 或 `bookings.write`；**Body**：`{ "token": "YYM1...", "session_id": 可选 }`。
+- 自动匹配当前预约并消课；多个候选返回 `requires_selection=true` 和 `choices`，客户端必须用原 token 加 `session_id` 再请求。
+- 教练查询与匹配均限定本人团课，无法借扫码操作其他课程。
+- 重复扫码返回 `already_checked_in=true`，不会重复扣次；私教/评估结果会标记 `requires_revenue`。
+
+### 23.8 名单手动签到消课
+
+#### POST /api/staff/bookings/{booking_id}/check-in
+
+- **权限**：`checkin.write` 或 `bookings.write`；教练仅本人团课。
+- 复用统一状态机匹配自有卡、共享卡或体验券，返回到店提醒和营收待办状态。
+
+### 23.9 取消签到
+
+#### POST /api/staff/bookings/{booking_id}/undo-check-in
+
+- **权限**：`bookings.write`；教练默认无权限。
+- 返还原卡权益、冲销相关营收并恢复待签到状态。
+
+### 23.10 取消预约或标记爽约
+
+#### POST /api/staff/bookings/{booking_id}/action
+
+- **权限**：`bookings.write`；**Body**：`{ "action": "cancel" }` 或 `{ "action": "no_show" }`。
+- 取消预约会通知会员；其他 action 返回 400。
+
+### 23.11 代客添加预约
+
+#### POST /api/staff/sessions/{session_id}/bookings
+
+- **权限**：`bookings.write`；**Body**：`{ "member_id": 1, "notes": "选填" }`。
+- 校验会员、课程状态、重复预约和容量，操作日志来源为 `staff_mobile`。
+
+### 23.12 搜索会员
+
+#### GET /api/staff/members
+
+- **权限**：`members.view`；**Query**：`q`，支持姓名、英文名、手机号，最多返回 30 条。
+- 教练只能搜索本人课程相关会员，手机号脱敏。
+
+### 23.13 新建会员档案
+
+#### POST /api/staff/members
+
+- **权限**：`members.write`；**Body**：`name`、`phone`、可选 `name_en`。
+- 手机号必须唯一且符合 11 位手机号格式；重复时提示先搜索选择。
+
+### 23.14 会员移动工作档案
+
+#### GET /api/staff/members/{member_id}
+
+- **权限**：`members.view`；教练仅限本人课程相关会员。
+- 返回精简资料、有效/待开卡/冻结卡、体验券、会员提醒和最近 50 条跟进记录。
+
+### 23.15 新增私教或跟进记录
+
+#### POST /api/staff/members/{member_id}/records
+
+- **权限**：`records.write`；**Body**：`record_type`、`title`、`content`、`record_date`，前台可选 `teacher_id`。
+- 教练的 `teacher_id` 由服务端强制设为本人，不能代其他教练填写。
+
+### 23.16 修改跟进记录
+
+#### PATCH /api/staff/records/{record_id}
+
+- **权限**：`records.write`；可修改 `record_type / title / content / record_date`。
+- 教练只能修改本人填写且与本人课程会员相关的记录。
+
+### 23.17 卡预约订单预览与核销
+
+#### GET /api/staff/orders/preview
+
+- **权限**：`revenue.write`；**Query**：`code=电子码`。
+- 返回订单与 `can_redeem`，供确认会员、产品、金额和状态；不会更改订单。
+
+#### POST /api/staff/orders/redeem
+
+- **权限**：`revenue.write`；**Body**：`{ "redemption_code": "..." }`。
+- 与电脑后台共用原子核销逻辑，确认后开卡；同一电子码不能重复核销。
+
+### 23.18 私教或评估消课营收入账
+
+#### POST /api/staff/bookings/{booking_id}/revenue
+
+- **权限**：`revenue.write`；**Body**：`amount`、`payment_method`、可选 `note`。
+- 与电脑后台共用营收服务；重复入账返回 409，取消签到会按既有规则冲销。
+
+### 23.19 微信订阅消息模板与日志
+
+微信模板不单独新增管理接口，复用 `GET /api/admin/settings` 和 `PUT /api/admin/settings` 的四个字段：
+
+- `wechat_template_booking`
+- `wechat_template_cancel`
+- `wechat_template_reminder`
+- `wechat_template_card_expiry`
+
+预约/取消/课前模板字段约定为 `thing1` 课程、`time2` 时间、`thing3` 教室、`phrase4` 状态；卡到期模板为 `thing1` 卡名、`date2` 到期日、`phrase3` 状态、`thing4` 会员名。发送成功与失败写入 `wechat_message_logs`，同时写入操作日志 `category=wechat_message`，包含原因但不包含完整 openid。消息发送失败不会回滚预约、取消、签到或开卡。

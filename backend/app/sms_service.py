@@ -13,6 +13,7 @@ from .log_util import sms_log
 from .models import AppSettings, Booking, ClassSession, SmsOtpCode, SmsSendLog, SmsSettings
 from .security import hash_otp
 from .sms_gateway import send_sms_batch
+from .wechat_message_service import send_booking_message
 
 DEFAULT_BOOKING = "尊敬的{name}，您已预约{course}：{date} {time}，教室{room}。如需取消请在开课前操作。"
 DEFAULT_CANCEL = "尊敬的{name}，您于{date} {time}的{course}预约已取消。"
@@ -165,18 +166,22 @@ def _render(template: str, booking: Booking) -> str:
 
 
 def notify_booking(db: Session, booking: Booking, cancelled: bool = False, reminder: bool = False) -> dict:
+    wechat_kind = "cancel" if cancelled else "reminder" if reminder else "booking"
+    wechat_result = send_booking_message(db, booking, wechat_kind)
     settings = get_settings(db)
     if cancelled and not settings.notify_cancel:
-        return {"sent": False, "reason": "notify_cancel_disabled"}
+        return {"sent": False, "reason": "notify_cancel_disabled", "wechat": wechat_result}
     if reminder and not settings.notify_reminder:
-        return {"sent": False, "reason": "notify_reminder_disabled"}
+        return {"sent": False, "reason": "notify_reminder_disabled", "wechat": wechat_result}
     if not cancelled and not reminder and not settings.notify_booking:
-        return {"sent": False, "reason": "notify_booking_disabled"}
+        return {"sent": False, "reason": "notify_booking_disabled", "wechat": wechat_result}
     template = settings.template_cancel if cancelled else settings.template_reminder if reminder else settings.template_booking
     fallback = DEFAULT_CANCEL if cancelled else DEFAULT_REMINDER if reminder else DEFAULT_BOOKING
     template = re.sub(r"^【[^】]*】\s*", "", (template or fallback).strip())
     content = f"{settings.signature_prefix}{_render(template, booking)}"
-    return deliver(db, purpose="booking_cancel" if cancelled else "class_reminder" if reminder else "booking_success", phone=booking.member.phone, content=content, booking_id=booking.id)
+    result = deliver(db, purpose="booking_cancel" if cancelled else "class_reminder" if reminder else "booking_success", phone=booking.member.phone, content=content, booking_id=booking.id)
+    result["wechat"] = wechat_result
+    return result
 
 
 # 课前提醒的失败重试策略：内容被拦截（黑词、签名不合规等）不再重试；

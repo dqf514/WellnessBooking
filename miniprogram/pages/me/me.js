@@ -1,7 +1,26 @@
-const { request, uploadImage, absolute, getToken, clearToken } = require("../../utils/api");
+const { request, uploadImage, downloadBinary, cleanupQrFiles, absolute, getToken, clearToken } = require("../../utils/api");
 const format = require("../../utils/format");
 const i18n = require("../../utils/i18n");
 const privacy = require("../../utils/privacy");
+
+function bookingView(row, t) {
+  return Object.assign({}, row, {
+    courseName: i18n.pick(row.course_name, row.course_name_en),
+    teacherName: i18n.pick(row.teacher_name, row.teacher_name_en),
+    roomName: i18n.pick(row.room_name, row.room_name_en),
+    cardLabel: row.card_name === "免费体验券" ? t.meVoucher : row.card_name,
+    statusLabel: format.bookingStatusLabel(row.status),
+    canCancel: (row.status === "booked" || row.status === "checked_in") && !format.isPast({ session_date: row.session_date, start_time: row.start_time }),
+  });
+}
+
+function orderView(row) {
+  return Object.assign({}, row, {
+    productName: i18n.pick(row.product_name, row.product_name_en),
+    statusLabel: format.orderStatusLabel(row.status),
+    amountLabel: format.money(row.amount),
+  });
+}
 
 Page({
   data: {
@@ -32,6 +51,12 @@ Page({
     codeSent: false,
     privacyNeed: false,
     busy: false,
+    orderCodePath: "",
+    orderCodeOrder: null,
+    historyPage: 1,
+    historyPages: 1,
+    orderPage: 1,
+    orderPages: 1,
   },
 
   onShow() {
@@ -56,45 +81,36 @@ Page({
   async load() {
     this.setData({ loading: true, error: "" });
     try {
-      const me = await request({ url: "/api/public/me", auth: true });
-      const bookings = (me.bookings || []).map((row) => ({
-        ...row,
-        courseName: i18n.pick(row.course_name, row.course_name_en),
-        teacherName: i18n.pick(row.teacher_name, row.teacher_name_en),
-        roomName: i18n.pick(row.room_name, row.room_name_en),
-        // 后端把「免费体验券」直接写进了卡名，英文语言下换成对应词条。
-        cardLabel: row.card_name === "免费体验券" ? this.data.t.meVoucher : row.card_name,
-        statusLabel: format.bookingStatusLabel(row.status),
-        canCancel: (row.status === "booked" || row.status === "checked_in") && !format.isPast({ session_date: row.session_date, start_time: row.start_time }),
-      }));
-      const orders = (me.transactions || [])
-        .filter((row) => row.kind === "purchase" && row.redemption_code)
-        .map((row) => ({
-          ...row,
-          productName: i18n.pick(row.product_name, row.product_name_en),
-          statusLabel: format.orderStatusLabel(row.status),
-          amountLabel: format.money(row.amount),
-        }));
+      const [me, bookingResult, transactionResult] = await Promise.all([
+        request({ url: "/api/public/me/summary", auth: true }),
+        request({ url: "/api/public/me/bookings?page=1&page_size=20", auth: true }),
+        request({ url: "/api/public/me/transactions?page=1&page_size=20", auth: true }),
+      ]);
+      const upcoming = (me.bookings || []).map((row) => bookingView(row, this.data.t));
+      const upcomingIds = upcoming.map((row) => row.id);
+      const history = (bookingResult.items || []).map((row) => bookingView(row, this.data.t)).filter((row) => !upcomingIds.includes(row.id));
+      const orders = (transactionResult.items || []).filter((row) => row.kind === "purchase" && row.redemption_code).map(orderView);
       const cards = (me.cards || []).filter((row) => ["active", "pending", "frozen"].includes(row.display_status)).map((row) => ({
         ...row,
         productName: i18n.pick(row.product_name, row.product_name_en),
         statusLabel: format.cardStatusLabel(row),
         sharedNames: (row.shared_with || []).map((item) => item.name).join(i18n.isEnglish() ? ", " : "、"),
       }));
-      const vouchers = (me.vouchers || []).map((row) => ({
-        ...row,
-        typeLabel: format.courseTypeLabel(row.course_type),
-      }));
+      const vouchers = (me.vouchers || []).map((row) => ({ ...row, typeLabel: format.courseTypeLabel(row.course_type) }));
       this.setData({
         member: me.member,
         photoUrl: absolute(me.member.photo_url),
         cards,
         vouchers,
-        bookings,
-        upcoming: bookings.filter((row) => row.canCancel),
-        history: bookings.filter((row) => !row.canCancel),
+        bookings: [...upcoming, ...history],
+        upcoming,
+        history,
         orders,
-        transactions: me.transactions || [],
+        transactions: transactionResult.items || [],
+        historyPage: bookingResult.page || 1,
+        historyPages: bookingResult.pages || 1,
+        orderPage: transactionResult.page || 1,
+        orderPages: transactionResult.pages || 1,
         name: me.member.name || "",
         birthDate: me.member.birth_date || "",
         phone: me.member.phone || "",
@@ -104,6 +120,36 @@ Page({
         clearToken();
         this.setData({ logged: false });
       }
+      this.setData({ error: err.message });
+    } finally {
+      this.setData({ loading: false });
+    }
+  },
+
+  async loadMoreHistory() {
+    if (this.data.loading || this.data.historyPage >= this.data.historyPages) return;
+    this.setData({ loading: true, error: "" });
+    try {
+      const result = await request({ url: `/api/public/me/bookings?page=${this.data.historyPage + 1}&page_size=20`, auth: true });
+      const existing = this.data.bookings.map((row) => row.id);
+      const additions = (result.items || []).map((row) => bookingView(row, this.data.t)).filter((row) => !existing.includes(row.id));
+      this.setData({ history: [...this.data.history, ...additions], bookings: [...this.data.bookings, ...additions], historyPage: result.page, historyPages: result.pages });
+    } catch (err) {
+      this.setData({ error: err.message });
+    } finally {
+      this.setData({ loading: false });
+    }
+  },
+
+  async loadMoreOrders() {
+    if (this.data.loading || this.data.orderPage >= this.data.orderPages) return;
+    this.setData({ loading: true, error: "" });
+    try {
+      const result = await request({ url: `/api/public/me/transactions?page=${this.data.orderPage + 1}&page_size=20`, auth: true });
+      const existing = this.data.orders.map((row) => row.id);
+      const additions = (result.items || []).filter((row) => row.kind === "purchase" && row.redemption_code && !existing.includes(row.id)).map(orderView);
+      this.setData({ orders: [...this.data.orders, ...additions], transactions: [...this.data.transactions, ...(result.items || [])], orderPage: result.page, orderPages: result.pages });
+    } catch (err) {
       this.setData({ error: err.message });
     } finally {
       this.setData({ loading: false });
@@ -294,6 +340,25 @@ Page({
     if (!booking) return;
     const text = `${booking.courseName}\n${booking.session_date} ${booking.start_time}-${booking.end_time}\n${booking.teacherName} · ${booking.roomName}`;
     wx.setClipboardData({ data: text, success: () => wx.showToast({ title: this.data.t.copied, icon: "success" }) });
+  },
+
+  async openOrderCode(event) {
+    const order = this.data.orders.find((row) => row.id === Number(event.currentTarget.dataset.id));
+    if (!order || order.status !== "pending" || this.data.busy) return;
+    this.setData({ busy: true, error: "" });
+    try {
+      const orderCodePath = await downloadBinary(`/api/public/orders/${order.id}/code.png`, `order-${order.id}-${Date.now()}.png`);
+      this.setData({ orderCodePath, orderCodeOrder: order });
+      cleanupQrFiles(orderCodePath);
+    } catch (err) {
+      this.setData({ error: err.message });
+    } finally {
+      this.setData({ busy: false });
+    }
+  },
+
+  closeOrderCode() {
+    this.setData({ orderCodePath: "", orderCodeOrder: null });
   },
 
   async cancelOrder(event) {

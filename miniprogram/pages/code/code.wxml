@@ -19,6 +19,12 @@
     <button class="btn btn-outline btn-block" bindtap="manualRefresh" disabled="{{loading}}">{{t.codeManual}}</button>
   </view>
 
+  <view class="card member-scan-course">
+    <view class="card-head"><text class="card-title">{{t.codeScanTitle}}</text></view>
+    <text class="card-sub member-scan-text">{{t.codeScanText}}</text>
+    <button class="btn btn-primary btn-block" loading="{{scanning}}" disabled="{{scanning}}" bindtap="scanCourse">{{t.codeScanAction}}</button>
+  </view>
+
   <view class="card">
     <view class="card-head"><text class="card-title">{{t.codeGuide}}</text></view>
     <text class="tip-line">{{t.codeTip1}}</text>

@@ -13,7 +13,7 @@ from .booking_service import transition_booking
 from .config import JWT_SECRET
 from .log_util import audit
 from .membership_service import due_reminders
-from .models import Booking, ClassSession, Member, User
+from .models import Booking, ClassSession, Course, Member, User
 from .serializers import booking_dict, member_dict, session_dict
 from .utils import session_datetime, today
 
@@ -117,6 +117,16 @@ def issue_session_check_in_code(session: ClassSession) -> dict:
     return {**_issue_code(SESSION_CODE_PREFIX, {"sid": session.id}), "session": session_dict(session)}
 
 
+def read_session_code(token: str, session_id: int) -> dict:
+    try:
+        data = _read_code(token, SESSION_CODE_PREFIX)
+    except HTTPException:
+        return {}
+    if int(data.get("sid", 0)) != int(session_id):
+        return {}
+    return data
+
+
 def check_in_window(session: ClassSession) -> tuple[datetime, datetime]:
     return (
         session_datetime(session.session_date, session.start_time) - timedelta(minutes=CHECK_IN_EARLY_MINUTES),
@@ -142,25 +152,25 @@ def assert_check_in_window(session: ClassSession) -> None:
         raise HTTPException(400, "课程已结束，扫码签到已关闭，请联系前台处理")
 
 
-def _complete_check_in(db: Session, booking: Booking, *, method: str, actor: User | None) -> dict:
+def _complete_check_in(db: Session, booking: Booking, *, method: str, actor: User | None, channel: str = "") -> dict:
     assert_check_in_window(booking.session)
     already_checked_in = booking.status in {"checked_in", "completed"}
     if not already_checked_in:
         if booking.status != "booked":
             raise HTTPException(400, "当前预约状态不可签到")
         transition_booking(db, booking, "check_in", actor.username if actor else f"member:{booking.member_id}")
-        audit(db, actor, "booking", "qr_check_in", "booking", booking.id, {"member_id": booking.member_id, "session_id": booking.session_id, "method": method})
+        audit(db, actor, "booking", "qr_check_in", "booking", booking.id, {"member_id": booking.member_id, "session_id": booking.session_id, "method": method, "channel": channel or "web"})
     reminders = due_reminders(db, booking.member) if actor else []
     db.commit()
     return {**booking_dict(booking), "already_checked_in": already_checked_in, "check_in_method": method, "member_reminders": reminders}
 
 
-def scan_member_code(db: Session, token: str, actor: User, session_id: int | None = None) -> dict:
+def scan_member_code(db: Session, token: str, actor: User, session_id: int | None = None, *, teacher_id: int | None = None, group_only: bool = False, channel: str = "") -> dict:
     data = _read_code(token, MEMBER_CODE_PREFIX)
     member = db.get(Member, data.get("mid", 0))
     if not member or not member.active or member.deleted_at is not None:
         raise HTTPException(404, "会员不存在或已停用")
-    rows = db.query(Booking).join(ClassSession).options(
+    rows_query = db.query(Booking).join(ClassSession).options(
         joinedload(Booking.session).joinedload(ClassSession.course),
         joinedload(Booking.session).joinedload(ClassSession.teacher),
         joinedload(Booking.session).joinedload(ClassSession.room),
@@ -172,22 +182,27 @@ def scan_member_code(db: Session, token: str, actor: User, session_id: int | Non
         ClassSession.session_date == today(),
         ClassSession.deleted_at.is_(None),
         ClassSession.status == "scheduled",
-    ).order_by(ClassSession.start_time, Booking.id).all()
+    )
+    if teacher_id is not None:
+        rows_query = rows_query.filter(ClassSession.teacher_id == teacher_id)
+    if group_only:
+        rows_query = rows_query.join(Course, ClassSession.course_id == Course.id).filter(Course.course_type == "group")
+    rows = rows_query.order_by(ClassSession.start_time, Booking.id).all()
     eligible = [booking for booking in rows if check_in_window_open(booking.session)]
     if session_id is not None:
         booking = next((item for item in eligible if item.session_id == session_id), None)
         if not booking:
             raise HTTPException(404, "该会员没有此课程的可签到预约")
-        return _complete_check_in(db, booking, method="member_code", actor=actor)
+        return _complete_check_in(db, booking, method="member_code", actor=actor, channel=channel)
     pending = [booking for booking in eligible if booking.status == "booked"]
     if len(pending) > 1:
         return {"requires_selection": True, "member": member_dict(member), "choices": [booking_dict(booking) for booking in pending]}
     if pending:
-        return _complete_check_in(db, pending[0], method="member_code", actor=actor)
+        return _complete_check_in(db, pending[0], method="member_code", actor=actor, channel=channel)
     completed = [booking for booking in eligible if booking.status in {"checked_in", "completed"}]
     if completed:
         latest = max(completed, key=lambda booking: booking.checked_in_at or booking.booked_at)
-        return _complete_check_in(db, latest, method="member_code", actor=actor)
+        return _complete_check_in(db, latest, method="member_code", actor=actor, channel=channel)
     raise HTTPException(400, "未找到当前时段的可签到预约，请核对课程时间或到预约名单处理")
 
 

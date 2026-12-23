@@ -1,14 +1,40 @@
 // 系统版本与更新日志：后台“系统设置 → 更新日志”展示，按日期为分界列出主要内容。
-export const APP_VERSION = "1.2.6";
+export const APP_VERSION = "1.3.0";
 export const APP_RELEASE_DATE = "2026-12-23";
 export const API_VERSION = "v1.0.0";
-export const API_ENDPOINT_COUNT = 201;
+export const API_ENDPOINT_COUNT = 225;
 
 export interface ChangelogText { zh: string; en: string }
 export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] }
 export interface ChangelogRelease { date: string; version: string; title: ChangelogText; summary: ChangelogText; groups: ChangelogGroup[] }
 
 export const changelogReleases: ChangelogRelease[] = [
+  {
+    date: "2026-12-23",
+    version: APP_VERSION,
+    title: { zh: "小程序员工工作台：签到、前台、教练与零售一体化", en: "Mini program staff workbench for check-in, front desk, coaches and retail" },
+    summary: { zh: "会员小程序新增独立员工工作台，覆盖员工短信登录、双向扫码签到、课程名单、代客预约、卡预约核销、私教营收、教练本人课程与课后记录、零售移动结算及微信订阅消息。会员首页改用摘要，预约与交易历史分页加载。接口总数 201 → 225，本地验收后再部署。", en: "The member mini program now includes a separate staff workbench with SMS sign-in, two-way QR check-in, rosters, assisted bookings, card redemption, PT revenue, coach-only classes and records, mobile retail and WeChat subscriptions. Member home uses a summary with paginated history. Endpoints 201 → 225; deploy after local acceptance." },
+    groups: [
+      { title: { zh: "员工移动签到与前台受理", en: "Mobile check-in and front desk" }, points: [
+        { zh: "设置页底部增加员工入口，会员与员工令牌、登录和退出互不影响", en: "Added a staff entry at the bottom of Settings; member and staff tokens and sessions remain independent" },
+        { zh: "员工扫会员码、会员扫课程码；支持多课选择、重复扫码防重、手动签到与撤销返权益", en: "Staff scan member codes and members scan class codes, with multi-class selection, duplicate protection, manual check-in and benefit-restoring undo" },
+        { zh: "支持会员搜索建档、代约、爽约、卡预约二维码预览核销及私教消课营收防重", en: "Added member search and creation, assisted bookings, no-shows, QR card-order preview and redemption, and duplicate-safe PT revenue" },
+      ] },
+      { title: { zh: "教练工作台", en: "Coach workbench" }, points: [
+        { zh: "新增独立移动签到能力，教练只能查看和签到本人团课，不获得排课、取消签到或财务权限", en: "Added a dedicated mobile check-in capability; coaches only view and check in their own group classes without scheduling, undo or finance access" },
+        { zh: "本人课程相关会员使用脱敏精简档案，可填写私教训练与跟进记录且只能修改本人记录", en: "Coach-related member profiles are minimized and masked; coaches add PT and follow-up records and edit only their own" },
+      ] },
+      { title: { zh: "零售、通知与性能", en: "Retail, notifications and performance" }, points: [
+        { zh: "移动购物车支持数量、5D、折扣、会员与支付；销售撤销回库，另可登记入库、出库和报损", en: "Mobile cart supports quantities, 5D, discounts, members and payments; sale cancellation restores stock, with inbound, outbound and loss movements" },
+        { zh: "后台可配置四类微信订阅模板，会员逐项授权，发送成功与失败均留痕且不影响短信和业务", en: "Admins configure four WeChat subscription templates; members consent per type, delivery is audited, and SMS and business flows remain unaffected" },
+        { zh: "会员首页使用摘要接口，预约与交易每页 20 条；统一处理 401、上传超时和二维码临时文件", en: "Member home uses a summary API with 20-row booking and transaction pages; unified 401 handling, upload timeouts and QR temp-file cleanup" },
+      ] },
+      { title: { zh: "指南与验收", en: "Guides and acceptance" }, points: [
+        { zh: "后台帮助、会员 PDF、小程序 README、发布指南和 API 文档同步更新，附本地员工验收步骤", en: "Updated the staff guide, member PDF, mini program README, release guide and API docs with local staff acceptance steps" },
+        { zh: "隔离数据库已验证签到扣卡与撤销、教练越权、私教营收、卡核销和零售库存；微信开发者工具编译预览通过", en: "Isolated-database checks covered deductions and undo, coach authorization, PT revenue, redemption and retail stock; WeChat DevTools preview compilation passed" },
+      ] },
+    ],
+  },
   {
     date: "2026-12-23",
     version: APP_VERSION,

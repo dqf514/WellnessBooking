@@ -1,0 +1,79 @@
+<view class="wrap staff-scan-page">
+  <text wx:if="{{error}}" class="notice notice-error">{{error}}</text>
+
+  <block wx:if="{{mode === 'checkin'}}">
+    <view wx:if="{{!result && !selection}}" class="card staff-scan-intro">
+      <view class="staff-scan-frame"><view class="staff-scan-corner a"></view><view class="staff-scan-corner b"></view><view class="staff-scan-corner c"></view><view class="staff-scan-corner d"></view></view>
+      <view class="staff-scan-title">扫描会员动态签到码</view>
+      <view class="staff-scan-sub">自动匹配当前预约并完成签到消课。多个可签到课程会先要求选择，不会直接扣次。</view>
+      <button class="btn btn-primary btn-block" loading="{{busy}}" disabled="{{busy}}" bindtap="scan">打开扫一扫</button>
+      <view class="staff-scan-note">请让会员打开小程序「到店签到」并出示最新二维码</view>
+    </view>
+
+    <view wx:if="{{selection}}" class="card">
+      <view class="staff-result-kicker">需要确认课程</view>
+      <view class="staff-result-title">{{selection.member.name}} 有多个可签到预约</view>
+      <view class="staff-warning">请与会员确认本次到店课程。系统尚未扣除任何卡权益。</view>
+      <button class="staff-choice" wx:for="{{selection.choices}}" wx:key="id" data-id="{{item.session_id}}" bindtap="selectCourse" disabled="{{busy}}">
+        <view><view class="staff-choice-title">{{item.session.course.name}}</view><view class="staff-choice-meta">{{item.session.start_time}}–{{item.session.end_time}} · {{item.session.room.name}}</view></view><text class="staff-chevron">›</text>
+      </button>
+      <button class="btn btn-outline btn-block" bindtap="scan">返回重新扫码</button>
+    </view>
+
+    <view wx:if="{{result}}" class="card staff-result-card">
+      <view class="staff-result-check" aria-hidden="true"></view>
+      <view class="staff-result-kicker">CHECK-IN COMPLETE</view>
+      <view class="staff-result-title">{{result.already_checked_in ? '已签到，无需重复消课' : '签到成功，已完成消课'}}</view>
+      <button class="staff-member-link" bindtap="openMember">{{result.member.name}}</button>
+      <view class="staff-result-course">{{result.session.course.name}}</view>
+      <view class="staff-result-meta">{{result.session.session_date}} {{result.session.start_time}}–{{result.session.end_time}}</view>
+      <view class="staff-result-meta">{{result.session.room.name}} · {{result.card_name || '签到时匹配'}}</view>
+      <view wx:if="{{result.requires_revenue}}" class="staff-warning">这是私教／评估预约，消课已完成，还需要确认营收入账。</view>
+      <view wx:for="{{result.member_reminders}}" wx:key="*this" class="staff-reminder">{{item}}</view>
+      <button wx:if="{{result.requires_revenue && result.can_revenue}}" class="btn btn-primary btn-block" bindtap="openRevenue">确认消课营收</button>
+      <button class="btn {{result.requires_revenue ? 'btn-outline' : 'btn-primary'}} btn-block" bindtap="reset">继续扫码</button>
+    </view>
+  </block>
+
+  <block wx:else>
+    <view wx:if="{{!order && !redeemResult}}" class="card staff-scan-intro">
+      <view class="staff-result-kicker">CARD ORDER</view>
+      <view class="staff-scan-title">扫描卡预约电子码</view>
+      <view class="staff-scan-sub">先核对会员、卡产品和金额，确认现场收款后再开卡。扫码不会自动核销。</view>
+      <button class="btn btn-primary btn-block" loading="{{busy}}" disabled="{{busy}}" bindtap="scan">扫描会员电子码</button>
+      <view class="staff-divider">或输入电子码</view>
+      <view class="staff-manual-row"><input class="input" value="{{manualCode}}" bindinput="onManualCodeInput" placeholder="例如 YY261223123456" /><button class="btn btn-outline" bindtap="previewManual" disabled="{{busy}}">查询</button></view>
+    </view>
+
+    <view wx:if="{{order}}" class="card">
+      <view class="staff-result-kicker">请核对订单</view>
+      <view class="staff-result-title">{{order.member_name}}</view>
+      <view class="staff-order-product">{{order.product_name}}</view>
+      <view class="staff-order-amount">¥{{order.amount}}</view>
+      <view class="staff-result-meta">电子码 {{order.redemption_code}}</view>
+      <view class="staff-result-meta">状态：{{order.status === 'pending' ? '待到店支付' : order.status}}</view>
+      <view class="staff-warning">请确认已收到现场款项。核销后会立即开卡，且同一电子码只能使用一次。</view>
+      <button wx:if="{{order.status === 'pending'}}" class="btn btn-primary btn-block" loading="{{busy}}" disabled="{{busy}}" bindtap="redeem">确认收款并开卡</button>
+      <button class="btn btn-outline btn-block" bindtap="scan">查询其他订单</button>
+    </view>
+
+    <view wx:if="{{redeemResult}}" class="card staff-result-card">
+      <view class="staff-result-check" aria-hidden="true"></view><view class="staff-result-title">核销成功，会员卡已开通</view>
+      <view class="staff-result-course">{{redeemResult.order.member_name}} · {{redeemResult.order.product_name}}</view>
+      <view class="staff-result-meta">会员卡编号 {{redeemResult.card_id}}</view>
+      <button class="btn btn-primary btn-block" bindtap="scan">继续核销</button>
+    </view>
+  </block>
+
+  <view wx:if="{{revenueOpen}}" class="staff-modal-mask" bindtap="closeRevenue">
+    <view class="staff-modal" catchtap="noop">
+      <view class="staff-modal-title">确认消课营收</view>
+      <view class="staff-modal-sub">仅确认营收，不重复计入现金流水</view>
+      <view class="field"><text class="field-label">营收金额</text><input class="input" type="digit" value="{{revenueAmount}}" bindinput="onRevenueAmount" /></view>
+      <view class="field"><text class="field-label">结账方式</text><picker range="{{paymentMethods}}" range-key="name" bindchange="onRevenueMethod"><view class="input staff-picker">{{revenueMethod}}</view></picker></view>
+      <view class="field"><text class="field-label">备注</text><textarea class="input staff-textarea" value="{{revenueNote}}" bindinput="onRevenueNote" /></view>
+      <button class="btn btn-primary btn-block" loading="{{busy}}" disabled="{{busy}}" bindtap="postRevenue">确认入营收</button>
+      <button class="btn btn-outline btn-block" bindtap="closeRevenue">暂不入账</button>
+    </view>
+  </view>
+</view>

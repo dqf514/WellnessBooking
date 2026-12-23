@@ -17,7 +17,8 @@ ROLE_LABELS = {
 CAPABILITY_GROUPS = [
     ("dashboard.view", "经营概览", "查看今日课程、预约与本月营收概览"),
     ("bookings.view", "预约查看", "查看团课、私教与工作坊的预约名单"),
-    ("bookings.write", "预约与排课", "新建排课、代客预约、签到、取消与爽约处理"),
+    ("bookings.write", "预约与排课", "新建排课、代客预约、取消签到、取消与爽约处理"),
+    ("checkin.write", "移动签到", "扫描会员码、展示课程码并签到消课；教练仅限本人团课"),
     ("members.view", "会员查看", "查看会员档案、卡权益与跟进记录"),
     ("members.write", "会员维护", "新建与修改会员资料、附件与爽约限制"),
     ("records.write", "跟进记录", "书写私教与跟进记录"),
@@ -50,13 +51,13 @@ ROLE_CAPABILITIES: dict[str, set[str]] = {
         "recycle.write",
     },
     "frontdesk": {
-        "dashboard.view", "bookings.view", "bookings.write", "members.view",
+        "dashboard.view", "bookings.view", "bookings.write", "checkin.write", "members.view",
         "members.write", "records.write", "cards.write", "revenue.write",
         "catalog.view", "catalog.write", "products.view", "retail.view",
         "retail.write", "reports.view", "recycle.write",
     },
     "teacher": {
-        "dashboard.view", "bookings.view", "members.view", "records.write",
+        "dashboard.view", "bookings.view", "checkin.write", "members.view", "records.write",
         "catalog.view",
     },
     "viewer": {

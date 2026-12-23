@@ -1,0 +1,46 @@
+<view class="wrap">
+  <text wx:if="{{error}}" class="notice notice-error">{{error}}</text><text wx:if="{{message}}" class="notice notice-ok">{{message}}</text>
+  <block wx:if="{{!detail}}">
+    <view class="staff-section-head"><view><view class="staff-section-title">会员查询</view><view class="staff-section-sub">姓名、英文名或手机号</view></view><button wx:if="{{canCreate}}" class="staff-refresh" bindtap="openCreate">新建会员</button></view>
+    <view class="staff-manual-row staff-member-search"><input class="input" value="{{keyword}}" bindinput="onKeyword" confirm-type="search" bindconfirm="search" placeholder="输入姓名或手机号" /><button class="btn btn-primary" bindtap="search" disabled="{{loading}}">搜索</button></view>
+    <view wx:if="{{loading}}" class="loading">正在查询…</view>
+    <view wx:elif="{{!members.length}}" class="card empty">没有匹配的会员{{canCreate ? '，可点击“新建会员”建档' : ''}}</view>
+    <view class="staff-session-list"><view class="staff-session-card" wx:for="{{members}}" wx:key="id" data-id="{{item.id}}" bindtap="openMember"><view class="staff-session-main"><view class="staff-session-name">{{item.name}}</view><view class="staff-session-meta">{{item.phone}}</view></view><text class="staff-chevron">›</text></view></view>
+  </block>
+
+  <block wx:else>
+    <button class="staff-back" bindtap="backToList">‹ 返回会员查询</button>
+    <view class="card staff-profile-card">
+      <image wx:if="{{detail.member.photo_url}}" class="staff-profile-avatar" src="{{detail.member.photo_url}}" mode="aspectFill" /><view wx:else class="staff-profile-avatar staff-avatar-text">{{detail.member.initial}}</view>
+      <view class="staff-profile-name">{{detail.member.name}}</view><view class="staff-profile-phone">{{detail.member.phone}}</view>
+      <button wx:if="{{canRecords}}" class="btn btn-primary" bindtap="openRecord">新增私教 / 跟进记录</button>
+    </view>
+    <view wx:for="{{detail.reminder_alerts}}" wx:key="*this" class="staff-reminder">{{item}}</view>
+
+    <view class="staff-section-head"><view><view class="staff-section-title">有效卡与权益</view><view class="staff-section-sub">含待开卡和请假停卡中的卡</view></view></view>
+    <view wx:if="{{!detail.cards.length && !detail.vouchers.length}}" class="card empty">暂无有效卡或体验券</view>
+    <view class="card staff-benefit-card" wx:for="{{detail.cards}}" wx:key="id"><view class="staff-benefit-head"><text class="staff-benefit-title">{{item.product_name}}</text><text class="tag">{{item.statusLabel}}</text></view><view class="staff-benefit-meta">{{item.remaining_sessions === null ? '不限次' : '剩余 ' + item.remaining_sessions + ' / ' + item.total_sessions + ' 次'}}</view><view class="staff-benefit-meta">{{item.start_pending ? '首次签到自动开卡' : '有效期至 ' + (item.expires_on || '不限')}}{{item.frozen_until ? ' · 停卡至 ' + item.frozen_until : ''}}</view></view>
+    <view class="card staff-benefit-card" wx:for="{{detail.vouchers}}" wx:key="id"><view class="staff-benefit-head"><text class="staff-benefit-title">免费体验券</text><text class="tag">剩余 {{item.remaining_sessions}} 次</text></view><view class="staff-benefit-meta">适用 {{item.course_type}} · 有效期至 {{item.expires_on}}</view></view>
+
+    <view wx:if="{{detail.reminders.length}}" class="staff-section-head"><view><view class="staff-section-title">会员提醒</view></view></view>
+    <view class="card" wx:for="{{detail.reminders}}" wx:key="id"><view class="staff-benefit-meta">{{item.remind_on || '长期提醒'}}</view><view class="staff-record-content">{{item.content}}</view></view>
+
+    <view class="staff-section-head"><view><view class="staff-section-title">私教与跟进记录</view><view class="staff-section-sub">最近 {{detail.records.length}} 条</view></view></view>
+    <view wx:if="{{!detail.records.length}}" class="card empty">暂无记录</view>
+    <view class="card staff-record-card" wx:for="{{detail.records}}" wx:key="id"><view class="staff-record-meta">{{item.record_date}} · {{item.typeLabel}} · {{item.teacher_name || '未指定教练'}}</view><view class="staff-record-title">{{item.title}}</view><view class="staff-record-content">{{item.content}}</view><button wx:if="{{canRecords && item.record_type !== 'assessment'}}" class="staff-edit-link" data-id="{{item.id}}" bindtap="openRecord">编辑记录</button></view>
+  </block>
+
+  <view wx:if="{{createOpen}}" class="staff-modal-mask" bindtap="closeCreate"><view class="staff-modal" catchtap="noop"><view class="staff-modal-title">新建会员档案</view><view class="staff-modal-sub">先搜索可避免重复建档；手机号必须唯一</view>
+    <view class="field"><text class="field-label">会员姓名</text><input class="input" value="{{newName}}" bindinput="onNewName" placeholder="必填" /></view>
+    <view class="field"><text class="field-label">英文名</text><input class="input" value="{{newNameEn}}" bindinput="onNewNameEn" placeholder="选填" /></view>
+    <view class="field"><text class="field-label">手机号</text><input class="input" type="number" maxlength="11" value="{{newPhone}}" bindinput="onNewPhone" placeholder="11 位手机号" /></view>
+    <button class="btn btn-primary btn-block" loading="{{busy}}" disabled="{{busy}}" bindtap="createMember">确认建档</button><button class="btn btn-outline btn-block" bindtap="closeCreate">取消</button>
+  </view></view>
+
+  <view wx:if="{{recordOpen}}" class="staff-modal-mask" bindtap="closeRecord"><view class="staff-modal" catchtap="noop"><view class="staff-modal-title">{{recordId ? '编辑' : '新增'}}私教 / 跟进记录</view><view class="staff-modal-sub">{{detail.member.name}} · {{recordDate}}</view>
+    <view class="field"><text class="field-label">记录类型</text><picker range="{{['私教训练内容', '跟进备注']}}" bindchange="onRecordType"><view class="input staff-picker">{{recordType === 'pt_diary' ? '私教训练内容' : '跟进备注'}}</view></picker></view>
+    <view class="field"><text class="field-label">标题</text><input class="input" value="{{recordTitle}}" bindinput="onRecordTitle" placeholder="例如：核心训练与课后反馈" /></view>
+    <view class="field"><text class="field-label">详细记录</text><textarea class="input staff-record-textarea" value="{{recordContent}}" bindinput="onRecordContent" placeholder="训练内容、身体反馈、下次练习建议…" /></view>
+    <button class="btn btn-primary btn-block" loading="{{busy}}" disabled="{{busy}}" bindtap="saveRecord">保存记录</button><button class="btn btn-outline btn-block" bindtap="closeRecord">取消</button>
+  </view></view>
+</view>

@@ -1,4 +1,5 @@
-const { request, downloadBinary, getToken } = require("../../utils/api");
+const { request, downloadBinary, cleanupQrFiles, getToken } = require("../../utils/api");
+const { scanCode } = require("../../utils/staff");
 const i18n = require("../../utils/i18n");
 
 Page({
@@ -9,6 +10,7 @@ Page({
     loading: false,
     error: "",
     tip: "",
+    scanning: false,
   },
 
   onShow() {
@@ -49,6 +51,7 @@ Page({
       this.seq = (this.seq || 0) + 1;
       const imagePath = await downloadBinary("/api/public/me/check-in-code.png", `checkin-${this.seq}.png`, { "X-Check-In-Token": code.token });
       this.setData({ imagePath });
+      cleanupQrFiles(imagePath);
       if (this.visible) this.startCountdown(code);
     } catch (err) {
       this.setData({ error: err.message });
@@ -79,5 +82,30 @@ Page({
 
   manualRefresh() {
     this.refresh();
+  },
+
+  async scanCourse() {
+    if (this.data.scanning) return;
+    if (!getToken()) {
+      wx.navigateTo({ url: "/pages/login/login?redirect=pages/code/code" });
+      return;
+    }
+    this.setData({ scanning: true, error: "" });
+    try {
+      const token = await scanCode();
+      if (!token) return;
+      const result = await request({ url: "/api/public/check-in/scan", method: "POST", data: { token }, auth: true });
+      const session = result.session || {};
+      const course = session.course || {};
+      wx.showModal({
+        title: result.already_checked_in ? this.data.t.codeAlready : this.data.t.codeSuccess,
+        content: `${course.name || ""}\n${session.session_date || ""} ${session.start_time || ""}–${session.end_time || ""}\n${result.card_name || this.data.t.codeCardSynced}`,
+        showCancel: false,
+      });
+    } catch (err) {
+      this.setData({ error: err.message });
+    } finally {
+      this.setData({ scanning: false });
+    }
   },
 });

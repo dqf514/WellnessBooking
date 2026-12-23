@@ -216,6 +216,15 @@ def access_token() -> str:
     return token
 
 
+def send_subscribe_message(openid: str, template_id: str, data: dict, page: str = "") -> dict:
+    token = access_token()
+    url = f"{WX_API}/cgi-bin/message/subscribe/send?access_token={urllib.parse.quote(token)}"
+    payload = {"touser": openid, "template_id": template_id, "data": data}
+    if page:
+        payload["page"] = page
+    return _request_json(url, payload)
+
+
 def phone_by_code(phone_code: str) -> str:
     """用手机号授权拿到的 code 换手机号（用户在微信里绑定的手机号）。"""
     phone_code = (phone_code or "").strip()

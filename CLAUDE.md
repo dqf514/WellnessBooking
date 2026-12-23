@@ -66,7 +66,7 @@ backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
 
 权限按**能力（capability）**而不是角色名判定，矩阵有两份且必须同步，另有一层可编辑覆盖：
 
-- 后端 `backend/app/permissions.py` —— 默认矩阵的事实来源。`CAPABILITY_GROUPS` 定义 19 项能力，`ROLE_CAPABILITIES` 定义 5 个角色（`admin` / `finance` / `frontdesk` / `teacher` / `viewer`）各自拥有的能力，`RESOURCE_CAPABILITIES` 声明每类可回收资源删除所需的能力。
+- 后端 `backend/app/permissions.py` —— 默认矩阵的事实来源。`CAPABILITY_GROUPS` 定义 20 项能力，`ROLE_CAPABILITIES` 定义 5 个角色（`admin` / `finance` / `frontdesk` / `teacher` / `viewer`）各自拥有的能力，`RESOURCE_CAPABILITIES` 声明每类可回收资源删除所需的能力。
 - 前端 `src/lib/permissions.ts` —— 镜像矩阵，`hasCapability(role, capability, granted?)` 优先用服务端下发的 `user.capabilities`，缺失时回退本地 `ROLE_CAPABILITIES`；组件里用 `useCan("members.write")`。
 - **可编辑覆盖**：`role_permissions` 表（后台「系统设置 → 账号权限」）只存与默认矩阵不同的差异项，`effective_capabilities()` 在有覆盖行时**完全忽略默认矩阵**；`load_overrides()` 启动时载入内存缓存，保存时刷新。改默认矩阵时不用管这张表，但要注意 `PUT /api/admin/role-permissions` 是「全删再按 payload 写」，少传一个角色会让该角色静默回到默认权限。
 
@@ -116,9 +116,9 @@ backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
 
 ### 微信小程序
 
-`miniprogram/` 是微信原生小程序（会员端：约课、课表、我的、签到码、引导者、设置），走同一套后端公开接口（`/api/public/*`、`/api/public/me/check-in-code`）。
+`miniprogram/` 是微信原生小程序（会员约课与签到 + 员工工作台），会员走 `/api/public/*`，员工走 `/api/staff/*` 与按能力开放的 `/api/admin/*`。员工令牌与会员令牌分开保存；教练通过 `Teacher.user_id` 限制为本人团课签到和相关会员跟进。
 
-- 微信一键登录在 `backend/app/wechat_service.py`：`WX_APPID` + `WX_SECRET` 两个都配了才开放（`GET /api/public/app-config` 的 `wechat_login`）；`session_key` 缓存与票据都在进程内存里。手机网页通过微信小程序确认登录的流程在 `backend/app/wechat_web_service.py`：10 分钟随机票据、单次兑换、网页轮询，目标小程序页为 `pages/web-login/web-login`，需随小程序版本发布后可用。
+- 微信一键登录在 `backend/app/wechat_service.py`：`WX_APPID` + `WX_SECRET` 两个都配了才开放（`GET /api/public/app-config` 的 `wechat_login`）；`session_key` 缓存与票据都在进程内存里。手机网页仅使用短信登录，不再提供微信验证。订阅消息在 `wechat_message_service.py`，模板 ID 在后台系统设置维护，授权与发送日志落库。
 - 接口地址按环境切换在 `miniprogram/config.js`；中英双语词条在 `miniprogram/utils/i18n.js`；隐私授权在 `miniprogram/utils/privacy.js`。
 - 发布流程与待办见 `miniprogram_todo.md` 与 `docs/MINIPROGRAM_RELEASE.md`（备案、认证、设为体验版、提审都是人工动作）。
 
@@ -126,7 +126,7 @@ backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
 
 `WELLNESS_ENV=production` 时，启动阶段会跑 `backend/app/production_guard.py:assert_production_ready()`，以下任一项不合规就**拒绝启动**：未显式设置 `JWT_SECRET`、`SMS_DEV_MODE=true`、`LOGIN_DEMO_CREDENTIALS` 不为 `0`、`SEED_DEMO_DATA=true`、仍有账号停在种子口令上。生产模式下 `seed.py` 给初始账号的是随机口令（只打印一次），忘记时用 `backend/scripts/reset_admin_password.py` 重置。
 
-`JWT_SECRET` 没配时不再回退固定默认值，而是生成随机密钥存在 `backend/data/.jwt_secret`（重启不掉线，换机器必须显式设置）。**部署必须是单 worker**：图片验证码、MFA 挑战、微信 `session_key`、手机网页微信验证票据、权限覆盖表都在进程内存里。
+`JWT_SECRET` 没配时不再回退固定默认值，而是生成随机密钥存在 `backend/data/.jwt_secret`（重启不掉线，换机器必须显式设置）。**部署必须是单 worker**：图片验证码、MFA 挑战、微信 `session_key`、微信接口调用凭证、权限覆盖表都在进程内存里。
 
 安全响应头（CSP / `X-Frame-Options` / `nosniff` / `Referrer-Policy` / `Permissions-Policy` / HTTPS 下的 HSTS）由 `main.py` 的 `security_headers_middleware` 统一加；`CSP_POLICY` 环境变量可覆盖策略，`CSP_REPORT_ONLY=1` 可先观察不拦截。
 
