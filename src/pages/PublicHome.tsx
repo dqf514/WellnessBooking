@@ -5,6 +5,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { MemberCheckInPanel } from "@/components/CheckInPanels";
 import { MemberProfilePanel } from "@/components/MemberProfilePanel";
 import { SiteShare } from "@/components/SiteShare";
+import { SiteFooterMeta } from "@/components/SiteFooterMeta";
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch, downloadFile, getToken } from "@/lib/api";
 import { addDays, isoDate, money, shortDate, today, weekday, weekStart } from "@/lib/date";
@@ -388,7 +389,7 @@ function DesktopHome() {
 
     </main>
 
-    <footer className="public-footer"><div><span className="brand footer-brand"><BrandLogo/><strong>{data ? local(data.venue.name, data.venue.name_en) : "音昱 Wellness"}</strong></span><p>{data && local(data.venue.address, data.venue.address_en)}</p></div><div><a href={`tel:${data?.venue.phone}`}><Icon name="phone" size={17}/>{data?.venue.phone}</a><Link to="/admin"><Icon name="user" size={17}/>{t("staff")}</Link></div></footer>
+    <footer className="public-footer"><div className="public-footer-main"><div><span className="brand footer-brand"><BrandLogo/><strong>{data ? local(data.venue.name, data.venue.name_en) : "音昱 Wellness"}</strong></span><p>{data && local(data.venue.address, data.venue.address_en)}</p></div><div className="public-footer-contact"><a href={`tel:${data?.venue.phone}`}><Icon name="phone" size={17}/>{data?.venue.phone}</a><Link to="/admin"><Icon name="user" size={17}/>{t("staff")}</Link></div></div><SiteFooterMeta className="public-footer-meta"/></footer>
 
     {selected && <Modal title={t("details")} onClose={() => setSelected(null)}><div className="class-detail"><div className="class-detail-color" style={{ background: selected.course.color }}/><span className="class-category">{t(selected.course.course_type)}</span><h3>{local(selected.course.name, selected.course.name_en)}</h3><p>{local(selected.course.description, selected.course.description_en)}</p><dl><div><dt>{t("teacher")}</dt><dd>{local(selected.teacher.name, selected.teacher.name_en)}</dd></div><div><dt>{t("room")}</dt><dd>{local(selected.room.name, selected.room.name_en)}</dd></div><div><dt><Icon name="calendar" size={17}/></dt><dd>{selected.session_date} · {selected.start_time}–{selected.end_time}</dd></div><div><dt><Icon name="clock" size={17}/></dt><dd>{selected.course.duration_minutes} {t("minutes")}</dd></div></dl><div className="teacher-mini">{selected.teacher.image_url && <img src={selected.teacher.image_url} alt=""/>}<p>{local(selected.teacher.bio, selected.teacher.bio_en)}</p></div><button className={`button button-primary button-full ${selected.booked ? "is-booked" : ""}`} disabled={isPast(selected) || busy || (selected.available === 0 && !selected.booked)} type="button" onClick={() => selected.booked ? void cancelSessionBooking(selected) : requestBooking(selected)}>{isPast(selected) ? local("已结束", "Ended") : selected.booked ? local("已预约 · 点击取消", "Booked · tap to cancel") : selected.available === 0 ? t("full") : `${t("bookNow")} · ${selected.available} ${t("available")}`}</button></div></Modal>}
 

@@ -150,6 +150,9 @@
   .m-app .m-lang-option { flex: 1 1 0; padding: 10.4px 12.5px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); font-size: 13.5px; text-align: center; }
   .m-app .m-lang-option.is-on { border-color: var(--pine-900); background: var(--pine-900); color: #fff; }
   .m-app .m-staff-link { display: block; margin: 15.6px 0 4px; color: var(--muted); font-size: 12px; text-align: center; text-decoration: underline; text-underline-offset: 3px; }
+  .m-app .m-footer-meta { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 18px 0 8px; color: var(--muted); font-size: 11px; line-height: 1.7; text-align: center; }
+  .m-app .m-footer-meta strong { margin: 0 2px; color: var(--pine-700); font-weight: 600; }
+  .m-app .m-footer-meta a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; color: var(--muted); font-size: 11px; text-decoration: none; }
 
   /* 设置页入口与扫码使用说明 */
   .m-app .m-help-entry { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 76px; color: var(--pine-700); text-align: left; cursor: pointer; }

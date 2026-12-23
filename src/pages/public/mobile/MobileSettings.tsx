@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "@/components/UI";
+import { SiteFooterMeta } from "@/components/SiteFooterMeta";
 import { APP_VERSION } from "@/lib/changelog";
 import { useMobile } from "./MobileContext";
 import { ConfirmDialog } from "./MobileSheets";
@@ -71,6 +72,7 @@ export function MobileSettings() {
       ? <button type="button" className="m-btn m-btn-danger m-btn-block" onClick={() => setSignOutOpen(true)}><Icon name="logout" size={16}/>{mt("meSignOut")}</button>
       : <button type="button" className="m-btn m-btn-primary m-btn-block" onClick={() => push("login", { kind: "tab", tab: "settings" })}><Icon name="user" size={16}/>{mt("signInPhone")}</button>}
     <Link className="m-staff-link" to="/admin">{mt("staffPortal")}</Link>
+    <SiteFooterMeta className="m-footer-meta"/>
 
     {signOutOpen && <ConfirmDialog title={mt("modalSignOut")} tone="danger" cancelLabel={mt("cancel")} confirmLabel={mt("meSignOut")} onCancel={() => setSignOutOpen(false)} onConfirm={() => { setSignOutOpen(false); signOut(); }} body={<p className="m-dialog-text">{mt("modalSignOutBody")}</p>}/>}
   </div>;
