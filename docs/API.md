@@ -1409,8 +1409,9 @@ ID 必须覆盖当前全部教练且不能重复，否则返回 `400`「请提�
 
 - **权限**：报表（`reports.view`：`admin`、`finance`、`frontdesk`、`viewer`）。
 - **响应**：`{ datasets, presets, filters }`。
-- `datasets` 列出全部可用数据源（`transactions` 财务流水、`sessions` 课程排课、`bookings` 预约消课、`members` 会员经营），每个数据源带 `dimensions`（可分组维度）与 `metrics`（可统计指标，含 `agg` 汇总方式与 `format` 展示格式）。
-- `presets` 为预设报表类型（销售业绩、财务、教学管理、总经理经营、会员经营），带默认数据源、维度与指标组合；前端可在预设基础上自由调整。
+- `datasets` 列出全部可用数据源（`transactions` 财务流水、`sessions` 课程排课、`bookings` 预约消课、`members` 会员经营、`amortization` 年卡每日摊销），每个数据源带 `dimensions`（可分组维度）与 `metrics`（可统计指标，含 `agg` 汇总方式与 `format` 展示格式）。
+- `amortization` 数据源把按有效期均摊的流水按天拆行（每天一行，金额 = 流水金额 ÷ 有效期天数），用于查看「每一天哪些年卡/组合套餐创造了多少营收」；区间内每天之和与 `transactions` 的确认营收（均摊口径）一致。
+- `presets` 为预设报表类型（销售业绩、财务、年卡每日摊销、教学管理、总经理经营、会员经营），带默认数据源、维度与指标组合；前端可在预设基础上自由调整。
 - 维度值与指标名均为中文，便于前端直接展示。
 
 ### 9.13 按维度生成报表
