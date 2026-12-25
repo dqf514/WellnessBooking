@@ -1,6 +1,10 @@
 const { request, getStaffToken, setStaffSession } = require("../../utils/api");
 
 Page({
+  onShareAppMessage() {
+    return { title: "音昱 Wellness · 身心预约", path: "/pages/home/home" };
+  },
+
   data: { phone: "", code: "", busy: false, sending: false, cooldown: 0, error: "", message: "", devHint: "" },
 
   onLoad() {

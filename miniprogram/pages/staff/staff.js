@@ -2,6 +2,10 @@ const { staffRequest, getStaffToken, getStaffUser, setStaffSession, clearStaffTo
 const staff = require("../../utils/staff");
 
 Page({
+  onShareAppMessage() {
+    return { title: "音昱 Wellness · 身心预约", path: "/pages/home/home" };
+  },
+
   data: {
     user: null,
     roleName: "",

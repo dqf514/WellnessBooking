@@ -6,6 +6,10 @@ const CARD_LABELS = { active: "正常", pending: "待开卡", frozen: "请假/�
 const RECORD_LABELS = { pt_diary: "私教训练", note: "跟进备注", assessment: "体测评估" };
 
 Page({
+  onShareAppMessage() {
+    return { title: "音昱 Wellness · 身心预约", path: "/pages/home/home" };
+  },
+
   data: {
     memberId: 0,
     keyword: "",

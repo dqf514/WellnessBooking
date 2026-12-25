@@ -24,6 +24,10 @@ function orderView(row) {
 }
 
 Page({
+  onShareAppMessage() {
+    return { title: "音昱 Wellness · 身心预约", path: "/pages/home/home" };
+  },
+
   data: {
     t: {},
     tab: "profile",

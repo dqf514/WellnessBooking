@@ -3,6 +3,10 @@ const { scanCode } = require("../../utils/staff");
 const i18n = require("../../utils/i18n");
 
 Page({
+  onShareAppMessage() {
+    return { title: "音昱 Wellness · 身心预约", path: "/pages/home/home" };
+  },
+
   data: {
     t: {},
     imagePath: "",

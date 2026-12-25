@@ -10,6 +10,10 @@ const SWIPE_RATIO = 1.4;
 const DATE_ROW_DAYS = 5;
 
 Page({
+  onShareAppMessage() {
+    return { title: "音昱 Wellness · 身心预约", path: "/pages/home/home" };
+  },
+
   data: {
     t: {},
     date: "",

@@ -3,6 +3,10 @@ const i18n = require("../../utils/i18n");
 
 // 「设置」页：场馆信息（地址可导航、电话可拨号）、语言切换、软件版本信息与退出登录。
 Page({
+  onShareAppMessage() {
+    return { title: "音昱 Wellness · 身心预约", path: "/pages/home/home" };
+  },
+
   data: {
     t: {},
     logged: false,

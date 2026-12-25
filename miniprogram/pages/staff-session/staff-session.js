@@ -3,6 +3,10 @@ const staff = require("../../utils/staff");
 const { absolute } = require("../../utils/api");
 
 Page({
+  onShareAppMessage() {
+    return { title: "音昱 Wellness · 身心预约", path: "/pages/home/home" };
+  },
+
   data: {
     id: 0,
     session: null,

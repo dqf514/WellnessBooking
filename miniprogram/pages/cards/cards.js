@@ -4,6 +4,10 @@ const i18n = require("../../utils/i18n");
 const subscriptions = require("../../utils/subscriptions");
 
 Page({
+  onShareAppMessage() {
+    return { title: "音昱 Wellness · 身心预约", path: "/pages/home/home" };
+  },
+
   data: {
     t: {},
     products: [],
