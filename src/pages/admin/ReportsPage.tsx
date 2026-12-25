@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Field, Notice, PageHeader } from "@/components/AdminUI";
 import { Empty, Icon, ResponsiveTable, Spinner } from "@/components/UI";
+import { ReportColumnFilter, filterReportRows, isFilterActive, type ColumnFilter } from "@/components/ReportColumnFilter";
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch, downloadFile } from "@/lib/api";
 import { money, today } from "@/lib/date";
@@ -50,6 +51,8 @@ export function ReportsPage() {
   const [fiveD, setFiveD] = useState("");
   const [data, setData] = useState<ReportData | null>(null);
   const [table, setTable] = useState<ReportTable | null>(null);
+  // 结果表格的列筛选（客户端）：按维度值多选 / 指标数值区间，点表头筛选按钮设置。
+  const [colFilters, setColFilters] = useState<Record<string, ColumnFilter>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const load = useCallback(async () => {
@@ -71,6 +74,7 @@ export function ReportsPage() {
       if (fiveD) params.set("five_d", fiveD);
       const result = await apiFetch<ReportTable>(`/api/admin/reports/table?${params.toString()}`);
       setTable(result);
+      setColFilters({});
       // 服务端会兜底补齐无效维度与指标，这里把实际生效的列同步回勾选状态，保证界面与表格一致。
       const nextDimensions = result.columns.filter((column) => column.kind === "dimension").map((column) => column.key);
       const nextMetrics = result.columns.filter((column) => column.kind === "metric").map((column) => column.key);
@@ -84,6 +88,30 @@ export function ReportsPage() {
   const maxHour = Math.max(1, ...(data?.hour.map((item) => item.value) ?? [1]));
   const maxWeekday = Math.max(1, ...(data?.weekday.map((item) => item.value) ?? [1]));
   const categories = data ? Array.from(new Set([...data.cash_by_category.map((item) => item.label), ...data.revenue_by_category.map((item) => item.label)])) : [];
+  // 结果表格的列筛选：维度列的可选值与筛选后的行、合计。
+  const columnValues = useMemo(() => {
+    const result: Record<string, string[]> = {};
+    if (!table) return result;
+    for (const column of table.columns) {
+      if (column.kind !== "dimension") continue;
+      const set = new Set<string>();
+      for (const row of table.rows) set.add(String(row[column.key] ?? ""));
+      result[column.key] = Array.from(set).sort((left, right) => left.localeCompare(right, "zh-Hans-CN"));
+    }
+    return result;
+  }, [table]);
+  const filteredRows = useMemo(() => table ? filterReportRows(table.rows, table.columns, colFilters) : [], [table, colFilters]);
+  const hasColumnFilter = Object.values(colFilters).some(isFilterActive);
+  const footerTotals = useMemo(() => {
+    if (!table) return {};
+    if (!hasColumnFilter) return table.totals;
+    const totals: Record<string, number> = {};
+    for (const column of table.columns) {
+      if (column.kind !== "metric") continue;
+      totals[column.key] = filteredRows.reduce((sum, row) => sum + Number(row[column.key] ?? 0), 0);
+    }
+    return totals;
+  }, [table, hasColumnFilter, filteredRows]);
   const activePreset = options?.presets.find((item) => item.key === tab);
   const activeDataset = options?.datasets.find((item) => item.key === dataset);
   function selectTab(key: string) {
@@ -98,6 +126,9 @@ export function ReportsPage() {
     setMetrics(target ? target.metrics.slice(0, 4).map((item) => item.key) : []);
   }
   function toggle(list: string[], key: string, setter: (value: string[]) => void) { setter(list.includes(key) ? list.filter((item) => item !== key) : [...list, key]); }
+  function setColumnFilter(key: string, next: ColumnFilter | undefined) {
+    setColFilters((current) => { const copy = { ...current }; if (next) copy[key] = next; else delete copy[key]; return copy; });
+  }
   async function exportOverview() {
     setError("");
     try { await downloadFile(`/api/admin/reports.xlsx?date_from=${from}&date_to=${to}`, `wellness-overview-${from}-${to}.xlsx`); }
@@ -130,6 +161,8 @@ export function ReportsPage() {
       <section className="panel table-panel report-table"><header className="panel-header"><div><span className="eyebrow">FINANCE</span><h2>{local("流水与营收分类汇总", "Cash and revenue by category")}</h2></div></header><ResponsiveTable><table className="data-table"><thead><tr><th>{local("类别", "Category")}</th><th>{local("现金实收（流水）", "Cash received")}</th><th>{local("确认营收", "Recognized revenue")}</th></tr></thead><tbody>{categories.map((category) => <tr key={category}><td><strong>{categoryLabel(category, local)}</strong></td><td>{money(data.cash_by_category.find((item) => item.label === category)?.value ?? 0)}</td><td>{money(data.revenue_by_category.find((item) => item.label === category)?.value ?? 0)}</td></tr>)}</tbody></table></ResponsiveTable>{!categories.length && <Empty>{local("所选时段暂无财务数据", "No financial data in this period")}</Empty>}</section>
       <div className="report-grid"><section className="panel"><header className="panel-header"><div><span className="eyebrow">ATTENDANCE</span><h2>{a("一周与时段分布")}</h2></div></header><div className="chart-block"><h3>{a("星期参与人次")}</h3><div className="bar-chart">{data.weekday.map((item) => <div key={item.label}><span className="bar-value">{item.value}</span><i style={{ height: `${Math.max(3, item.value / maxWeekday * 100)}%` }}/><small>{language === "en" ? weekdaysEn[item.label] : weekdays[item.label]}</small></div>)}</div></div><div className="chart-block"><h3>{a("开课时段参与人次")}</h3><div className="horizontal-bars">{data.hour.filter((item) => item.value > 0).map((item) => <div key={item.label}><span>{item.label}:00</span><i><b style={{ width: `${item.value / maxHour * 100}%` }}/></i><strong>{item.value}</strong></div>)}</div>{data.hour.every((item) => item.value === 0) && <Empty>{a("所选时段暂无签到数据")}</Empty>}</div></section><section className="panel"><header className="panel-header"><div><span className="eyebrow">REVENUE</span><h2>{a("确认营收构成", "Revenue breakdown")}</h2></div></header><div className="revenue-breakdown">{data.revenue_by_category.map((item) => <div key={item.label}><span>{categoryLabel(item.label, local)}</span><strong>{money(item.value)}</strong><small>{data.summary.revenue ? `${Math.round(item.value / data.summary.revenue * 100)}%` : "0%"}</small></div>)}{data.revenue_by_category.length === 0 && <Empty>{a("所选时段暂无收入")}</Empty>}</div><header className="panel-header room-report-title"><div><span className="eyebrow">SPACE</span><h2>{a("教室使用率")}</h2></div></header><div className="room-usage-list">{data.room_usage.map((room) => <div key={room.room_id}><div><strong>{local(room.room_name, room.room_name_en)}</strong><span>{room.used_hours} {a("小时")} · {a("内部")} {room.internal_hours} {a("小时")}</span><b>{room.utilization}%</b></div><i><span style={{ width: `${Math.min(100, room.utilization)}%` }}/></i><small>{a("按每日 07:00–20:00 可用时长估算")}</small></div>)}</div></section></div>
       <section className="panel table-panel report-table"><header className="panel-header"><div><span className="eyebrow">COURSES</span><h2>{a("课程与教练统计")}</h2></div></header><ResponsiveTable><table className="data-table"><thead><tr><th>{a("课程")}</th><th>{a("排课数")}</th><th>{a("取消数")}</th><th>{a("取消率")}</th><th>{a("预约人次")}</th><th>{a("上课人次")}</th><th>{a("参与率")}</th></tr></thead><tbody>{data.course_stats.map((course) => <tr key={course.label}><td><strong>{local(course.label, course.label_en)}</strong></td><td>{course.sessions}</td><td>{course.cancelled}</td><td>{course.sessions ? Math.round(course.cancelled / course.sessions * 100) : 0}%</td><td>{course.bookings}</td><td>{course.attendees}</td><td>{course.bookings ? Math.round(course.attendees / course.bookings * 100) : 0}%</td></tr>)}</tbody></table></ResponsiveTable><ResponsiveTable><table className="data-table"><thead><tr><th>{a("教练")}</th><th>{a("排课数")}</th><th>{a("课时")}</th><th>{a("上课人次")}</th><th>{a("取消数")}</th><th>{a("开课率")}</th></tr></thead><tbody>{data.teacher_stats.map((teacher) => <tr key={teacher.label}><td><strong>{local(teacher.label, teacher.label_en)}</strong></td><td>{teacher.sessions}</td><td>{teacher.hours} {a("小时")}</td><td>{teacher.attendees}</td><td>{teacher.cancelled}</td><td>{teacher.sessions ? Math.round((teacher.sessions - teacher.cancelled) / teacher.sessions * 100) : 0}%</td></tr>)}</tbody></table></ResponsiveTable></section>
-    </>) : (loading || !table ? <Spinner/> : <section className="panel table-panel report-table"><header className="panel-header"><div><span className="eyebrow">{table.dataset_name.toUpperCase()}</span><h2>{activePreset ? local(activePreset.name, activePreset.name_en) : table.dataset_name}</h2></div><small>{local(`共 ${table.row_count} 条记录`, `${table.row_count} records`)}</small></header><ResponsiveTable><table className="data-table"><thead><tr>{table.columns.map((column) => <th key={column.key}>{column.label}</th>)}</tr></thead><tbody>{table.rows.map((row, index) => <tr key={index}>{table.columns.map((column) => <td key={column.key}>{column.kind === "metric" ? <strong className="amount-cell">{formatCell(row[column.key] ?? 0, column.format)}</strong> : String(row[column.key] ?? "")}</td>)}</tr>)}</tbody><tfoot><tr>{table.columns.map((column, index) => <td key={column.key}>{column.kind === "dimension" ? (index === 0 ? <strong>{a("合计")}</strong> : "—") : <strong className="amount-cell">{formatCell(table.totals[column.key] ?? 0, column.format)}</strong>}</td>)}</tr></tfoot></table></ResponsiveTable>{!table.rows.length && <Empty>{local("所选条件暂无数据，请调整维度或统计区间", "No data for the current selection")}</Empty>}</section>)}
+    </>) : (loading || !table ? <Spinner/> : <section className="panel table-panel report-table"><header className="panel-header"><div><span className="eyebrow">{table.dataset_name.toUpperCase()}</span><h2>{activePreset ? local(activePreset.name, activePreset.name_en) : table.dataset_name}</h2></div><span className="report-table-meta"><small>{hasColumnFilter ? local(`筛选后 ${filteredRows.length} / ${table.rows.length} 条记录`, `${filteredRows.length} of ${table.rows.length} records`) : local(`共 ${table.rows.length} 条记录`, `${table.rows.length} records`)}</small>{hasColumnFilter && <button className="text-button" type="button" onClick={() => setColFilters({})}>{local("清除列筛选", "Clear filters")}</button>}</span></header>
+      <div className="report-mobile-filters">{table.columns.map((column) => <ReportColumnFilter key={column.key} label={column.label} kind={column.kind} values={column.kind === "dimension" ? (columnValues[column.key] ?? []) : []} filter={colFilters[column.key]} onChange={(next) => setColumnFilter(column.key, next)}/>)}</div>
+      <ResponsiveTable><table className="data-table"><thead><tr>{table.columns.map((column) => <th key={column.key}><ReportColumnFilter label={column.label} kind={column.kind} values={column.kind === "dimension" ? (columnValues[column.key] ?? []) : []} filter={colFilters[column.key]} onChange={(next) => setColumnFilter(column.key, next)}/></th>)}</tr></thead><tbody>{filteredRows.map((row, index) => <tr key={index}>{table.columns.map((column) => <td key={column.key}>{column.kind === "metric" ? <strong className="amount-cell">{formatCell(row[column.key] ?? 0, column.format)}</strong> : String(row[column.key] ?? "")}</td>)}</tr>)}</tbody><tfoot><tr>{table.columns.map((column, index) => <td key={column.key}>{column.kind === "dimension" ? (index === 0 ? <strong>{a("合计")}</strong> : "—") : <strong className="amount-cell">{formatCell(footerTotals[column.key] ?? 0, column.format)}</strong>}</td>)}</tr></tfoot></table></ResponsiveTable>{!filteredRows.length && <Empty>{table.rows.length ? local("没有符合筛选条件的记录", "No records match the current filters") : local("所选条件暂无数据，请调整维度或统计区间", "No data for the current selection")}</Empty>}</section>)}
   </div>;
 }
