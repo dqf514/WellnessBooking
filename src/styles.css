@@ -1595,3 +1595,24 @@ body:has(.modal-backdrop .notice-error) .notice-error:not(.modal-backdrop .notic
 .room-readonly-detail dt { color: var(--muted); font-size: 11px; }
 .room-readonly-detail dd { margin: 0; color: var(--ink); font-size: 13px; line-height: 1.6; }
 @media (max-width: 700px) { .room-readonly-detail { grid-template-columns: 1fr; } }
+
+/* 报表结果表格的列筛选（表头按钮 + 挂到 body 的筛选面板） */
+.report-table-meta { display: inline-flex; align-items: center; gap: 10px; }
+.report-mobile-filters { display: none; }
+.report-filter-trigger { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: inherit; cursor: pointer; white-space: nowrap; }
+.report-filter-trigger:hover { color: var(--pine-700); }
+.report-filter-trigger.active { color: var(--pine-800); font-weight: 600; }
+.report-filter-trigger svg { opacity: .45; }
+.report-filter-trigger.active svg { opacity: 1; }
+.report-filter-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--sage-500); }
+.report-filter-panel { position: fixed; z-index: 90; display: grid; gap: 8px; min-width: 200px; max-width: min(320px, calc(100vw - 16px)); padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; box-shadow: 0 12px 28px rgba(15, 38, 31, .14); color: var(--ink); font-size: 12px; }
+.report-filter-title { font-size: 12px; font-weight: 600; }
+.report-filter-search { width: 100%; min-height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 4px; font-size: 12px; }
+.report-filter-values { display: grid; gap: 2px; max-height: 240px; overflow-y: auto; }
+.report-filter-values label { display: flex; align-items: center; gap: 7px; padding: 4px 2px; border-radius: 3px; cursor: pointer; }
+.report-filter-values label:hover { background: var(--sage-100); }
+.report-filter-values input { width: 14px; height: 14px; accent-color: var(--pine-700); }
+.report-filter-range { display: flex; align-items: center; gap: 6px; }
+.report-filter-range input { width: 90px; min-width: 0; }
+.report-filter-actions { display: flex; justify-content: flex-end; border-top: 1px solid var(--line); padding-top: 6px; }
+@media (max-width: 960px) { .report-mobile-filters { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 12px 14px 0; } .report-mobile-filters .report-filter-trigger { min-height: 34px; } }
