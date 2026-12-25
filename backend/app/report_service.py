@@ -108,9 +108,11 @@ DATASETS: dict[str, dict] = {
         ],
     },
     "amortization": {
-        "name": "年卡每日摊销",
-        "name_en": "Annual card daily amortization",
+        "name": "财务流水 · 每日摊销",
+        "name_en": "Finance ledger · daily amortization",
         "description": "把按有效期均摊的年卡/组合套餐流水按天拆开：每天每个产品（或会员）确认的摊销营收。",
+        # 仅用于「年卡每日摊销」预设；不是基础数据源，不出现在数据源下拉里。
+        "preset_only": True,
         "dimensions": [
             _dimension("date", "日期", "Date"), _dimension("month", "月份", "Month"), _dimension("category", "类别", "Category"),
             _dimension("product", "产品", "Product"), _dimension("member", "会员", "Member"), _dimension("advisor", "顾问", "Advisor"),
@@ -337,7 +339,7 @@ def build_report_table(db: Session, *, dataset: str, dimensions: list[str], metr
 def report_options() -> dict:
     """报表中心可选项：数据集、维度、指标与预设报表类型。"""
     return {
-        "datasets": [{"key": key, "name": value["name"], "name_en": value["name_en"], "description": value["description"], "dimensions": value["dimensions"], "metrics": value["metrics"]} for key, value in DATASETS.items()],
+        "datasets": [{"key": key, "name": value["name"], "name_en": value["name_en"], "description": value["description"], "dimensions": value["dimensions"], "metrics": value["metrics"], "preset_only": bool(value.get("preset_only"))} for key, value in DATASETS.items()],
         "presets": REPORT_PRESETS,
         "filters": [
             {"key": "category", "label": "类别", "options": [{"value": item["value"], "label": item["label"]} for item in dropdown_options()]},

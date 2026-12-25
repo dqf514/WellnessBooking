@@ -21,7 +21,7 @@ interface ReportData {
 }
 interface ReportColumn { key: string; label: string; kind: "dimension" | "metric"; format?: string }
 interface ReportTable { dataset: string; dataset_name: string; columns: ReportColumn[]; rows: Array<Record<string, number | string>>; totals: Record<string, number>; row_count: number }
-interface DatasetDef { key: string; name: string; name_en?: string; description: string; dimensions: Array<{ key: string; label: string }>; metrics: Array<{ key: string; label: string; agg: string; format: string }> }
+interface DatasetDef { key: string; name: string; name_en?: string; description: string; dimensions: Array<{ key: string; label: string }>; metrics: Array<{ key: string; label: string; agg: string; format: string }>; preset_only?: boolean }
 interface Preset { key: string; name: string; name_en?: string; dataset: string; dimensions: string[]; metrics: string[]; description: string }
 interface ReportOptions { datasets: DatasetDef[]; presets: Preset[] }
 const weekdays = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
@@ -90,6 +90,10 @@ export function ReportsPage() {
     setTab(key);
     const preset = options?.presets.find((item) => item.key === key);
     if (preset) { setDataset(preset.dataset); setDimensions(preset.dimensions); setMetrics(preset.metrics); }
+    // 自定义报表只列基础数据源：从仅预设的报表切过来时回退到财务流水。
+    else if (key === "custom" && options?.datasets.find((item) => item.key === dataset)?.preset_only) {
+      setDataset("transactions"); setDimensions(["month", "category"]); setMetrics(["cash_amount", "recognized", "orders"]);
+    }
   }
   function selectDataset(key: string) {
     setDataset(key);
@@ -117,7 +121,7 @@ export function ReportsPage() {
     <div className="sub-tabs">{[{ key: "overview", label: local("经营总览", "Overview") }, ...(options?.presets ?? []).map((item) => ({ key: item.key, label: local(item.name, item.name_en) })), { key: "custom", label: local("自定义报表", "Custom report") }].map((item) => <button key={item.key} className={tab === item.key ? "active" : ""} type="button" onClick={() => selectTab(item.key)}>{item.label}</button>)}</div>
     {error && <Notice error message={error}/>}
     {tab === "overview" ? <section className="filter-panel"><Field label={a("开始日期")}><input type="date" value={from} onChange={(event) => setFrom(event.target.value)}/></Field><Field label={a("结束日期")}><input type="date" value={to} onChange={(event) => setTo(event.target.value)}/></Field><button className="button button-outline" type="button" onClick={() => void load()}>{a("查询报表")}</button></section> : <section className="report-builder">
-      <div><span>{a("数据源")}</span><select value={dataset} onChange={(event) => selectDataset(event.target.value)}>{(options?.datasets ?? []).map((item) => <option key={item.key} value={item.key}>{local(item.name, item.name_en)}</option>)}</select></div>
+      {!activeDataset?.preset_only && <div><span>{a("数据源")}</span><select value={dataset} onChange={(event) => selectDataset(event.target.value)}>{(options?.datasets ?? []).filter((item) => !item.preset_only).map((item) => <option key={item.key} value={item.key}>{local(item.name, item.name_en)}</option>)}</select></div>}
       <div><span>{a("分组维度")}</span>{(activeDataset?.dimensions ?? []).map((item) => <button key={item.key} className={dimensions.includes(item.key) ? "picker-chip active" : "picker-chip"} type="button" onClick={() => toggle(dimensions, item.key, setDimensions)}>{item.label}</button>)}</div>
       <div><span>{a("统计指标")}</span>{(activeDataset?.metrics ?? []).map((item) => <button key={item.key} className={metrics.includes(item.key) ? "picker-chip active" : "picker-chip"} type="button" onClick={() => toggle(metrics, item.key, setMetrics)}>{item.label}</button>)}</div>
       {dataset === "transactions" && <div><span>{a("结账方式")}</span><select value={payment} onChange={(event) => setPayment(event.target.value)}><option value="">{local("全部结账方式", "All payment methods")}</option>{paymentOptions.map((value) => <option key={value} value={value}>{paymentLabel(value, local)}</option>)}</select></div>}
