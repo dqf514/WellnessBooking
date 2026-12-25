@@ -94,10 +94,23 @@ export function ReportsPage() {
   function selectDataset(key: string) {
     setDataset(key);
     const target = options?.datasets.find((item) => item.key === key);
-    setDimensions(target ? target.dimensions.slice(0, 2).map((item) => item.key) : []);
+    const keys = (target?.dimensions ?? []).map((item) => item.key);
+    // 默认取前两个维度；月份与日期互斥，两者同时在时只留月份并补下一个维度（如类别/课程）。
+    let defaults = keys.slice(0, 2);
+    if (defaults.includes("month") && defaults.includes("date")) defaults = ["month", ...keys.filter((item) => item !== "month" && item !== "date").slice(0, 1)];
+    setDimensions(defaults);
     setMetrics(target ? target.metrics.slice(0, 4).map((item) => item.key) : []);
   }
   function toggle(list: string[], key: string, setter: (value: string[]) => void) { setter(list.includes(key) ? list.filter((item) => item !== key) : [...list, key]); }
+  function toggleDimension(key: string) {
+    setDimensions((list) => {
+      if (list.includes(key)) return list.filter((item) => item !== key);
+      const opposite = key === "date" ? "month" : key === "month" ? "date" : "";
+      // 月份与日期互斥：选日期自动替换月份（原位），反之亦然，避免多出一列冗余的月份。
+      if (opposite && list.includes(opposite)) return list.map((item) => (item === opposite ? key : item));
+      return [...list, key];
+    });
+  }
   async function exportOverview() {
     setError("");
     try { await downloadFile(`/api/admin/reports.xlsx?date_from=${from}&date_to=${to}`, `wellness-overview-${from}-${to}.xlsx`); }
@@ -118,7 +131,7 @@ export function ReportsPage() {
     {error && <Notice error message={error}/>}
     {tab === "overview" ? <section className="filter-panel"><Field label={a("开始日期")}><input type="date" value={from} onChange={(event) => setFrom(event.target.value)}/></Field><Field label={a("结束日期")}><input type="date" value={to} onChange={(event) => setTo(event.target.value)}/></Field><button className="button button-outline" type="button" onClick={() => void load()}>{a("查询报表")}</button></section> : <section className="report-builder">
       <div><span>{a("数据源")}</span><select value={dataset} onChange={(event) => selectDataset(event.target.value)}>{(options?.datasets ?? []).map((item) => <option key={item.key} value={item.key}>{local(item.name, item.name_en)}</option>)}</select></div>
-      <div><span>{a("分组维度")}</span>{(activeDataset?.dimensions ?? []).map((item) => <button key={item.key} className={dimensions.includes(item.key) ? "picker-chip active" : "picker-chip"} type="button" onClick={() => toggle(dimensions, item.key, setDimensions)}>{item.label}</button>)}</div>
+      <div><span>{a("分组维度")}</span>{(activeDataset?.dimensions ?? []).map((item) => <button key={item.key} className={dimensions.includes(item.key) ? "picker-chip active" : "picker-chip"} type="button" onClick={() => toggleDimension(item.key)}>{item.label}</button>)}</div>
       <div><span>{a("统计指标")}</span>{(activeDataset?.metrics ?? []).map((item) => <button key={item.key} className={metrics.includes(item.key) ? "picker-chip active" : "picker-chip"} type="button" onClick={() => toggle(metrics, item.key, setMetrics)}>{item.label}</button>)}</div>
       {dataset === "transactions" && <div><span>{a("结账方式")}</span><select value={payment} onChange={(event) => setPayment(event.target.value)}><option value="">{local("全部结账方式", "All payment methods")}</option>{paymentOptions.map((value) => <option key={value} value={value}>{paymentLabel(value, local)}</option>)}</select></div>}
       {dataset === "transactions" && <div><span>{local("5D 课程", "5D course")}</span><select value={fiveD} onChange={(event) => setFiveD(event.target.value)}><option value="">{local("全部", "All")}</option><option value="1">{local("只看 5D", "5D only")}</option><option value="0">{local("只看非 5D", "Non-5D only")}</option></select></div>}
