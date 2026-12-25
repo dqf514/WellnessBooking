@@ -276,6 +276,58 @@ def revenue_breakdown(db: Session, start: str, end: str, *, category: str = "", 
     }
 
 
+def amortized_daily(db: Session, start: str, end: str) -> list[dict]:
+    """把「按有效期均摊」的流水按天展开，每天一行：金额 = 流水金额 / 有效期天数。
+
+    只包含会按摊销确认营收的流水（revenue_mode=amortized，或历史口径里的 365 天年卡/套餐/团课卡）；
+    开卡日期待定、有效期缺失或金额为 0 的不参与。报表中心的「年卡每日摊销」数据源用它，
+    合计口径与 revenue_breakdown 的确认营收一致（区间内每天之和 = 该区间的均摊确认营收）。
+    """
+    range_start = datetime.fromisoformat(start).date()
+    range_end = datetime.fromisoformat(end).date()
+    transactions = db.query(Transaction).filter(Transaction.status.in_(["paid", "refunded"]), Transaction.deleted_at.is_(None)).order_by(Transaction.occurred_at, Transaction.id).all()
+    cards = {row.id: row for row in db.query(MemberCard).all()}
+    members = {row.id: row for row in db.query(Member).all()}
+    products = {row.id: row for row in db.query(CardProduct).all()}
+    daily_rows: list[dict] = []
+    for row in transactions:
+        card = cards.get(row.member_card_id) if row.member_card_id else None
+        product = products.get(card.product_id) if card and card.product_id else (products.get(row.product_id) if row.product_id else None)
+        mode = row.revenue_mode or "legacy"
+        amortized = mode == "amortized" or (mode == "legacy" and bool(product and product.category in {"annual", "package", "group"} and product.validity_days == 365))
+        if not amortized:
+            continue
+        if card is not None and card.start_pending:
+            continue
+        start_value = row.revenue_start_on or (card.starts_on if card and card.starts_on else row.occurred_at.date().isoformat())
+        validity = row.revenue_days or (product.validity_days if product else 0)
+        if validity < 1 or not row.amount:
+            continue
+        amortization_start = datetime.fromisoformat(start_value).date()
+        overlap_start = max(range_start, amortization_start)
+        overlap_end = min(range_end, amortization_start + timedelta(days=validity - 1))
+        if overlap_end < overlap_start:
+            continue
+        member = members.get(row.member_id) if row.member_id else None
+        daily = row.amount / validity
+        day = overlap_start
+        while day <= overlap_end:
+            daily_rows.append({
+                "date": day.isoformat(),
+                "month": day.isoformat()[:7],
+                "category": normalized_category(row.category),
+                "product": product.name if product else "",
+                "member": member.name if member else "",
+                "member_id": row.member_id or 0,
+                "advisor": member.advisor.full_name if member and member.advisor else "",
+                "kind": row.kind,
+                "is_5d": bool(getattr(row, "is_5d", False)),
+                "recognized": daily,
+            })
+            day += timedelta(days=1)
+    return daily_rows
+
+
 def recognized_revenue(db: Session, start: str, end: str, **filters) -> dict:
     data = revenue_breakdown(db, start, end, **filters)
     return {key: data[key] for key in ("cash_received", "recognized", "annual", "private", "by_category", "cash_by_category")}

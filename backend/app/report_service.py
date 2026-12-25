@@ -4,7 +4,7 @@ from collections import defaultdict
 from sqlalchemy.orm import Session
 
 from .category_service import dropdown_options, resolve_label
-from .finance_service import revenue_breakdown
+from .finance_service import amortized_daily, revenue_breakdown
 from .payment_service import dropdown_options as payment_options
 from .payment_service import label as payment_label
 from .models import Booking, ClassSession, Member, Transaction
@@ -107,11 +107,26 @@ DATASETS: dict[str, dict] = {
             _metric("expiring", "到期会员数", "count", "number", "Expiring members"),
         ],
     },
+    "amortization": {
+        "name": "财务流水 · 每日摊销",
+        "name_en": "Finance ledger · daily amortization",
+        "description": "把按有效期均摊的年卡/组合套餐流水按天拆开：每天每个产品（或会员）确认的摊销营收。",
+        # 仅用于「年卡每日摊销」预设；不是基础数据源，不出现在数据源下拉里。
+        "preset_only": True,
+        "dimensions": [
+            _dimension("date", "日期", "Date"), _dimension("month", "月份", "Month"), _dimension("category", "类别", "Category"),
+            _dimension("product", "产品", "Product"), _dimension("member", "会员", "Member"), _dimension("advisor", "顾问", "Advisor"),
+        ],
+        "metrics": [
+            _metric("recognized", "确认营收", "sum", "money", "Recognized revenue"),
+        ],
+    },
 }
 
 REPORT_PRESETS = [
     {"key": "sales", "name": "销售业绩报表", "name_en": "Sales report", "dataset": "transactions", "dimensions": ["advisor", "product"], "metrics": ["sales_amount", "orders", "avg_order"], "description": "按顾问与产品统计合同金额、笔数与客单价，用于销售提成与业绩回顾。"},
     {"key": "finance", "name": "财务报表", "name_en": "Finance report", "dataset": "transactions", "dimensions": ["month", "category"], "metrics": ["cash_amount", "recognized", "refund_amount", "amount", "orders"], "description": "按月份与类别查看现金实收、确认营收、退款与流水笔数。"},
+    {"key": "amortization", "name": "年卡每日摊销", "name_en": "Daily amortization", "dataset": "amortization", "dimensions": ["date", "category", "product"], "metrics": ["recognized"], "description": "按天查看每个年卡/组合套餐产品确认的摊销营收；表头可按类别筛选（如只看年卡/组合套餐），可按会员细分。"},
     {"key": "management", "name": "教学管理报表", "name_en": "Management report", "dataset": "sessions", "dimensions": ["teacher"], "metrics": ["sessions", "cancelled", "bookings", "attendees", "hours", "attendance_rate"], "description": "按教练查看排课量、取消情况、上课人次与出席率。"},
     {"key": "executive", "name": "总经理经营报表", "name_en": "Executive report", "dataset": "transactions", "dimensions": ["month"], "metrics": ["sales_amount", "cash_amount", "recognized", "orders"], "description": "按月查看合同金额、现金实收与确认营收趋势，用于经营例会。"},
     {"key": "member", "name": "会员经营报表", "name_en": "Member report", "dataset": "members", "dimensions": ["advisor"], "metrics": ["members", "new_members", "contract_amount", "expiring"], "description": "按顾问查看会员规模、新增会员、合同金额与即将到期会员。"},
@@ -139,6 +154,19 @@ def _fact_transactions(db: Session, start: str, end: str) -> list[dict]:
             "is_5d": bool(item.get("is_5d")),
             "amount": 0.0, "cash_amount": 0.0, "recognized": round(item["recognized"], 2),
             "sales_amount": 0.0, "refund_amount": 0.0, "orders": 0,
+        })
+    return rows
+
+
+def _fact_amortization(db: Session, start: str, end: str) -> list[dict]:
+    """年卡/按有效期均摊流水按天拆开的事实行（每天一行），用于「年卡每日摊销」数据集。"""
+    rows: list[dict] = []
+    for item in amortized_daily(db, start, end):
+        rows.append({
+            "date": item["date"], "month": item["month"], "category": category_label(item["category"]),
+            "product": item["product"] or "未指定产品", "member": item["member"] or "非会员", "advisor": item["advisor"] or "无顾问",
+            "member_id": item["member_id"], "is_5d": bool(item.get("is_5d")),
+            "recognized": item["recognized"],
         })
     return rows
 
@@ -219,7 +247,7 @@ def _fact_members(db: Session, start: str, end: str) -> list[dict]:
     return rows
 
 
-FACT_BUILDERS = {"transactions": _fact_transactions, "sessions": _fact_sessions, "bookings": _fact_bookings, "members": _fact_members}
+FACT_BUILDERS = {"transactions": _fact_transactions, "sessions": _fact_sessions, "bookings": _fact_bookings, "members": _fact_members, "amortization": _fact_amortization}
 
 
 def _apply_filters(rows: list[dict], filters: dict) -> list[dict]:
@@ -311,7 +339,7 @@ def build_report_table(db: Session, *, dataset: str, dimensions: list[str], metr
 def report_options() -> dict:
     """报表中心可选项：数据集、维度、指标与预设报表类型。"""
     return {
-        "datasets": [{"key": key, "name": value["name"], "name_en": value["name_en"], "description": value["description"], "dimensions": value["dimensions"], "metrics": value["metrics"]} for key, value in DATASETS.items()],
+        "datasets": [{"key": key, "name": value["name"], "name_en": value["name_en"], "description": value["description"], "dimensions": value["dimensions"], "metrics": value["metrics"], "preset_only": bool(value.get("preset_only"))} for key, value in DATASETS.items()],
         "presets": REPORT_PRESETS,
         "filters": [
             {"key": "category", "label": "类别", "options": [{"value": item["value"], "label": item["label"]} for item in dropdown_options()]},
