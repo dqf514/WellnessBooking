@@ -72,7 +72,7 @@
           <text class="course-intro-meta">{{course.start_time}}–{{course.end_time}} · {{course.courseDuration}} {{t.minutesUnit}}</text>
         </view>
       </view>
-      <view class="course-teacher-row"><image wx:if="{{course.teacherPhoto}}" class="course-teacher-photo" src="{{course.teacherPhoto}}" mode="aspectFill" aria-label="{{course.teacherName}}"/><text class="course-teacher-name">{{course.teacherName}}</text></view>
+      <view class="course-teacher-row"><image wx:if="{{course.teacherPhoto}}" class="course-teacher-photo" src="{{course.teacherPhoto}}" mode="aspectFill" aria-label="{{course.teacherName}}" catchtap="previewTeacherPhoto"/><text class="course-teacher-name">{{course.teacherName}}</text></view>
       <text class="course-intro-text" wx:if="{{course.courseIntro}}">{{course.courseIntro}}</text>
       <text class="course-intro-text" wx:else>{{t.courseNoIntro}}</text>
       <button class="btn btn-ghost btn-block guide-close-btn" catchtap="closeCourse">{{t.guidesClose}}</button>

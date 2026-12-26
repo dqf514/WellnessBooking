@@ -128,6 +128,11 @@ Page({
     this.setData({ course: null });
   },
 
+  previewTeacherPhoto() {
+    const url = this.data.course && this.data.course.teacherPhoto;
+    if (url) wx.previewImage({ current: url, urls: [url] });
+  },
+
   async book(event) {
     const sessionId = Number(event.currentTarget.dataset.id);
     if (!requireLogin("pages/home/home")) return;
