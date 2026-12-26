@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from ..card_service import issue_card
 from ..category_service import tax_rate as category_tax_rate
+from ..course_category_service import active_codes as active_course_category_codes
 from ..database import get_db
 from ..deps import require_cards_write, require_members_write, require_revenue
 from ..log_util import audit
@@ -145,7 +146,7 @@ def create_voucher(member_id: int, payload: dict = Body(...), db: Session = Depe
     if not (member := db.get(Member, member_id)) or member.deleted_at is not None:
         raise HTTPException(404, "会员不存在")
     course_type = str(payload.get("course_type", "group"))
-    if course_type not in {"all", "group", "private", "assessment", "workshop", "training"}:
+    if course_type not in active_course_category_codes(db) | {"all"}:
         raise HTTPException(400, "体验券课程类别不合法")
     quantity = as_int(payload.get("quantity", 1), "体验次数")
     if not 1 <= quantity <= 100:

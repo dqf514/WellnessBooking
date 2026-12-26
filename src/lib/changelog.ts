@@ -1,14 +1,40 @@
 // 系统版本与更新日志：后台“系统设置 → 更新日志”展示，按日期为分界列出主要内容。
-export const APP_VERSION = "1.3.0";
-export const APP_RELEASE_DATE = "2026-12-23";
+export const APP_VERSION = "1.4.0";
+export const APP_RELEASE_DATE = "2026-12-26";
 export const API_VERSION = "v1.0.0";
-export const API_ENDPOINT_COUNT = 225;
+export const API_ENDPOINT_COUNT = 229;
 
 export interface ChangelogText { zh: string; en: string }
 export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] }
 export interface ChangelogRelease { date: string; version: string; title: ChangelogText; summary: ChangelogText; groups: ChangelogGroup[] }
 
 export const changelogReleases: ChangelogRelease[] = [
+  {
+    date: "2026-12-26",
+    version: APP_VERSION,
+    title: { zh: "第 13 批：财务月报与组合支付、5D 课程全链路", en: "Batch 13: finance reports, split payments and full 5D courses" },
+    summary: { zh: "按财务与管理层第 13 批需求完成十项调整：全站金额统一两位小数；新增会员卡月度 Excel 明细；手工入账改为互斥流水/营收并支持挂账特例和一笔多渠道支付；员工可课后补约补签；新增可维护的 5D 课程类别、排课、预约及年卡权益；客户端增加全部/团课/5D 筛选与教练照片，并关闭卡预约和产品预约入口。接口总数 225 → 229。", en: "All ten batch-13 requests are implemented: two-decimal amounts, a monthly membership-card Excel report, mutually exclusive cash/revenue options with on-account exceptions and split payments, retroactive staff booking and check-in, configurable 5D course categories with scheduling and annual-card benefits, client filters and coach photos, and hidden card-reservation entries. Endpoints 225 → 229." },
+    groups: [
+      { title: { zh: "财务报表与金额", en: "Finance reports and amounts" }, points: [
+        { zh: "后台、手机网页、小程序及员工零售金额统一保留两位小数", en: "Admin, mobile web, mini program and staff retail amounts now consistently show two decimals" },
+        { zh: "会员管理新增按财务模板导出的会员卡月报，支持期间与截止日，包含使用、剩余、历史消费、月消费和余额", en: "Added a template-based monthly card report with period and cutoff dates, usage, remaining allowance, historical/monthly consumption and balance" },
+      ] },
+      { title: { zh: "手工入账与组合支付", en: "Manual entries and split payments" }, points: [
+        { zh: "仅入流水、全额入营收、每日均摊入营收改为互斥单选；私教默认仅入流水，特殊情况可改选", en: "Cash-only, full revenue and daily amortization are now mutually exclusive; PT defaults to cash-only with manual override" },
+        { zh: "挂账允许入流水；高级选项可逐行添加结账方式与金额，未结余额实时校验", en: "On-account entries can use the cash ledger; advanced split payments validate channel amounts and remaining balance" },
+        { zh: "小票逐渠道展示金额，筛选、报表及退款均按支付明细分摊", en: "Receipts show each channel amount; filters, reports and refunds allocate by payment detail" },
+      ] },
+      { title: { zh: "5D 课程与课后补录", en: "5D courses and retroactive booking" }, points: [
+        { zh: "课程类别词典新增 5D，后台预约和排课菜单位于工作坊下；课程库可维护全部类别", en: "Added 5D to the course-type dictionary and admin menus below workshops; all types are configurable" },
+        { zh: "年卡可配置 5D 权益，其他会员按课程价格与既有预约规则处理", en: "Annual cards can include 5D benefits while other members follow existing price and booking rules" },
+        { zh: "员工可为已结束团课补建预约并签到消课，会员自助时间限制不变", en: "Staff can add and check in retroactive group-class bookings; member self-service limits remain unchanged" },
+      ] },
+      { title: { zh: "客户端展示", en: "Client presentation" }, points: [
+        { zh: "小程序与手机网页课表提供全部、团课、5D 三个页签，课程名与详情展示教练照片", en: "Mini program and mobile web schedules offer All, Group and 5D tabs with coach photos in titles and details" },
+        { zh: "关闭卡预约页签及“看看还有哪些卡可以预约”，避免特批和促销产品公开展示", en: "Removed card-order tabs and product-browsing buttons so special and promotional products stay private" },
+      ] },
+    ],
+  },
   {
     date: "2026-12-23",
     version: APP_VERSION,

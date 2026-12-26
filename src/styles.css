@@ -842,6 +842,12 @@ input[type="number"] { -moz-appearance: textfield; }
 .entry-option-locked strong { color: var(--pine-900); font-size: 14px; }
 .entry-option-locked small { margin-top: 5px; color: var(--muted); font-size: 11px; line-height: 1.5; }
 .revenue-period-fields { margin-top: 13px; }
+.split-payment-panel { display: grid; gap: 12px; padding: 15px; border: 1px solid var(--line); border-radius: 6px; background: var(--sage-100); }
+.split-payment-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.split-payment-heading strong { color: var(--pine-900); font-size: 15px; }
+.split-payment-heading span { color: var(--muted); font-size: 13px; }
+.split-payment-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.split-payment-row .button { min-height: 44px; }
 .field-error { margin: 10px 0 0; color: var(--red); font-size: 13px; }
 .revenue-booking-summary { display: flex; align-items: center; gap: 12px; padding: 13px; background: var(--sage-100); }
 .revenue-booking-summary strong, .revenue-booking-summary small { display: block; }
@@ -922,6 +928,8 @@ input[type="number"] { -moz-appearance: textfield; }
   .entry-option-grid { grid-template-columns: 1fr; }
   .entry-options-heading { align-items: flex-start; flex-direction: column; }
   .entry-options-heading span { text-align: left; }
+  .split-payment-row { grid-template-columns: 1fr; }
+  .split-payment-row .button { width: 100%; }
 }
 
 @media (max-width: 700px) {

@@ -101,6 +101,17 @@ class Room(Base, TimestampMixin, SoftDeleteMixin):
     external_id: Mapped[str] = mapped_column(String(64), default="", index=True)
 
 
+class CourseCategory(Base, TimestampMixin):
+    __tablename__ = "course_categories"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(24), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    name_en: Mapped[str] = mapped_column(String(80), default="")
+    description: Mapped[str] = mapped_column(Text, default="")
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
 class Course(Base, TimestampMixin, SoftDeleteMixin):
     __tablename__ = "courses"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -522,6 +533,17 @@ class Transaction(Base, SoftDeleteMixin):
     legacy_contract_no: Mapped[str] = mapped_column(String(64), default="")
     member: Mapped[Member | None] = relationship()
     product: Mapped[CardProduct | None] = relationship()
+    payment_details: Mapped[list["TransactionPayment"]] = relationship(back_populates="transaction", cascade="all, delete-orphan")
+
+
+class TransactionPayment(Base):
+    __tablename__ = "transaction_payments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    transaction_id: Mapped[int] = mapped_column(ForeignKey("transactions.id"), index=True)
+    payment_method: Mapped[str] = mapped_column(String(40), index=True)
+    amount: Mapped[float] = mapped_column(Float)
+
+    transaction: Mapped[Transaction] = relationship(back_populates="payment_details")
 
 
 class AppSettings(Base):

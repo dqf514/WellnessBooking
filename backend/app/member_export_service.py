@@ -21,7 +21,7 @@ from .upload_service import photo_file
 from .utils import dt, json_loads
 
 BOOKING_STATUS_LABELS = {"booked": "待上课", "checked_in": "已签到", "completed": "已消课", "cancelled": "已取消", "no_show": "爽约"}
-COURSE_TYPE_LABELS = {"group": "团课", "private": "私教", "assessment": "体测评估", "workshop": "工作坊", "training": "培训课", "enterprise": "企业课"}
+COURSE_TYPE_LABELS = {"group": "团课", "private": "私教", "assessment": "体测评估", "workshop": "工作坊", "training": "培训课", "enterprise": "企业课", "5d": "5D 课程"}
 CARD_CATEGORY_LABELS = {"group": "团课", "private": "私教", "assessment": "评估", "annual": "年卡/组合套餐", "package": "年卡/组合套餐", "workshop": "工作坊", "training": "培训课"}
 
 

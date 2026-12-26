@@ -49,7 +49,7 @@ export function bookingButtonState(session: Session, booking: MemberBooking | un
   return { kind: "book", label: "homeBookingAction", tone: "primary", disabled: false };
 }
 
-const COURSE_TYPE_KEYS: Record<string, MKey> = { group: "typeGroup", private: "typePrivate", assessment: "typeAssessment", workshop: "typeWorkshop", training: "typeTraining", enterprise: "typeEnterprise", annual: "typeAnnual", package: "typeAnnual" };
+const COURSE_TYPE_KEYS: Record<string, MKey> = { group: "typeGroup", private: "typePrivate", assessment: "typeAssessment", workshop: "typeWorkshop", training: "typeTraining", enterprise: "typeEnterprise", "5d": "typeFiveD", annual: "typeAnnual", package: "typeAnnual" };
 const BOOKING_STATUS_KEYS: Record<string, MKey> = { booked: "bookingBooked", checked_in: "bookingCheckedIn", completed: "bookingCompleted", cancelled: "bookingCancelled", no_show: "bookingNoShow" };
 const ORDER_STATUS_KEYS: Record<string, MKey> = { pending: "orderPending", paid: "orderPaid", refunded: "orderRefunded", cancelled: "orderCancelled" };
 const CARD_STATUS_KEYS: Record<string, MKey> = { active: "cardActive", pending: "cardPending", expired: "cardExpired", used_up: "cardUsedUp", void: "cardVoid", upgraded: "cardUpgraded", frozen: "cardFrozen" };

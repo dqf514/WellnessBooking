@@ -3,8 +3,9 @@ from collections import defaultdict
 from datetime import datetime
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
+from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from ..card_service import issue_card, resolve_benefits, sync_benefit_product_names
 from ..category_service import tax_rate as category_tax_rate
@@ -12,8 +13,7 @@ from ..database import get_db
 from ..deps import require_capability_any, require_finance, require_finance_view, require_products_view, require_products_write, require_reports, require_revenue
 from ..finance_service import PRODUCT_GROUP_ORDER, create_consumption_revenue, normalized_category, recognized_revenue, resolve_entry_options, resolve_purchase_revenue_mode, resolve_revenue_details, revenue_breakdown, system_revenue_mode
 from ..log_util import audit
-from ..models import Booking, CardProduct, ClassSession, Course, Member, Room, RoomReservation, Transaction, TransactionCategory, User
-from ..payment_service import is_on_account
+from ..models import Booking, CardProduct, ClassSession, Course, Member, Room, RoomReservation, Transaction, TransactionCategory, TransactionPayment, User
 from ..payment_service import resolve as resolve_payment_method
 from ..recycle_service import move_to_recycle
 from ..serializers import product_dict, transaction_dict
@@ -21,7 +21,7 @@ from ..utils import as_float, as_int, clean_payload, minutes, today, valid_date
 
 router = APIRouter(prefix="/api/admin", tags=["admin-finance"])
 PRODUCT_FIELDS = {"name", "name_en", "category", "price", "original_price", "validity_days", "total_sessions", "description", "description_en", "online_sale", "active", "sort_order"}
-MANUAL_FIELDS = {"member_id", "category", "amount", "payment_method", "note", "record_cash", "revenue_mode", "revenue_start_on", "revenue_days", "tax_rate"}
+MANUAL_FIELDS = {"member_id", "category", "amount", "payment_method", "payments", "note", "record_cash", "revenue_mode", "revenue_start_on", "revenue_days", "tax_rate"}
 # 词典为空时仍认这些历史内置类别，保证老数据与老客户端不受影响。
 LEGACY_CATEGORY_CODES = {"group", "private", "annual", "workshop", "training", "enterprise", "misc"}
 
@@ -42,8 +42,33 @@ def split_payment_methods(value: str) -> list[str]:
     return [item for item in (part.strip() for part in (value or "").split(",")) if item]
 
 
+def resolve_transaction_payments(db: Session, payload: dict, amount: float, fallback_method: str = "cash") -> tuple[str, list[dict]]:
+    raw = payload.get("payments")
+    if raw is None:
+        method = resolve_payment_method(db, str(payload.get("payment_method", fallback_method)))
+        return method, [{"payment_method": method, "amount": amount}]
+    if not isinstance(raw, list) or not raw:
+        raise HTTPException(400, "请至少添加一条支付明细")
+    details: list[dict] = []
+    methods: set[str] = set()
+    for item in raw:
+        if not isinstance(item, dict):
+            raise HTTPException(400, "支付明细格式不正确")
+        method = resolve_payment_method(db, str(item.get("payment_method", "")))
+        if method in methods:
+            raise HTTPException(400, "同一结账方式不能重复添加")
+        methods.add(method)
+        value = round(as_float(item.get("amount", 0), "支付金额"), 2)
+        if value == 0 or (len(raw) > 1 and value < 0):
+            raise HTTPException(400, "组合支付的每笔金额必须大于 0")
+        details.append({"payment_method": method, "amount": value})
+    if (len(details) > 1 and amount <= 0) or round(sum(item["amount"] for item in details) - amount, 2) != 0:
+        raise HTTPException(400, "支付明细合计必须等于入账金额")
+    return (details[0]["payment_method"] if len(details) == 1 else "split"), details
+
+
 def query_transactions(db: Session, date_from: str = "", date_to: str = "", category: str = "", member_id: int = 0, payment_method: str = "") -> list[Transaction]:
-    query = db.query(Transaction).filter(Transaction.deleted_at.is_(None))
+    query = db.query(Transaction).options(selectinload(Transaction.payment_details)).filter(Transaction.deleted_at.is_(None))
     if date_from:
         query = query.filter(Transaction.occurred_at >= datetime.fromisoformat(f"{valid_date(date_from)}T00:00:00"))
     if date_to:
@@ -55,7 +80,7 @@ def query_transactions(db: Session, date_from: str = "", date_to: str = "", cate
         query = query.filter(Transaction.member_id == member_id)
     methods = split_payment_methods(payment_method)
     if methods:
-        query = query.filter(Transaction.payment_method.in_(methods))
+        query = query.filter(or_(Transaction.payment_method.in_(methods), Transaction.payment_details.any(TransactionPayment.payment_method.in_(methods))))
     return query.order_by(Transaction.occurred_at.desc(), Transaction.id.desc()).limit(1000).all()
 
 
@@ -65,7 +90,13 @@ def finance_totals(db: Session, rows: list[Transaction], *, date_from: str = "",
     end = valid_date(date_to, "结束日期") if date_to else "9999-12-31"
     methods = split_payment_methods(payment_method)
     breakdown = revenue_breakdown(db, start, end, category=category, member_id=member_id, payment_methods=set(methods) if methods else None)
-    refund = round(sum(abs(row.amount) for row in rows if row.kind == "refund" and row.cash_basis and row.status in {"paid", "refunded"}), 2)
+    refund = 0.0
+    for row in rows:
+        if row.kind != "refund" or not row.cash_basis or row.status not in {"paid", "refunded"}:
+            continue
+        details = [item for item in row.payment_details if not methods or item.payment_method in methods]
+        refund += sum(abs(item.amount) for item in details) if details else (abs(row.amount) if not methods else 0.0)
+    refund = round(refund, 2)
     return {"cash_total": breakdown["cash_received"], "revenue_total": breakdown["recognized"], "refund_total": refund}
 
 
@@ -182,17 +213,15 @@ def manual_transaction(payload: dict = Body(...), db: Session = Depends(get_db),
     if member_id and not db.get(Member, int(member_id)):
         raise HTTPException(404, "会员不存在")
     category = resolve_category(db, str(payload.get("category", "misc")))
-    record_cash, revenue_mode = resolve_entry_options(payload)
+    record_cash, revenue_mode = resolve_entry_options(payload, exclusive=True)
     revenue_start_on, revenue_days = resolve_revenue_details(payload, revenue_mode, today(), 365)
     # 税率默认取该类别的税率（价内 %），前台可以逐单改。
     tax_rate = category_tax_rate(category) if "tax_rate" not in payload else as_float(payload.get("tax_rate"), "税率", default=category_tax_rate(category))
     if not 0 <= tax_rate <= 100:
         raise HTTPException(400, "税率需在 0 到 100 之间")
-    payment_method = resolve_payment_method(db, str(payload.get("payment_method", "cash")))
-    # 挂账的钱还没收到：一律不计入现金实收。
-    if is_on_account(payment_method):
-        record_cash = False
+    payment_method, payments = resolve_transaction_payments(db, payload, amount)
     row = Transaction(member_id=member_id, category=category, tax_rate=round(tax_rate, 4), kind="manual", amount=amount, payment_method=payment_method, status="paid", cash_basis=record_cash, revenue_mode=revenue_mode, revenue_start_on=revenue_start_on, revenue_days=revenue_days, created_by=user.full_name or user.username, note=str(payload.get("note", "")))
+    row.payment_details = [TransactionPayment(**item) for item in payments]
     db.add(row)
     db.flush()
     audit(db, user, "finance", "manual_entry", "transaction", row.id, payload)
@@ -218,8 +247,6 @@ def update_manual_transaction(transaction_id: int, payload: dict = Body(...), db
     changes["member_id"] = member_id
     if "category" in changes:
         changes["category"] = resolve_category(db, str(changes["category"]))
-    if "payment_method" in changes:
-        changes["payment_method"] = resolve_payment_method(db, str(changes["payment_method"]))
     if "tax_rate" in changes:
         rate = as_float(changes["tax_rate"], "税率", default=category_tax_rate(changes.get("category", row.category)))
         if not 0 <= rate <= 100:
@@ -229,12 +256,19 @@ def update_manual_transaction(transaction_id: int, payload: dict = Body(...), db
         # 换了类别就跟着换成新类别的税率（除非前台另外指定了税率）。
         changes["tax_rate"] = category_tax_rate(changes["category"])
     options = {"record_cash": changes.get("record_cash", row.cash_basis), "revenue_mode": changes.get("revenue_mode", row.revenue_mode)}
-    # 挂账的钱还没收到：一律不计入现金实收（改单时也强制生效）。
-    if is_on_account(changes.get("payment_method", row.payment_method)):
+    if row.cash_basis and row.revenue_mode != "none" and not {"record_cash", "revenue_mode"} & set(changes):
         options["record_cash"] = False
-    record_cash, revenue_mode = resolve_entry_options(options)
+    record_cash, revenue_mode = resolve_entry_options(options, exclusive=True)
     revenue_start_on, revenue_days = resolve_revenue_details({"revenue_start_on": changes.get("revenue_start_on", row.revenue_start_on), "revenue_days": changes.get("revenue_days", row.revenue_days)}, revenue_mode, today(), 365)
+    if {"amount", "payment_method", "payments"} & set(changes):
+        payment_payload = dict(changes)
+        if "payments" not in payment_payload and len(row.payment_details) > 1:
+            payment_payload["payments"] = [{"payment_method": item.payment_method, "amount": item.amount} for item in row.payment_details]
+        payment_method, payments = resolve_transaction_payments(db, payment_payload, changes.get("amount", row.amount), row.payment_method)
+        changes["payment_method"] = payment_method
+        row.payment_details = [TransactionPayment(**item) for item in payments]
     changes.pop("record_cash", None)
+    changes.pop("payments", None)
     changes.update({"cash_basis": record_cash, "revenue_mode": revenue_mode, "revenue_start_on": revenue_start_on, "revenue_days": revenue_days})
     for key, value in changes.items():
         setattr(row, key, value)
@@ -265,6 +299,11 @@ def refund_transaction(transaction_id: int, payload: dict = Body(...), db: Sessi
         member_card = db.get(MemberCard, original.member_card_id)
         if member_card:
             member_card.status = "cancelled"
+    if original.payment_details:
+        ratio = amount / original.amount
+        allocated = [round(item.amount * ratio, 2) for item in original.payment_details]
+        allocated[-1] = round(amount - sum(allocated[:-1]), 2)
+        refund.payment_details = [TransactionPayment(payment_method=item.payment_method, amount=-value) for item, value in zip(original.payment_details, allocated)]
     db.add(refund)
     db.flush()
     audit(db, user, "finance", "refund", "transaction", transaction_id, {"refund_id": refund.id, "amount": amount})

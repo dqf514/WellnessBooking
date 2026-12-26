@@ -40,3 +40,9 @@
 .course-intro-title { display: block; color: var(--pine-900); font-size: 34rpx; font-weight: 600; line-height: 1.35; }
 .course-intro-meta { display: block; margin-top: 6rpx; color: var(--muted); font-size: 24rpx; line-height: 1.5; }
 .course-intro-text { display: block; margin-bottom: 20rpx; color: var(--ink); font-size: 26rpx; line-height: 1.8; white-space: pre-wrap; }
+
+.course-name-row { display: flex; align-items: center; gap: 14rpx; }
+.course-teacher-thumb { flex: 0 0 auto; width: 72rpx; height: 72rpx; border-radius: 50%; background: var(--sage-100); }
+.course-teacher-row { display: flex; align-items: center; gap: 18rpx; margin: 8rpx 0 22rpx; padding: 16rpx; border-radius: 16rpx; background: var(--sage-100); }
+.course-teacher-photo { flex: 0 0 auto; width: 96rpx; height: 96rpx; border-radius: 50%; background: #fff; }
+.course-teacher-name { color: var(--pine-900); font-size: 28rpx; font-weight: 600; }

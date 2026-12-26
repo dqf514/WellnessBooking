@@ -280,3 +280,9 @@
   /* toast 复用 .public-notice：贴在 tabBar 上方，两侧留 12px。 */
   .m-app .public-notice.m-toast { right: 12px; left: 12px; bottom: calc(66px + env(safe-area-inset-bottom)); width: auto; padding: 12px 9px 12px 13px; border-radius: 9.4px; }
 }
+
+  .m-app .m-course-tabs > button { min-height: 44px; }
+  .m-app .m-course-name-row { display: flex; align-items: center; gap: 8px; }
+  .m-app .m-course-teacher-thumb { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%; background: var(--sage-100); object-fit: cover; }
+  .m-app .m-course-teacher-row { display: flex; align-items: center; gap: 10px; margin: 8px 0 14px; padding: 10px; border-radius: 10px; background: var(--sage-100); color: var(--pine-900); }
+  .m-app .m-course-teacher-photo { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }

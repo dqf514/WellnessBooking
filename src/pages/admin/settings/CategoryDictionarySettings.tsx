@@ -6,8 +6,9 @@ import { Badge, Empty, Icon, Modal, ResponsiveTable, Spinner } from "@/component
 import { useLanguage } from "@/context/LanguageContext";
 import { apiFetch } from "@/lib/api";
 import { setCategoryDictionary } from "@/lib/financeCopy";
+import { setCourseTypeDictionary } from "@/lib/courseTypeDictionary";
 import { useCan } from "@/lib/permissions";
-import type { TransactionCategory } from "@/types";
+import type { CourseCategory, TransactionCategory } from "@/types";
 
 interface CategoryForm { code: string; name: string; name_en: string; tax_rate: string; description: string; sort_order: string; active: boolean }
 const blank: CategoryForm = { code: "", name: "", name_en: "", tax_rate: "6", description: "", sort_order: "0", active: true };
@@ -16,6 +17,10 @@ export function CategoryDictionarySettings() {
   const { admin: a, local } = useLanguage();
   const canWrite = useCan("settings.write");
   const [items, setItems] = useState<TransactionCategory[]>([]);
+  const [courseItems, setCourseItems] = useState<CourseCategory[]>([]);
+  const [courseOpen, setCourseOpen] = useState(false);
+  const [courseEditing, setCourseEditing] = useState<CourseCategory | null>(null);
+  const [courseForm, setCourseForm] = useState<CategoryForm>(blank);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<TransactionCategory | null>(null);
@@ -33,7 +38,26 @@ export function CategoryDictionarySettings() {
     } catch (err) { setError(err instanceof Error ? err.message : local("加载失败", "Loading failed")); }
     finally { setLoading(false); }
   }
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); void loadCourseTypes(); }, []);
+
+  async function loadCourseTypes() {
+    try {
+      const result = await apiFetch<{ items: CourseCategory[] }>("/api/admin/course-categories");
+      setCourseItems(result.items);
+      setCourseTypeDictionary(result.items);
+    } catch (err) { setError(err instanceof Error ? err.message : local("加载失败", "Loading failed")); }
+  }
+  function openCourseCreate() { setCourseEditing(null); setCourseForm({ ...blank, sort_order: String(courseItems.length) }); setError(""); setCourseOpen(true); }
+  function openCourseEdit(row: CourseCategory) { setCourseEditing(row); setCourseForm({ code: row.code, name: row.name, name_en: row.name_en, tax_rate: "6", description: row.description, sort_order: String(row.sort_order), active: row.active }); setError(""); setCourseOpen(true); }
+  async function saveCourseType(event: FormEvent) {
+    event.preventDefault(); setBusy(true); setError("");
+    const payload = { name: courseForm.name, name_en: courseForm.name_en, description: courseForm.description, sort_order: Number(courseForm.sort_order) || 0, active: courseForm.active };
+    try {
+      await apiFetch(courseEditing ? `/api/admin/course-categories/${courseEditing.id}` : "/api/admin/course-categories", { method: courseEditing ? "PATCH" : "POST", json: courseEditing ? payload : { ...payload, code: courseForm.code } });
+      setCourseOpen(false); setMessage(local("课程类别已保存", "Course category saved")); await loadCourseTypes();
+    } catch (err) { setError(err instanceof Error ? err.message : local("保存失败", "Save failed")); }
+    finally { setBusy(false); }
+  }
 
   function openCreate() { setEditing(null); setForm({ ...blank, sort_order: String(items.length) }); setError(""); setMessage(""); setOpen(true); }
   function openEdit(row: TransactionCategory) { setEditing(row); setForm({ code: row.code, name: row.name, name_en: row.name_en, tax_rate: String(row.tax_rate), description: row.description, sort_order: String(row.sort_order), active: row.active }); setError(""); setMessage(""); setOpen(true); }
@@ -64,6 +88,11 @@ export function CategoryDictionarySettings() {
     {error && <Notice error message={error}/>} {message && <Notice message={message}/>}
     <div className="panel table-panel"><ResponsiveTable><table className="data-table"><thead><tr><th>{a("入账类别")}</th><th>{a("英文")}</th><th>{a("税率")}</th><th>{a("说明")}</th><th>{a("排序")}</th><th>{a("状态")}</th><th>{a("操作")}</th></tr></thead><tbody>{items.map((row) => <tr key={row.id}><td><strong>{row.name}</strong><small>{row.code}</small></td><td>{row.name_en || "—"}</td><td>{row.tax_rate}%</td><td>{row.description || "—"}</td><td>{row.sort_order}</td><td><Badge tone={row.active ? "green" : "neutral"}>{row.active ? a("启用") : a("停用")}</Badge></td><td><div className="table-actions">{canWrite && <><button className="text-button" type="button" onClick={() => openEdit(row)}>{a("编辑")}</button><button className="text-button" type="button" onClick={() => void toggleActive(row)}>{row.active ? a("停用") : a("启用")}</button></>}{canWrite && <RecycleDeleteButton resource="transaction-categories" id={row.id} label={`${row.name}（${row.code}）`} onDeleted={load}/>}</div></td></tr>)}</tbody></table></ResponsiveTable>{!items.length && <Empty>{a("还没有入账类别", "No categories yet")}</Empty>}</div>
     <p className="settings-hint">{a("提示：停用的类别不会出现在财务与产品的下拉里，但历史流水仍按原来的类别显示；已被产品或流水引用的类别不能删除，只能停用。", "Tip: deactivated categories disappear from the finance and product dropdowns while past transactions keep their original category. A category already used by products or transactions cannot be deleted, only deactivated.")}</p>
+    <section className="settings-section">
+      <div className="settings-action-row"><div><h2>{a("课程类别")}</h2><p>{a("课程库、排课、预约与套餐权益使用这套类别；默认已包含团课、私教、评估、工作坊、培训课、企业课和 5D 课程。", "Class types used by the course library, scheduling, bookings and card benefits, including 5D courses.")}</p></div>{canWrite && <button className="button button-outline" type="button" onClick={openCourseCreate}><Icon name="plus" size={17}/>{a("新建课程类别")}</button>}</div>
+      <div className="panel table-panel"><ResponsiveTable><table className="data-table"><thead><tr><th>{a("课程类别")}</th><th>{a("英文")}</th><th>{a("说明")}</th><th>{a("排序")}</th><th>{a("状态")}</th><th>{a("操作")}</th></tr></thead><tbody>{courseItems.map((row) => <tr key={row.id}><td><strong>{row.name}</strong><small>{row.code}</small></td><td>{row.name_en || "—"}</td><td>{row.description || "—"}</td><td>{row.sort_order}</td><td><Badge tone={row.active ? "green" : "neutral"}>{row.active ? a("启用") : a("停用")}</Badge></td><td>{canWrite && <button className="text-button" type="button" onClick={() => openCourseEdit(row)}>{a("编辑")}</button>}</td></tr>)}</tbody></table></ResponsiveTable></div>
+    </section>
+    {courseOpen && <Modal title={courseEditing ? a("编辑课程类别") : a("新建课程类别")} onClose={() => { if (!busy) setCourseOpen(false); }}><form className="form-grid" onSubmit={saveCourseType}>{!courseEditing && <Field label={a("类别代码")} hint={a("小写字母、数字或下划线，创建后不可修改", "Lowercase letters, digits or underscores; immutable after creation")}><input required pattern="[a-z][a-z0-9_]{0,23}" value={courseForm.code} onChange={(event) => setCourseForm({ ...courseForm, code: event.target.value.toLowerCase() })}/></Field>}<Field label={a("课程类别")}><input required value={courseForm.name} onChange={(event) => setCourseForm({ ...courseForm, name: event.target.value })}/></Field><Field label={a("英文名称")}><input value={courseForm.name_en} onChange={(event) => setCourseForm({ ...courseForm, name_en: event.target.value })}/></Field><Field label={a("排序编号")}><NumberInput min={0} value={courseForm.sort_order} onChange={(value) => setCourseForm({ ...courseForm, sort_order: value })}/></Field><Field label={a("说明")}><textarea rows={2} value={courseForm.description} onChange={(event) => setCourseForm({ ...courseForm, description: event.target.value })}/></Field><label className="checkbox-label"><input type="checkbox" checked={courseForm.active} onChange={(event) => setCourseForm({ ...courseForm, active: event.target.checked })}/>{a("启用该类别")}</label><button className="button button-primary button-full" type="submit" disabled={busy}>{busy ? a("保存中…", "Saving…") : a("保存类别")}</button></form></Modal>}
     {open && <Modal title={editing ? a("编辑入账类别") : a("新建入账类别")} onClose={() => { if (!busy) setOpen(false); }}>
       {error && <Notice error message={error}/>}
       <form className="form-grid" onSubmit={save}>

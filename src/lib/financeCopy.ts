@@ -1,4 +1,5 @@
 import type { Transaction } from "@/types";
+import { courseTypeName } from "@/lib/courseTypeDictionary";
 
 export const productCategories = ["group", "private", "annual", "workshop", "training"];
 export const financeCategories = ["group", "private", "annual", "workshop", "training", "enterprise", "5d", "retail", "misc"];
@@ -65,7 +66,7 @@ export type PaymentEntry = {
   active: boolean;
 };
 
-/** 「挂账」：钱还没收到，这类流水一律不计入现金实收。 */
+/** 购卡等默认场景的挂账标记；手工入账可按实际到账人工选择是否入流水。 */
 export const ON_ACCOUNT = "on_account";
 
 // 结账方式词典缓存：拉一次之后常驻内存，所有下拉共用；读不到时回退到静态表。
@@ -109,11 +110,12 @@ const courseTypeCopy: Record<string, [string, string]> = {
   workshop: ["工作坊", "Workshop"],
   training: ["培训课", "Training"],
   enterprise: ["企业课", "Corporate class"],
+  "5d": ["5D 课程", "5D course"],
 };
 
 export function courseTypeLabel(value: string, local: (zh: string, en?: string) => string) {
   const copy = courseTypeCopy[value] ?? [value, value];
-  return local(copy[0], copy[1]);
+  return local(courseTypeName(value) || copy[0], courseTypeName(value, true) || copy[1]);
 }
 
 /** 分项权益的标识：指定了卡课产品的用 product:<id>，其余用类别（与后端 _benefit_key 一致）。 */

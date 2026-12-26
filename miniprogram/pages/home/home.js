@@ -46,7 +46,7 @@ Page({
     const today = format.today();
     try {
       const [sessions, config, subscriptionItems] = await Promise.all([
-        request({ url: `/api/public/sessions?date_from=${today}&date_to=${today}&course_type=group` }),
+        request({ url: `/api/public/sessions?date_from=${today}&date_to=${today}&course_type=group,5d` }),
         getAppConfig(true).catch(() => ({})),
         logged ? subscriptions.loadOptions() : Promise.resolve([]),
       ]);
@@ -57,6 +57,7 @@ Page({
           ...item,
           courseName: i18n.pick(item.course && item.course.name, item.course && item.course.name_en),
           teacherName: i18n.pick(item.teacher && item.teacher.name, item.teacher && item.teacher.name_en),
+          teacherPhoto: item.teacher && item.teacher.image_url ? absolute(item.teacher.image_url) : "",
           roomName: i18n.pick(item.room && item.room.name, item.room && item.room.name_en),
           statusLabel: format.sessionStatus(item),
           past: format.isPast(item),

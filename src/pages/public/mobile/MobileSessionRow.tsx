@@ -61,7 +61,7 @@ export function SessionRow({ session, variant = "home", onBook, onCancel, onCour
   const seats = `${mt("seatsLeft")} ${session.available} / ${session.capacity}`;
   return <div className="m-list-item">
     <div className="m-list-item-main">
-      {onCourse ? <button type="button" className="m-list-item-title m-list-item-title-link" onClick={() => onCourse(session)}>{title}</button> : <span className="m-list-item-title">{title}</span>}
+      <div className="m-course-name-row">{session.teacher.image_url && <img className="m-course-teacher-thumb" src={session.teacher.image_url} alt={teacher}/>} {onCourse ? <button type="button" className="m-list-item-title m-list-item-title-link" onClick={() => onCourse(session)}>{title}</button> : <span className="m-list-item-title">{title}</span>}</div>
       <span className="m-list-item-meta">{variant === "home" ? `${session.start_time}–${session.end_time} · ${teacher} · ${room}` : `${session.start_time}–${session.end_time} · ${teacher}`}</span>
       <span className="m-list-item-meta">{variant === "home" ? seats : `${room} · ${seats}`}</span>
     </div>

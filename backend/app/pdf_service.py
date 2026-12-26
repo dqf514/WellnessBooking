@@ -33,7 +33,7 @@ INK = colors.HexColor("#243b33")
 MUTED = colors.HexColor("#66776f")
 LINE = colors.HexColor("#d9e1da")
 WHITE = colors.white
-CATEGORY_LABELS = {"group": "团课", "private": "私教/评估", "assessment": "私教/评估", "annual": "年卡/组合套餐", "package": "年卡/组合套餐", "workshop": "工作坊", "training": "培训课", "enterprise": "企业课", "misc": "杂项"}
+CATEGORY_LABELS = {"group": "团课", "private": "私教/评估", "assessment": "私教/评估", "annual": "年卡/组合套餐", "package": "年卡/组合套餐", "workshop": "工作坊", "training": "培训课", "enterprise": "企业课", "5d": "5D 课程", "misc": "杂项"}
 
 
 def category_label(code: str) -> str:
@@ -43,6 +43,13 @@ def category_label(code: str) -> str:
 PAYMENT_LABELS = {"cash": "现金", "pos": "POS 通", "company_qr": "公司二维码", "alipay": "支付宝", "wechat": "微信", "ar": "AR account", "ent": "ENT", "youzan": "有赞", "dianping": "大众点评", "voucher": "券", "stored_card": "储值卡", "fitness_member": "健身会员", "offline_verify": "到店核销", "on_account": "挂账"}
 KIND_LABELS = {"purchase": "购卡", "upgrade": "升卡", "manual": "手动入账", "refund": "退款", "consumption": "消课营收", "consumption_reversal": "营收冲销"}
 STATUS_LABELS = {"paid": "已入账", "pending": "待核销", "cancelled": "已取消", "refunded": "已退款"}
+
+
+def transaction_payment_label(row: Transaction) -> str:
+    details = getattr(row, "payment_details", [])
+    if not details:
+        return payment_label(row.payment_method)
+    return "；".join(f"{payment_label(item.payment_method)} ¥{item.amount:,.2f}" for item in details)
 
 
 class BrandMark(Flowable):
@@ -476,7 +483,7 @@ def _receipt_context(row: Transaction, settings: AppSettings | None, options: di
         "category": category_label(row.category),
         "tax_label": tax_label(rate),
         "entry_type": entry_type_label(row),
-        "payment": payment_label(row.payment_method),
+        "payment": transaction_payment_label(row),
         "member": row.member.name if row.member else "",
         # 摘要（备注）可以是可选项：关掉后小票上不出现这一行。
         "note": (row.note or "") if options.get("show_note", True) else "",
@@ -736,7 +743,7 @@ def room_overview_pdf(db: Session, day: str, floor: str, settings: AppSettings |
 def transactions_pdf(rows: list[Transaction], date_from: str, date_to: str, category: str, settings: AppSettings | None, totals: dict | None = None) -> bytes:
     data = []
     for row in rows:
-        data.append([f"#{row.id}\n{row.occurred_at.strftime('%Y-%m-%d %H:%M')}", row.member.name if row.member else "非会员", category_label(row.category), KIND_LABELS.get(row.kind, row.kind), entry_type_label(row), payment_label(row.payment_method), _money(row.amount), STATUS_LABELS.get(row.status, row.status), row.note])
+        data.append([f"#{row.id}\n{row.occurred_at.strftime('%Y-%m-%d %H:%M')}", row.member.name if row.member else "非会员", category_label(row.category), KIND_LABELS.get(row.kind, row.kind), entry_type_label(row), transaction_payment_label(row), _money(row.amount), STATUS_LABELS.get(row.status, row.status), row.note])
     totals = totals or {}
     cash = round(float(totals.get("cash_total", sum(row.amount for row in rows if row.cash_basis and row.status in {"paid", "refunded"}))), 2)
     revenue = round(float(totals.get("revenue_total", 0)), 2)

@@ -19,7 +19,7 @@ UNLIMITED_QUANTITY = 10 ** 9
 # 健康评估也是一种课程：名称里带「健康评估 / 体测 / Assessment」的产品或课程都按评估类别处理，
 # 这样前台把评估类产品归到团课或私教类别时，评估课照样可以消课。
 ASSESSMENT_KEYWORDS = ("健康评估", "体测", "assessment", "wellness assessment")
-CATEGORY_LABELS = {"group": "团课", "private": "私教", "assessment": "评估", "workshop": "工作坊", "training": "培训课", "enterprise": "企业课", "all": "全部课程"}
+CATEGORY_LABELS = {"group": "团课", "private": "私教", "assessment": "评估", "workshop": "工作坊", "training": "培训课", "enterprise": "企业课", "5d": "5D 课程", "all": "全部课程"}
 
 
 def active_booking_count(session: ClassSession) -> int:
@@ -220,7 +220,7 @@ def create_booking(db: Session, *, session: ClassSession, member: Member, source
     if not session.course.active or not session.teacher.active or not session.room.active or session.course.deleted_at or session.teacher.deleted_at or session.room.deleted_at:
         raise HTTPException(400, "课程、教练或教室已停用")
     starts = session_datetime(session.session_date, session.start_time)
-    if starts <= datetime.now():
+    if public and starts <= datetime.now():
         raise HTTPException(400, "课程已开始，无法预约")
     if public:
         settings = db.get(AppSettings, 1)

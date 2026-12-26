@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#173f35">
-  <meta name="description" content="音昱 Wellness 完整 API 对接文档，覆盖 225 个接口、权限、字段、业务规则与示例。">
+  <meta name="description" content="音昱 Wellness 完整 API 对接文档，覆盖 229 个接口、权限、字段、业务规则与示例。">
   <meta name="generator" content="docs/build_api_docs.py">
   <link id="api-favicon" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='18' fill='%23173f35'/%3E%3Cpath d='M28 6C15 7 8 13 8 23c7 1 15-2 20-17ZM8 29c3-8 8-12 16-17' fill='none' stroke='%23e9efe7' stroke-width='1.5'/%3E%3C/svg%3E">
   <title>API 对接文档 · 音昱 Wellness</title>
@@ -33,7 +33,7 @@
     <aside class="sidebar" aria-label="API 文档目录">
       <label class="search-label"><span>搜索接口、字段或业务规则</span><input class="search-input" id="api-search" type="search" placeholder="例如：签到、退款、bookings" autocomplete="off"><span class="search-hint">按 / 快速搜索，Esc 清空</span></label>
       <p class="search-results" id="search-results" aria-live="polite"></p>
-      <p class="toc-title">API REFERENCE · 225 ENDPOINTS</p>
+      <p class="toc-title">API REFERENCE · 229 ENDPOINTS</p>
       <nav><ul class="toc-list"><li><a href="#1-接入基础">1. 接入基础</a></li>
 <li><a href="#2-通用数据结构">2. 通用数据结构</a></li>
 <li><a href="#3-健康检查与员工认证-9">3. 健康检查与员工认证（9）</a></li>
@@ -52,7 +52,7 @@
 <li><a href="#16-回收站与-180-天保留-4">16. 回收站与 180 天保留（4）</a></li>
 <li><a href="#17-品牌-pdf-导出与账单-4">17. 品牌 PDF 导出与账单（4）</a></li>
 <li><a href="#18-会员群发通知-4">18. 会员群发通知（4）</a></li>
-<li><a href="#19-入账类别词典与税率-4">19. 入账类别词典与税率（4）</a></li>
+<li><a href="#19-入账类别与课程类别词典-7">19. 入账类别与课程类别词典（7）</a></li>
 <li><a href="#20-结账方式-支付方式-词典-4">20. 结账方式（支付方式）词典（4）</a></li>
 <li><a href="#21-教室安排长图与-excel-导出-3">21. 教室安排长图与 Excel 导出（3）</a></li>
 <li><a href="#22-零售商品-19">22. 零售商品（19）</a></li>
@@ -78,14 +78,14 @@
 <option value="16-回收站与-180-天保留-4">16. 回收站与 180 天保留（4）</option>
 <option value="17-品牌-pdf-导出与账单-4">17. 品牌 PDF 导出与账单（4）</option>
 <option value="18-会员群发通知-4">18. 会员群发通知（4）</option>
-<option value="19-入账类别词典与税率-4">19. 入账类别词典与税率（4）</option>
+<option value="19-入账类别与课程类别词典-7">19. 入账类别与课程类别词典（7）</option>
 <option value="20-结账方式-支付方式-词典-4">20. 结账方式（支付方式）词典（4）</option>
 <option value="21-教室安排长图与-excel-导出-3">21. 教室安排长图与 Excel 导出（3）</option>
 <option value="22-零售商品-19">22. 零售商品（19）</option>
 <option value="23-员工移动工作台-18">23. 员工移动工作台（18）</option></select></label>
       <div class="search-empty" id="search-empty" hidden>没有匹配的接口。可尝试“预约”“卡”“settings”或清空搜索。</div>
       <h1 id="音昱-wellness-api-对接文档">音昱 Wellness API 对接文档<a class="anchor" href="#音昱-wellness-api-对接文档" aria-label="链接到此节">#</a></h1>
-<aside class="callout">版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 <strong>225 个 HTTP 接口</strong>。 文档更新：2026-12-23 · 功能基线：预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税、结账方式词典与挂账、会员导出按卡课产品细化、教室安排长图与 Excel 导出、教室总览拖动改约、排课预约者名单与取消预约并删除排课、会员卡专属权益（指定卡课产品）、课程关联卡课产品、零售商品与出入库结算、5D 课程入账类别、员工移动工作台、双向扫码签到、卡预约移动核销、教练本人课程与跟进、零售移动结算、微信订阅消息及会员历史分页。 在线交互文档：<code>/docs</code>（Swagger UI）、<code>/redoc</code>（ReDoc）；原始 OpenAPI 3 定义：<code>/openapi.json</code>。接口路径、方法、参数和实时响应结构以同版本 <code>/openapi.json</code> 为最终依据。</aside>
+<aside class="callout">版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 <strong>229 个 HTTP 接口</strong>。 文档更新：2026-12-26 · 功能基线：会员卡月度明细、互斥手工入账与组合支付、课后补约补签、5D 课程词典与预约、预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税、结账方式词典与挂账、会员导出按卡课产品细化、教室安排长图与 Excel 导出、教室总览拖动改约、排课预约者名单与取消预约并删除排课、会员卡专属权益（指定卡课产品）、课程关联卡课产品、零售商品与出入库结算、5D 课程入账类别、员工移动工作台、双向扫码签到、卡预约移动核销、教练本人课程与跟进、零售移动结算、微信订阅消息及会员历史分页。 在线交互文档：<code>/docs</code>（Swagger UI）、<code>/redoc</code>（ReDoc）；原始 OpenAPI 3 定义：<code>/openapi.json</code>。接口路径、方法、参数和实时响应结构以同版本 <code>/openapi.json</code> 为最终依据。</aside>
 <h2 id="1-接入基础">1. 接入基础<a class="anchor" href="#1-接入基础" aria-label="链接到此节">#</a></h2>
 <h3 id="1-1-服务地址">1.1 服务地址<a class="anchor" href="#1-1-服务地址" aria-label="链接到此节">#</a></h3>
 <div class="table-wrap"><table>
@@ -365,7 +365,7 @@
 <h3 id="4-2-查询会员课表">4.2 查询会员课表<a class="anchor" href="#4-2-查询会员课表" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/public/sessions">
 <h4 id="get-api-public-sessions"><span class="method method-get">GET</span><a href="#get-api-public-sessions" class="route">/api/public/sessions</a></h4>
-<ul><li><strong>权限</strong>：公开。</li><li><strong>Query</strong>：<code>date_from</code>、<code>date_to</code>、<code>course_type</code>，均可选；默认从今日起 7 天。</li><li><strong>响应</strong>：<code>{ items: ClassSession[] }</code>，仅 <code>scheduled</code> 课程，不返回预约名单。</li><li>结束日期不得早于开始日期，单次最大 31 天，否则 <code>400</code>。</li><li>带会员令牌（<code>Authorization: Bearer member:&lt;id&gt;</code>）访问时，每节课额外返回 <code>booked</code> 布尔值，表示该会员是否已有有效预约；匿名访问时该字段恒为 <code>false</code>。</li></ul>
+<ul><li><strong>权限</strong>：公开。</li><li><strong>Query</strong>：<code>date_from</code>、<code>date_to</code>、<code>course_type</code>，均可选；默认从今日起 7 天。<code>course_type</code> 支持逗号分隔多类，会员课表使用 <code>group,5d</code> 查询团课与 5D 课程。</li><li><strong>响应</strong>：<code>{ items: ClassSession[] }</code>，仅 <code>scheduled</code> 课程，不返回预约名单。</li><li>结束日期不得早于开始日期，单次最大 31 天，否则 <code>400</code>。</li><li>带会员令牌（<code>Authorization: Bearer member:&lt;id&gt;</code>）访问时，每节课额外返回 <code>booked</code> 布尔值，表示该会员是否已有有效预约；匿名访问时该字段恒为 <code>false</code>。</li></ul>
 </section>
 <h3 id="4-3-发送会员登录验证码">4.3 发送会员登录验证码<a class="anchor" href="#4-3-发送会员登录验证码" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/public/auth/send-code">
@@ -929,12 +929,12 @@
 <h3 id="9-4-查询财务流水">9.4 查询财务流水<a class="anchor" href="#9-4-查询财务流水" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/transactions">
 <h4 id="get-api-admin-transactions"><span class="method method-get">GET</span><a href="#get-api-admin-transactions" class="route">/api/admin/transactions</a></h4>
-<ul><li><strong>权限</strong>：财务查看（<code>finance.view</code>：<code>admin</code>、<code>finance</code>、<code>viewer</code>）。</li><li><strong>Query</strong>：<code>date_from</code>、<code>date_to</code>、<code>category</code>、<code>payment_method</code>、<code>member_id</code>，均可选。</li><li><strong>响应</strong>：<code>{ items: Transaction[]（最多1000）, total_amount, revenue_amount, refund_amount }</code>。</li><li><code>total_amount</code> 仅汇总 <code>cash_basis=true</code> 且状态为 <code>paid</code>、<code>refunded</code> 的记录；仅营收和待核销记录不计入。类别筛选 <code>private</code> 包含历史 <code>assessment</code>，<code>annual</code> 包含历史 <code>package</code>。</li><li><code>payment_method</code> 支持多选，用逗号分隔（如 <code>youzan,dianping</code>），用于按结账方式查账。</li><li><code>total_amount</code> 为流水总额（已扣退款），<code>revenue_amount</code> 为营收总额（已扣退款，按系统设置的口径确认），<code>refund_amount</code> 为退款总额；三项都跟随当前筛选条件。</li></ul>
+<ul><li><strong>权限</strong>：财务查看（<code>finance.view</code>：<code>admin</code>、<code>finance</code>、<code>viewer</code>）。</li><li><strong>Query</strong>：<code>date_from</code>、<code>date_to</code>、<code>category</code>、<code>payment_method</code>、<code>member_id</code>，均可选。</li><li><strong>响应</strong>：<code>{ items: Transaction[]（最多1000）, total_amount, revenue_amount, refund_amount }</code>。</li><li><code>total_amount</code> 仅汇总 <code>cash_basis=true</code> 且状态为 <code>paid</code>、<code>refunded</code> 的记录；仅营收和待核销记录不计入。类别筛选 <code>private</code> 包含历史 <code>assessment</code>，<code>annual</code> 包含历史 <code>package</code>。</li><li><code>payment_method</code> 支持多选，用逗号分隔（如 <code>youzan,dianping</code>），用于按结账方式查账；组合支付按各渠道实际金额计入筛选、汇总和报表。</li><li><code>total_amount</code> 为流水总额（已扣退款），<code>revenue_amount</code> 为营收总额（已扣退款，按系统设置的口径确认），<code>refund_amount</code> 为退款总额；三项都跟随当前筛选条件。</li></ul>
 </section>
 <h3 id="9-5-手工入账">9.5 手工入账<a class="anchor" href="#9-5-手工入账" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/transactions/manual">
 <h4 id="post-api-admin-transactions-manual"><span class="method method-post">POST</span><a href="#post-api-admin-transactions-manual" class="route">/api/admin/transactions/manual</a></h4>
-<ul><li><strong>权限</strong>：财务。</li><li><strong>Body</strong>：<code>amount</code>（非零，必填）、<code>member_id</code>（可空）、<code>category</code>（默认 <code>misc</code>）、<code>payment_method</code>（默认 <code>cash</code>）、<code>note</code>。</li><li><strong>入账选项</strong>：<code>record_cash</code>、<code>revenue_mode=none|immediate|amortized</code>，至少选择流水或一种营收方式；均摊必须提供有效的 <code>revenue_start_on</code> 和 1–3650 天的 <code>revenue_days</code>。</li><li><strong>税率</strong>：<code>tax_rate</code> 可选，为价内税率 %（0–100）；不传时取该类别在入账类别词典里的税率，并把当时的税率快照写入流水的 <code>tax_rate</code> 字段。</li><li><strong>响应</strong>：<code>kind=manual</code>、<code>status=paid</code> 的 Transaction。不会自动开卡或修改权益。仅入营收时 <code>cash_basis=false</code>，不影响现金实收。</li></ul>
+<ul><li><strong>权限</strong>：财务。</li><li><strong>Body</strong>：<code>amount</code>（非零，必填）、<code>member_id</code>（可空）、<code>category</code>（默认 <code>misc</code>）、<code>payment_method</code>（默认 <code>cash</code>）、<code>payments</code>（可选支付明细）、<code>note</code>。</li><li><strong>组合支付</strong>：<code>payments=[{ payment_method, amount }]</code>，每种方式金额大于 0、方式不可重复，合计必须等于 <code>amount</code>。单一方式也保存一条明细；多种方式时主流水 <code>payment_method=split</code>，响应的 <code>payments</code> 返回各渠道金额，小票逐渠道展示。</li><li><strong>入账选项</strong>：<code>record_cash</code> 与 <code>revenue_mode=none|immediate|amortized</code> 互斥：入流水使用 <code>record_cash=true,revenue_mode=none</code>；入营收使用 <code>record_cash=false</code> 并选择 <code>immediate</code> 或 <code>amortized</code>。私教与挂账均可按实际情况人工选择。均摊必须提供有效的 <code>revenue_start_on</code> 和 1–3650 天的 <code>revenue_days</code>。</li><li><strong>税率</strong>：<code>tax_rate</code> 可选，为价内税率 %（0–100）；不传时取该类别在入账类别词典里的税率，并把当时的税率快照写入流水的 <code>tax_rate</code> 字段。</li><li><strong>响应</strong>：<code>kind=manual</code>、<code>status=paid</code> 的 Transaction。不会自动开卡或修改权益。仅入营收时 <code>cash_basis=false</code>，不影响现金实收。</li></ul>
 </section>
 <h3 id="9-6-退款">9.6 退款<a class="anchor" href="#9-6-退款" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/transactions/{transaction_id}/refund">
@@ -1197,22 +1197,27 @@
 <h4 id="get-api-admin-export-members-options"><span class="method method-get">GET</span><a href="#get-api-admin-export-members-options" class="route">/api/admin/export/members/options</a></h4>
 <ul><li><strong>权限</strong>：需 <code>members.view</code>；API Key 需 <code>members:write</code> 范围（一次性吐出全部卡课产品的持卡人数）。</li><li><strong>响应</strong>：<code>{ items: [{ id, name, name_en, category, category_label, active, sort_order, valid_members, all_members }] }</code>。</li><li>按卡种分组（年卡/组合套餐 → 团课 → 私教 → 评估 → 工作坊 → 培训课），组内按产品排序编号与名称排列；已停用或已删除但仍有会员持有的产品也列出来。</li><li><code>valid_members</code> 是当前持有该产品<strong>有效卡</strong>的会员数，<code>all_members</code> 是含已失效卡在内的历史持卡会员数。导出对话框据此提示“这个产品现在还有几位会员”，避免导出大批无效数据。</li><li>后台「会员 → 导出」对话框用它渲染多选清单；选中的产品 id 以 <code>products</code> 参数传给 <code>GET /api/admin/export/members.xlsx</code>。</li></ul>
 </section>
-<h3 id="13-13-导出客户档案-excel-一张-excel-多张-sheet">13.13 导出客户档案 Excel（一张 Excel、多张 Sheet）<a class="anchor" href="#13-13-导出客户档案-excel-一张-excel-多张-sheet" aria-label="链接到此节">#</a></h3>
+<h3 id="13-13-导出会员卡月度明细-excel">13.13 导出会员卡月度明细 Excel<a class="anchor" href="#13-13-导出会员卡月度明细-excel" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/admin/export/member-cards.xlsx">
+<h4 id="get-api-admin-export-member-cards-xlsx"><span class="method method-get">GET</span><a href="#get-api-admin-export-member-cards-xlsx" class="route">/api/admin/export/member-cards.xlsx</a></h4>
+<ul><li><strong>权限</strong>：具备 <code>members.view</code> 或 <code>finance.view</code> 中任意一项。</li><li><strong>Query</strong>：<code>date_from</code>（期间开始日期）、<code>date_to</code>（统计截止日期），均必填，格式 <code>YYYY-MM-DD</code>；截止日期不得早于开始日期。</li><li><strong>响应</strong>：Excel 文件流，按财务提供的 13 列模板导出「Wellness会员卡」：序号、收款日期、会员姓名、会员卡类型、总次数/天数、已使用次数/天数、剩余次数/天数、开卡日期、截止日期、历史消费、期间消费、会员卡余额、备注。</li><li>次卡按截止日还原已用与剩余次数，期限卡按有效天数计算；历史消费、期间消费和剩余余额均换算为两位小数金额，末行含三项合计公式。只统计截止日仍有效的卡，已销卡、已升卡及截止日后购卡不纳入。</li></ul>
+</section>
+<h3 id="13-14-导出客户档案-excel-一张-excel-多张-sheet">13.14 导出客户档案 Excel（一张 Excel、多张 Sheet）<a class="anchor" href="#13-14-导出客户档案-excel-一张-excel-多张-sheet" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/members/{member_id}/export.xlsx">
 <h4 id="get-api-admin-members-member-id-export-xlsx"><span class="method method-get">GET</span><a href="#get-api-admin-members-member-id-export-xlsx" class="route">/api/admin/members/{member_id}/export.xlsx</a></h4>
 <ul><li><strong>权限</strong>：需 <code>members.view</code>；API Key 需 <code>read</code> 范围。</li><li><strong>路径</strong>：<code>member_id</code> 为会员主键；会员不存在或已进回收站时返回 404。</li><li><strong>响应</strong>：<code>application/vnd.openxmlformats-officedocument.spreadsheetml.sheet</code> 文件流，<code>Content-Disposition: attachment</code>，文件名 <code>wellness-member-{member_id}-{日期}.xlsx</code>。</li><li>一份工作簿共 11 张 Sheet，覆盖客户档案页面上的全部数据（档案页的上课记录是分页懒加载的，这里导出的是全量）：</li><li>「基本信息」：姓名、手机号、性别、生日、来源、会籍归属、微信号、邮件地址、紧急联系人、建档时间、会员时长、备注，外加持卡数、上课记录总数、已消课 / 取消 / 爽约次数、累计消费金额等汇总项；有照片时嵌入右上角（外链照片同样会自动下载并缓存）。</li><li>「会员卡」：本人卡与共享卡逐张列出（卡号、卡种、购卡时间、开卡日、到期日、金额、总次数、剩余次数、权益明细、卡状态、冻结期间、共享给、备注）。</li><li>「团课预约记录」「私教预约记录」「其它预约记录」：按课程类型拆分的全部预约记录（预约编号、开课日期与时间、课程、课程类型、教练、教室、预约用卡、状态、预约 / 签到 / 取消时间、是否消课、来源、备注）。</li><li>「私教跟进记录」「体测评估」：会员记录（记录编号、日期、类型、标题、内容、教练）。</li><li>「消费记录」：全部入账流水（流水编号、日期、类别、摘要、支付方式、金额、状态、流水类型、营收口径、现金实收、关联预约、核销码、操作人、备注）。</li><li>「体验券」「提醒」「合同与资料」：券、会员提醒与上传的合同 / 评估文件清单。</li></ul>
 </section>
-<h3 id="13-14-上传勤鸟导出压缩包导入历史数据">13.14 上传勤鸟导出压缩包导入历史数据<a class="anchor" href="#13-14-上传勤鸟导出压缩包导入历史数据" aria-label="链接到此节">#</a></h3>
+<h3 id="13-15-上传勤鸟导出压缩包导入历史数据">13.15 上传勤鸟导出压缩包导入历史数据<a class="anchor" href="#13-15-上传勤鸟导出压缩包导入历史数据" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/import/rocketbird/upload">
 <h4 id="post-api-admin-import-rocketbird-upload"><span class="method method-post">POST</span><a href="#post-api-admin-import-rocketbird-upload" class="route">/api/admin/import/rocketbird/upload</a></h4>
 <ul><li><strong>权限</strong>：需 <code>settings.write</code>，且只接受员工登录会话（API Key 会被拒绝）。</li><li><strong>multipart</strong>：<code>file</code>（ZIP，最大 200MB，仅接受 <code>.zip</code>）、<code>dry_run</code>（默认 <code>false</code>，为 <code>true</code> 时只统计不写库）、<code>include_logs</code>（默认 <code>true</code>，是否导入勤鸟操作日志）。</li><li>压缩包内需包含勤鸟导出的 CSV，至少包括 <code>members.csv</code>、<code>member_cards.csv</code>、<code>sign_logs.csv</code>、<code>finance_flow.csv</code>；系统会自动在解压目录中定位真正存放 CSV 的那一层。</li><li><strong>响应</strong>：<code>{ source, directory, dry_run, tables, warnings, notes }</code>。</li><li><code>tables</code> 为逐表统计：<code>{ 数据表名: { read, created, skipped } }</code>。</li><li><code>warnings</code> 为需要人工确认的提示，<code>notes</code> 为口径说明。</li><li>解压时逐个校验压缩包内路径，拒绝 <code>../</code> 之类的目录穿越；导入结束（含出错）后自动清理解压出来的临时目录。</li><li>导入按外部 ID 幂等：外部 ID 由来源字段拼成（勤鸟主键或可复现的组合键），重复导入同一批数据时各表 <code>created</code> 均为 0，不会产生重复会员、卡、预约与流水，也不会覆盖已有档案。</li><li>勤鸟的课种、教室、教练、卡产品名称是中英文混在一起的（如「瑜伽拉伸与声音共振 Yogic Stretch &amp; Sound Resonance」）。导入时自动拆开：中文写进 <code>name</code>，英文写进 <code>name_en</code>，界面与导出不再中英文混排；原文名仍会作为匹配键保留，排期与签到表里的截断名照样能对上。</li><li>若压缩包里的 CSV 已经带有「课程中文名 / 课程英文名、教室中文名 / 教室英文名、教练中文名 / 教练英文名、卡中文名 / 卡英文名」这些列（由 <code>backend/scripts/adapt_rocketbird_export.py</code> 生成），优先采用列里的写法。</li><li>正式导入会写入一条操作日志（分类 <code>data_import</code>）。</li></ul>
 </section>
-<h3 id="13-15-从服务器目录导入勤鸟历史数据">13.15 从服务器目录导入勤鸟历史数据<a class="anchor" href="#13-15-从服务器目录导入勤鸟历史数据" aria-label="链接到此节">#</a></h3>
+<h3 id="13-16-从服务器目录导入勤鸟历史数据">13.16 从服务器目录导入勤鸟历史数据<a class="anchor" href="#13-16-从服务器目录导入勤鸟历史数据" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/import/rocketbird/path">
 <h4 id="post-api-admin-import-rocketbird-path"><span class="method method-post">POST</span><a href="#post-api-admin-import-rocketbird-path" class="route">/api/admin/import/rocketbird/path</a></h4>
 <ul><li><strong>权限</strong>：需 <code>settings.write</code>，且只接受员工登录会话（API Key 会被拒绝）。</li><li><strong>请求体</strong>：<code>{ path, dry_run?, include_logs? }</code>。<code>path</code> 为服务器上存放勤鸟导出 CSV 的目录，必须包含 <code>members.csv</code>、<code>member_cards.csv</code>、<code>sign_logs.csv</code>、<code>finance_flow.csv</code>。</li><li><strong>响应</strong>：同 13.14 的导入报告。</li><li>适用于在线服务器上已经放好导出文件、避免经浏览器上传大压缩包的场景。</li></ul>
 </section>
-<h3 id="13-16-一键清除全部数据-短信清除码">13.16 一键清除全部数据（短信清除码）<a class="anchor" href="#13-16-一键清除全部数据-短信清除码" aria-label="链接到此节">#</a></h3>
+<h3 id="13-17-一键清除全部数据-短信清除码">13.17 一键清除全部数据（短信清除码）<a class="anchor" href="#13-17-一键清除全部数据-短信清除码" aria-label="链接到此节">#</a></h3>
 <p>清除码只通过短信发送到系统内置手机号 <code>18602113774</code>，接口与界面都不会回显清除码本身； 执行清除还需要原样输入确认口令，避免误触。两个接口都只接受员工登录会话，API Key 会被拒绝。</p>
 <section class="endpoint" data-search="post /api/admin/maintenance/wipe/request-code">
 <h4 id="post-api-admin-maintenance-wipe-request-code"><span class="method method-post">POST</span><a href="#post-api-admin-maintenance-wipe-request-code" class="route">/api/admin/maintenance/wipe/request-code</a></h4>
@@ -1369,7 +1374,7 @@ const dashboard = await api(&quot;/api/admin/dashboard&quot;, {
 <h4 id="post-api-admin-notices-notice-id-cancel"><span class="method method-post">POST</span><a href="#post-api-admin-notices-notice-id-cancel" class="route">/api/admin/notices/{notice_id}/cancel</a></h4>
 <ul><li><strong>权限</strong>：需 <code>members.write</code>；<strong>Body</strong>：无。</li><li><strong>响应</strong>：<code>{ ok: true, notice }</code>，<code>status=cancelled</code>，不再发送。</li></ul>
 </section>
-<h2 id="19-入账类别词典与税率-4">19. 入账类别词典与税率（4）<a class="anchor" href="#19-入账类别词典与税率-4" aria-label="链接到此节">#</a></h2>
+<h2 id="19-入账类别与课程类别词典-7">19. 入账类别与课程类别词典（7）<a class="anchor" href="#19-入账类别与课程类别词典-7" aria-label="链接到此节">#</a></h2>
 <p>「入账类别」原本是写死的枚举，现在升级为后台可维护的词典（后台「系统设置 → 类别词典」）。词典同时接管<strong>卡课产品类别</strong>与<strong>财务入账类别</strong>两处下拉，每条类别带中文名、英文名、税率与说明。</p>
 <p>税率口径为<strong>价内税率</strong>：去税金额 = 含税金额 ÷ (1 + 税率 ÷ 100)，税额 = 含税金额 − 去税金额。税率在<strong>入账那一刻快照</strong>进流水（<code>transactions.tax_rate</code>），之后修改词典不影响已开出的流水与账单小票。</p>
 <h3 id="19-1-查询入账类别词典">19.1 查询入账类别词典<a class="anchor" href="#19-1-查询入账类别词典" aria-label="链接到此节">#</a></h3>
@@ -1392,10 +1397,25 @@ const dashboard = await api(&quot;/api/admin/dashboard&quot;, {
 <h4 id="delete-api-admin-transaction-categories-category-id"><span class="method method-delete">DELETE</span><a href="#delete-api-admin-transaction-categories-category-id" class="route">/api/admin/transaction-categories/{category_id}</a></h4>
 <ul><li><strong>权限</strong>：需 <code>settings.write</code>（仅管理员）。</li><li><strong>响应</strong>：<code>{ ok, message }</code>，数据移入回收站，可在「系统设置 → 回收站」恢复（见第 16 节）。</li><li>该类别已被产品或流水引用时返回 <code>400</code>，提示可以改为停用；停用后不再出现在下拉里，历史流水仍按原类别显示。</li></ul>
 </section>
+<h3 id="19-5-查询课程类别词典">19.5 查询课程类别词典<a class="anchor" href="#19-5-查询课程类别词典" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/admin/course-categories">
+<h4 id="get-api-admin-course-categories"><span class="method method-get">GET</span><a href="#get-api-admin-course-categories" class="route">/api/admin/course-categories</a></h4>
+<ul><li><strong>权限</strong>：具备 <code>categories.view</code> 或 <code>catalog.view</code> 中任意一项。</li><li><strong>响应</strong>：<code>{ items: CourseCategory[] }</code>，字段含 <code>id</code>、<code>code</code>、<code>name</code>、<code>name_en</code>、<code>description</code>、<code>sort_order</code>、<code>active</code>。</li><li>首次读取自动补齐团课、私教、评估、工作坊、培训课、企业课和 <code>5d</code>（5D 课程）。课程库、排课、预约及套餐权益共用这些稳定代码。</li></ul>
+</section>
+<h3 id="19-6-新建课程类别">19.6 新建课程类别<a class="anchor" href="#19-6-新建课程类别" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="post /api/admin/course-categories">
+<h4 id="post-api-admin-course-categories"><span class="method method-post">POST</span><a href="#post-api-admin-course-categories" class="route">/api/admin/course-categories</a></h4>
+<ul><li><strong>权限</strong>：需 <code>settings.write</code>（仅管理员）。</li><li><strong>Body 必填</strong>：<code>code</code>、<code>name</code>；可选 <code>name_en</code>、<code>description</code>、<code>sort_order</code>、<code>active</code>。代码规则同入账类别，<code>all</code> 为保留字。</li><li><strong>响应</strong>：新建 CourseCategory；代码重复返回 <code>400</code>。</li></ul>
+</section>
+<h3 id="19-7-修改课程类别">19.7 修改课程类别<a class="anchor" href="#19-7-修改课程类别" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="patch /api/admin/course-categories/{category_id}">
+<h4 id="patch-api-admin-course-categories-category-id"><span class="method method-patch">PATCH</span><a href="#patch-api-admin-course-categories-category-id" class="route">/api/admin/course-categories/{category_id}</a></h4>
+<ul><li><strong>权限</strong>：需 <code>settings.write</code>（仅管理员）。</li><li><strong>Body 可选</strong>：<code>name</code>、<code>name_en</code>、<code>description</code>、<code>sort_order</code>、<code>active</code>；<code>code</code> 创建后不可修改。</li><li><strong>响应</strong>：修改后的 CourseCategory。停用后不再作为新课程的可选类别，历史课程与预约保留原代码。</li></ul>
+</section>
 <h2 id="20-结账方式-支付方式-词典-4">20. 结账方式（支付方式）词典（4）<a class="anchor" href="#20-结账方式-支付方式-词典-4" aria-label="链接到此节">#</a></h2>
 <p>「结账方式」原本是写死在前端与各模块里的 13 个选项，现在升级为后台可维护的词典（后台「系统设置 → 支付方式」）。<strong>会员档案购卡、私教消课入账、财务手动入账、财务入账页的结账方式筛选、报表与导出</strong>全部从这里取名字与顺序。</p>
 <p><code>code</code> 是稳定键（流水与会员卡里存的就是它），创建后不可修改；中文名、英文名、说明、排序编号与启用状态可以随时改。停用或移入回收站的方式不再出现在下拉里，历史流水仍按原名字显示。</p>
-<p>内置的「挂账」（<code>on_account</code>）是欠款口径：<strong>钱还没收到，所以这类流水一律不计入现金实收</strong>（<code>cash_basis=false</code>，服务端强制生效，界面上「计入现金实收」也会锁定），营收口径照常按所选确认。</p>
+<p>内置的「挂账」（<code>on_account</code>）在购卡等默认场景不计入现金实收；财务手工入账允许按对方款项实际到账情况人工选择入流水或入营收。</p>
 <p>保留字 <code>on_account</code>、<code>fitness_member</code>、<code>all</code> 不允许新建同名方式。</p>
 <h3 id="20-1-查询结账方式词典">20.1 查询结账方式词典<a class="anchor" href="#20-1-查询结账方式词典" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/payment-methods">
@@ -1648,7 +1668,7 @@ const dashboard = await api(&quot;/api/admin/dashboard&quot;, {
 <p>微信模板不单独新增管理接口，复用 <code>GET /api/admin/settings</code> 和 <code>PUT /api/admin/settings</code> 的四个字段：</p>
 <ul><li><code>wechat_template_booking</code></li><li><code>wechat_template_cancel</code></li><li><code>wechat_template_reminder</code></li><li><code>wechat_template_card_expiry</code></li></ul>
 <p>预约/取消/课前模板字段约定为 <code>thing1</code> 课程、<code>time2</code> 时间、<code>thing3</code> 教室、<code>phrase4</code> 状态；卡到期模板为 <code>thing1</code> 卡名、<code>date2</code> 到期日、<code>phrase3</code> 状态、<code>thing4</code> 会员名。发送成功与失败写入 <code>wechat_message_logs</code>，同时写入操作日志 <code>category=wechat_message</code>，包含原因但不包含完整 openid。消息发送失败不会回滚预约、取消、签到或开卡。</p>
-      <footer class="docs-footer"><span>音昱 Wellness · API v1.0.0 · 225 个业务接口</span><span><a href="/help.html">系统操作指南</a> · <a href="/openapi.json">OpenAPI 3</a> · 文档源：<a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md">docs/API.md</a></span></footer>
+      <footer class="docs-footer"><span>音昱 Wellness · API v1.0.0 · 229 个业务接口</span><span><a href="/help.html">系统操作指南</a> · <a href="/openapi.json">OpenAPI 3</a> · 文档源：<a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md">docs/API.md</a></span></footer>
     </main>
   </div>
   <script>

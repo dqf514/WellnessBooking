@@ -1,8 +1,8 @@
 # 音昱 Wellness API 对接文档
 
-> 版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 **225 个 HTTP 接口**。
+> 版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 **229 个 HTTP 接口**。
 >
-> 文档更新：2026-12-23 · 功能基线：预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税、结账方式词典与挂账、会员导出按卡课产品细化、教室安排长图与 Excel 导出、教室总览拖动改约、排课预约者名单与取消预约并删除排课、会员卡专属权益（指定卡课产品）、课程关联卡课产品、零售商品与出入库结算、5D 课程入账类别、员工移动工作台、双向扫码签到、卡预约移动核销、教练本人课程与跟进、零售移动结算、微信订阅消息及会员历史分页。
+> 文档更新：2026-12-26 · 功能基线：会员卡月度明细、互斥手工入账与组合支付、课后补约补签、5D 课程词典与预约、预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税、结账方式词典与挂账、会员导出按卡课产品细化、教室安排长图与 Excel 导出、教室总览拖动改约、排课预约者名单与取消预约并删除排课、会员卡专属权益（指定卡课产品）、课程关联卡课产品、零售商品与出入库结算、5D 课程入账类别、员工移动工作台、双向扫码签到、卡预约移动核销、教练本人课程与跟进、零售移动结算、微信订阅消息及会员历史分页。
 >
 > 在线交互文档：`/docs`（Swagger UI）、`/redoc`（ReDoc）；原始 OpenAPI 3 定义：`/openapi.json`。接口路径、方法、参数和实时响应结构以同版本 `/openapi.json` 为最终依据。
 
@@ -399,7 +399,7 @@ curl -X POST "$API/api/auth/login" \
 #### GET /api/public/sessions
 
 - **权限**：公开。
-- **Query**：`date_from`、`date_to`、`course_type`，均可选；默认从今日起 7 天。
+- **Query**：`date_from`、`date_to`、`course_type`，均可选；默认从今日起 7 天。`course_type` 支持逗号分隔多类，会员课表使用 `group,5d` 查询团课与 5D 课程。
 - **响应**：`{ items: ClassSession[] }`，仅 `scheduled` 课程，不返回预约名单。
 - 结束日期不得早于开始日期，单次最大 31 天，否则 `400`。
 - 带会员令牌（`Authorization: Bearer member:<id>`）访问时，每节课额外返回 `booked` 布尔值，表示该会员是否已有有效预约；匿名访问时该字段恒为 `false`。
@@ -1335,7 +1335,7 @@ ID 必须覆盖当前全部教练且不能重复，否则返回 `400`「请提�
 - **Query**：`date_from`、`date_to`、`category`、`payment_method`、`member_id`，均可选。
 - **响应**：`{ items: Transaction[]（最多1000）, total_amount, revenue_amount, refund_amount }`。
 - `total_amount` 仅汇总 `cash_basis=true` 且状态为 `paid`、`refunded` 的记录；仅营收和待核销记录不计入。类别筛选 `private` 包含历史 `assessment`，`annual` 包含历史 `package`。
-- `payment_method` 支持多选，用逗号分隔（如 `youzan,dianping`），用于按结账方式查账。
+- `payment_method` 支持多选，用逗号分隔（如 `youzan,dianping`），用于按结账方式查账；组合支付按各渠道实际金额计入筛选、汇总和报表。
 - `total_amount` 为流水总额（已扣退款），`revenue_amount` 为营收总额（已扣退款，按系统设置的口径确认），`refund_amount` 为退款总额；三项都跟随当前筛选条件。
 
 ### 9.5 手工入账
@@ -1343,8 +1343,9 @@ ID 必须覆盖当前全部教练且不能重复，否则返回 `400`「请提�
 #### POST /api/admin/transactions/manual
 
 - **权限**：财务。
-- **Body**：`amount`（非零，必填）、`member_id`（可空）、`category`（默认 `misc`）、`payment_method`（默认 `cash`）、`note`。
-- **入账选项**：`record_cash`、`revenue_mode=none|immediate|amortized`，至少选择流水或一种营收方式；均摊必须提供有效的 `revenue_start_on` 和 1–3650 天的 `revenue_days`。
+- **Body**：`amount`（非零，必填）、`member_id`（可空）、`category`（默认 `misc`）、`payment_method`（默认 `cash`）、`payments`（可选支付明细）、`note`。
+- **组合支付**：`payments=[{ payment_method, amount }]`，每种方式金额大于 0、方式不可重复，合计必须等于 `amount`。单一方式也保存一条明细；多种方式时主流水 `payment_method=split`，响应的 `payments` 返回各渠道金额，小票逐渠道展示。
+- **入账选项**：`record_cash` 与 `revenue_mode=none|immediate|amortized` 互斥：入流水使用 `record_cash=true,revenue_mode=none`；入营收使用 `record_cash=false` 并选择 `immediate` 或 `amortized`。私教与挂账均可按实际情况人工选择。均摊必须提供有效的 `revenue_start_on` 和 1–3650 天的 `revenue_days`。
 - **税率**：`tax_rate` 可选，为价内税率 %（0–100）；不传时取该类别在入账类别词典里的税率，并把当时的税率快照写入流水的 `tax_rate` 字段。
 - **响应**：`kind=manual`、`status=paid` 的 Transaction。不会自动开卡或修改权益。仅入营收时 `cash_basis=false`，不影响现金实收。
 
@@ -1824,7 +1825,16 @@ ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提�
 - `valid_members` 是当前持有该产品**有效卡**的会员数，`all_members` 是含已失效卡在内的历史持卡会员数。导出对话框据此提示“这个产品现在还有几位会员”，避免导出大批无效数据。
 - 后台「会员 → 导出」对话框用它渲染多选清单；选中的产品 id 以 `products` 参数传给 `GET /api/admin/export/members.xlsx`。
 
-### 13.13 导出客户档案 Excel（一张 Excel、多张 Sheet）
+### 13.13 导出会员卡月度明细 Excel
+
+#### GET /api/admin/export/member-cards.xlsx
+
+- **权限**：具备 `members.view` 或 `finance.view` 中任意一项。
+- **Query**：`date_from`（期间开始日期）、`date_to`（统计截止日期），均必填，格式 `YYYY-MM-DD`；截止日期不得早于开始日期。
+- **响应**：Excel 文件流，按财务提供的 13 列模板导出「Wellness会员卡」：序号、收款日期、会员姓名、会员卡类型、总次数/天数、已使用次数/天数、剩余次数/天数、开卡日期、截止日期、历史消费、期间消费、会员卡余额、备注。
+- 次卡按截止日还原已用与剩余次数，期限卡按有效天数计算；历史消费、期间消费和剩余余额均换算为两位小数金额，末行含三项合计公式。只统计截止日仍有效的卡，已销卡、已升卡及截止日后购卡不纳入。
+
+### 13.14 导出客户档案 Excel（一张 Excel、多张 Sheet）
 
 #### GET /api/admin/members/{member_id}/export.xlsx
 
@@ -1839,7 +1849,7 @@ ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提�
   - 「消费记录」：全部入账流水（流水编号、日期、类别、摘要、支付方式、金额、状态、流水类型、营收口径、现金实收、关联预约、核销码、操作人、备注）。
   - 「体验券」「提醒」「合同与资料」：券、会员提醒与上传的合同 / 评估文件清单。
 
-### 13.14 上传勤鸟导出压缩包导入历史数据
+### 13.15 上传勤鸟导出压缩包导入历史数据
 
 #### POST /api/admin/import/rocketbird/upload
 
@@ -1855,7 +1865,7 @@ ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提�
 - 若压缩包里的 CSV 已经带有「课程中文名 / 课程英文名、教室中文名 / 教室英文名、教练中文名 / 教练英文名、卡中文名 / 卡英文名」这些列（由 `backend/scripts/adapt_rocketbird_export.py` 生成），优先采用列里的写法。
 - 正式导入会写入一条操作日志（分类 `data_import`）。
 
-### 13.15 从服务器目录导入勤鸟历史数据
+### 13.16 从服务器目录导入勤鸟历史数据
 
 #### POST /api/admin/import/rocketbird/path
 
@@ -1864,7 +1874,7 @@ ID 必须覆盖当前全部产品且不能重复，否则返回 `400`「请提�
 - **响应**：同 13.14 的导入报告。
 - 适用于在线服务器上已经放好导出文件、避免经浏览器上传大压缩包的场景。
 
-### 13.16 一键清除全部数据（短信清除码）
+### 13.17 一键清除全部数据（短信清除码）
 
 清除码只通过短信发送到系统内置手机号 `18602113774`，接口与界面都不会回显清除码本身；
 执行清除还需要原样输入确认口令，避免误触。两个接口都只接受员工登录会话，API Key 会被拒绝。
@@ -2130,7 +2140,7 @@ const dashboard = await api("/api/admin/dashboard", {
 - **权限**：需 `members.write`；**Body**：无。
 - **响应**：`{ ok: true, notice }`，`status=cancelled`，不再发送。
 
-## 19. 入账类别词典与税率（4）
+## 19. 入账类别与课程类别词典（7）
 
 「入账类别」原本是写死的枚举，现在升级为后台可维护的词典（后台「系统设置 → 类别词典」）。词典同时接管**卡课产品类别**与**财务入账类别**两处下拉，每条类别带中文名、英文名、税率与说明。
 
@@ -2173,6 +2183,29 @@ const dashboard = await api("/api/admin/dashboard", {
 - **响应**：`{ ok, message }`，数据移入回收站，可在「系统设置 → 回收站」恢复（见第 16 节）。
 - 该类别已被产品或流水引用时返回 `400`，提示可以改为停用；停用后不再出现在下拉里，历史流水仍按原类别显示。
 
+### 19.5 查询课程类别词典
+
+#### GET /api/admin/course-categories
+
+- **权限**：具备 `categories.view` 或 `catalog.view` 中任意一项。
+- **响应**：`{ items: CourseCategory[] }`，字段含 `id`、`code`、`name`、`name_en`、`description`、`sort_order`、`active`。
+- 首次读取自动补齐团课、私教、评估、工作坊、培训课、企业课和 `5d`（5D 课程）。课程库、排课、预约及套餐权益共用这些稳定代码。
+
+### 19.6 新建课程类别
+
+#### POST /api/admin/course-categories
+
+- **权限**：需 `settings.write`（仅管理员）。
+- **Body 必填**：`code`、`name`；可选 `name_en`、`description`、`sort_order`、`active`。代码规则同入账类别，`all` 为保留字。
+- **响应**：新建 CourseCategory；代码重复返回 `400`。
+
+### 19.7 修改课程类别
+
+#### PATCH /api/admin/course-categories/{category_id}
+
+- **权限**：需 `settings.write`（仅管理员）。
+- **Body 可选**：`name`、`name_en`、`description`、`sort_order`、`active`；`code` 创建后不可修改。
+- **响应**：修改后的 CourseCategory。停用后不再作为新课程的可选类别，历史课程与预约保留原代码。
 
 ## 20. 结账方式（支付方式）词典（4）
 
@@ -2180,7 +2213,7 @@ const dashboard = await api("/api/admin/dashboard", {
 
 `code` 是稳定键（流水与会员卡里存的就是它），创建后不可修改；中文名、英文名、说明、排序编号与启用状态可以随时改。停用或移入回收站的方式不再出现在下拉里，历史流水仍按原名字显示。
 
-内置的「挂账」（`on_account`）是欠款口径：**钱还没收到，所以这类流水一律不计入现金实收**（`cash_basis=false`，服务端强制生效，界面上「计入现金实收」也会锁定），营收口径照常按所选确认。
+内置的「挂账」（`on_account`）在购卡等默认场景不计入现金实收；财务手工入账允许按对方款项实际到账情况人工选择入流水或入营收。
 
 保留字 `on_account`、`fitness_member`、`all` 不允许新建同名方式。
 

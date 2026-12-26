@@ -10,7 +10,7 @@ import { BottomSheet, ConfirmDialog } from "./MobileSheets";
 import { useBookingActions } from "./MobileSessionRow";
 import { benefitLines, bookingCopyText, bookingStatusLabel, canCancelBooking, cardRemainingText, cardStatusLabel, cardValidityText, copyText, courseTypeLabel, orderStatusLabel, upcomingBookings } from "./shared";
 
-const TABS: { key: MeSection; label: MKey }[] = [{ key: "profile", label: "tabProfile" }, { key: "bookings", label: "tabBookings" }, { key: "cards", label: "tabCards" }, { key: "orders", label: "tabOrders" }];
+const TABS: { key: MeSection; label: MKey }[] = [{ key: "profile", label: "tabProfile" }, { key: "bookings", label: "tabBookings" }, { key: "cards", label: "tabCards" }];
 
 function reason(error: unknown, fallback: string) {
   return error instanceof Error && error.message ? error.message : fallback;
@@ -91,7 +91,6 @@ export function MobileMe() {
   useEffect(() => {
     if (!signedIn) return;
     if (meSection === "bookings") void loadHistory(1);
-    if (meSection === "orders") void loadOrders(1);
   }, [signedIn, meSection, sessionsVersion, me?.member.id]);
 
   if (!signedIn) return <div className="m-wrap m-wrap-tab m-me-guest"><section className="m-card"><p className="m-empty">{mt("meNotLogged")}</p><button className="m-btn m-btn-primary m-btn-block" type="button" onClick={() => push("login", { kind: "tab", tab: "me" })}><Icon name="user" size={17}/>{mt("signInPhone")}</button></section></div>;
@@ -269,7 +268,6 @@ export function MobileMe() {
           {benefits.length > 0 && <div className="m-card-item-meta">{mt("benefits")}：{benefits.join(" · ")}</div>}
         </div>;
       })}
-      <button className="m-btn m-btn-outline m-btn-block m-more-btn" type="button" onClick={() => push("cards")}>{mt("meMoreCards")}</button>
     </section>}
 
     {meSection === "orders" && <section className="m-card">

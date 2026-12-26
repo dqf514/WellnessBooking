@@ -11,6 +11,7 @@ logger = logging.getLogger(__name__)
 
 from ..booking_service import ACTIVE_BOOKING_STATUSES, create_booking, transition_booking
 from ..config import UPLOAD_DIR
+from ..course_category_service import active_codes as active_course_category_codes
 from ..database import get_db
 from ..deps import require_bookings_view, require_bookings_write, require_catalog_view, require_catalog_write
 from ..ics_service import parse_ics
@@ -26,7 +27,6 @@ from ..utils import add_days, as_bool, as_float, as_int, clean_payload, minutes,
 router = APIRouter(prefix="/api/admin", tags=["admin-schedule"])
 SESSION_FIELDS = {"course_id", "teacher_id", "room_id", "session_date", "start_time", "end_time", "capacity", "status", "notes"}
 ROOM_FIELDS = {"name", "name_en", "capacity", "floor", "sort_order", "color", "active"}
-COURSE_TYPES = {"group", "private", "assessment", "workshop", "training", "enterprise", "all"}
 # 单次导入的日程上限：前端按 VEVENT 边界把大文件分段提交，每段一次请求。
 ICS_MAX_EVENTS_PER_REQUEST = 4000
 # 响应里返回的跳过原因条数上限（另有 skipped_count 给出总数），避免几万条原因撑爆响应。
@@ -624,7 +624,7 @@ def create_course(payload: dict = Body(...), db: Session = Depends(get_db), user
     if not data["name"]:
         raise HTTPException(400, "课程名称不能为空")
     data["course_type"] = str(data.get("course_type", "")).strip()
-    if data["course_type"] not in COURSE_TYPES:
+    if data["course_type"] not in active_course_category_codes(db):
         raise HTTPException(400, "课程类别不合法")
     if "duration_minutes" in data:
         data["duration_minutes"] = as_int(data["duration_minutes"], "课程时长")
@@ -655,7 +655,7 @@ def update_course(course_id: int, payload: dict = Body(...), db: Session = Depen
             raise HTTPException(400, "课程名称不能为空")
     if "course_type" in changes:
         changes["course_type"] = str(changes["course_type"]).strip()
-        if changes["course_type"] not in COURSE_TYPES:
+        if changes["course_type"] not in active_course_category_codes(db):
             raise HTTPException(400, "课程类别不合法")
     if "duration_minutes" in changes:
         changes["duration_minutes"] = as_int(changes["duration_minutes"], "课程时长")

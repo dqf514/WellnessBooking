@@ -14,6 +14,12 @@
     </view>
   </view>
 
+  <view class="course-tabs" role="tablist" aria-label="课程类别">
+    <view class="course-tab {{courseTab === 'all' ? 'active' : ''}}" data-tab="all" bindtap="switchCourseTab" role="tab" aria-selected="{{courseTab === 'all'}}">{{t.all}}</view>
+    <view class="course-tab {{courseTab === 'group' ? 'active' : ''}}" data-tab="group" bindtap="switchCourseTab" role="tab" aria-selected="{{courseTab === 'group'}}">{{t.typeGroup}}</view>
+    <view class="course-tab {{courseTab === '5d' ? 'active' : ''}}" data-tab="5d" bindtap="switchCourseTab" role="tab" aria-selected="{{courseTab === '5d'}}">{{t.typeFiveD}}</view>
+  </view>
+
   <text wx:if="{{error}}" class="notice notice-error">{{error}}</text>
   <view wx:if="{{loading}}" class="loading">{{t.loading}}</view>
 
@@ -21,7 +27,7 @@
   <view class="card" wx:for="{{sessions}}" wx:key="id">
     <view class="list-item">
       <view class="list-item-main">
-        <text class="list-item-title list-item-title-link" data-id="{{item.id}}" bindtap="showCourse">{{item.courseName}}</text>
+        <view class="course-name-row"><image wx:if="{{item.teacherPhoto}}" class="course-teacher-thumb" src="{{item.teacherPhoto}}" mode="aspectFill" aria-label="{{item.teacherName}}"/><text class="list-item-title list-item-title-link" data-id="{{item.id}}" bindtap="showCourse">{{item.courseName}}</text></view>
         <text class="list-item-meta">{{item.start_time}}–{{item.end_time}} · {{item.teacherName}}</text>
         <text class="list-item-meta">{{item.roomName}} · {{t.seatsLeft}} {{item.available}} / {{item.capacity}}</text>
       </view>
@@ -66,6 +72,7 @@
           <text class="course-intro-meta">{{course.start_time}}–{{course.end_time}} · {{course.courseDuration}} {{t.minutesUnit}}</text>
         </view>
       </view>
+      <view class="course-teacher-row"><image wx:if="{{course.teacherPhoto}}" class="course-teacher-photo" src="{{course.teacherPhoto}}" mode="aspectFill" aria-label="{{course.teacherName}}"/><text class="course-teacher-name">{{course.teacherName}}</text></view>
       <text class="course-intro-text" wx:if="{{course.courseIntro}}">{{course.courseIntro}}</text>
       <text class="course-intro-text" wx:else>{{t.courseNoIntro}}</text>
       <button class="btn btn-ghost btn-block guide-close-btn" catchtap="closeCourse">{{t.guidesClose}}</button>

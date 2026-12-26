@@ -15,6 +15,7 @@ from ..database import SessionLocal, engine, get_db
 from ..deps import get_current_user, require_interactive_admin, require_settings_write, required_api_key_scope
 from ..log_util import audit
 from ..models import BackupPlanSettings, Booking, Member, Transaction, User
+from ..payment_service import label as payment_label
 from ..permissions import has_capability, load_overrides
 from ..scheduler import pause_scheduler, resume_scheduler
 from ..utils import dt, valid_phone
@@ -252,7 +253,7 @@ def export_csv(kind: str, db: Session = Depends(get_db), user: User = Depends(re
         rows = [{"id": row.id, "member": row.member.name, "phone": row.member.phone, "course": row.session.course.name, "teacher": row.session.teacher.name, "room": row.session.room.name, "date": row.session.session_date, "start_time": row.session.start_time, "end_time": row.session.end_time, "status": row.status, "source": row.source, "booked_at": dt(row.booked_at), "cancelled_at": dt(row.cancelled_at), "cancelled_by": row.cancelled_by} for row in db.query(Booking).filter(Booking.deleted_at.is_(None)).order_by(Booking.id).all()]
         fields = ["id", "member", "phone", "course", "teacher", "room", "date", "start_time", "end_time", "status", "source", "booked_at", "cancelled_at", "cancelled_by"]
     elif kind == "transactions":
-        rows = [{"id": row.id, "member": row.member.name if row.member else "", "category": row.category, "kind": row.kind, "amount": row.amount, "payment_method": row.payment_method, "status": row.status, "occurred_at": dt(row.occurred_at), "note": row.note, "redemption_code": row.redemption_code} for row in db.query(Transaction).filter(Transaction.deleted_at.is_(None)).order_by(Transaction.id).all()]
+        rows = [{"id": row.id, "member": row.member.name if row.member else "", "category": row.category, "kind": row.kind, "amount": row.amount, "payment_method": "；".join(f"{payment_label(item.payment_method)} {item.amount:.2f}" for item in row.payment_details) if row.payment_details else row.payment_method, "status": row.status, "occurred_at": dt(row.occurred_at), "note": row.note, "redemption_code": row.redemption_code} for row in db.query(Transaction).filter(Transaction.deleted_at.is_(None)).order_by(Transaction.id).all()]
         fields = ["id", "member", "category", "kind", "amount", "payment_method", "status", "occurred_at", "note", "redemption_code"]
     else:
         raise HTTPException(404, "不支持的导出类型")

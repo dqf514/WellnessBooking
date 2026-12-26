@@ -12,8 +12,8 @@ export const mobileApi = {
   bootstrap: () => apiFetch<Bootstrap>("/api/public/bootstrap", { tokenKind: "member" }),
   carousel: () => apiFetch<{ items: CarouselItem[] }>("/api/public/carousel", { tokenKind: "member" }),
   appConfig: () => apiFetch<{ cancel_cutoff_minutes?: number; booking_notice_zh?: string; booking_notice_en?: string }>("/api/public/app-config", { tokenKind: "member" }),
-  /** 会员端课表只展示团课，私教与评估由前台人工安排。 */
-  sessions: (from: string, to: string) => apiFetch<{ items: Session[] }>(`/api/public/sessions?${new URLSearchParams({ date_from: from, date_to: to, course_type: "group" })}`, { tokenKind: "member" }),
+  /** 会员端课表展示团课与 5D，私教与评估由前台人工安排。 */
+  sessions: (from: string, to: string) => apiFetch<{ items: Session[] }>(`/api/public/sessions?${new URLSearchParams({ date_from: from, date_to: to, course_type: "group,5d" })}`, { tokenKind: "member" }),
   me: async (): Promise<MemberMe> => {
     const result = await apiFetch<MemberSummary>("/api/public/me/summary", { tokenKind: "member" });
     return { member: result.member, cards: result.cards, vouchers: result.vouchers, bookings: result.bookings, transactions: result.orders };

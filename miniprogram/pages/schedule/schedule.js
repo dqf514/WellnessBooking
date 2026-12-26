@@ -20,6 +20,8 @@ Page({
     // 今天：日期条最左边与日历选择器的下限都是今天，不能选过去的日期。
     today: "",
     rangeLabel: "",
+    courseTab: "all",
+    allSessions: [],
     sessions: [],
     // 顶部日期条：一排「今天 / 明天 / 后天 / 周几 + 日期号」的按钮。
     dateItems: [],
@@ -94,7 +96,7 @@ Page({
     try {
       const [result, config, subscriptionItems] = await Promise.all([
         request({
-          url: `/api/public/sessions?date_from=${date}&date_to=${date}&course_type=group`,
+          url: `/api/public/sessions?date_from=${date}&date_to=${date}&course_type=group,5d`,
           auth: !!getToken(),
         }),
         getAppConfig(true).catch(() => ({})),
@@ -108,6 +110,7 @@ Page({
         past: format.isPast(item),
         courseName: i18n.pick(item.course && item.course.name, item.course && item.course.name_en),
         teacherName: i18n.pick(item.teacher && item.teacher.name, item.teacher && item.teacher.name_en),
+        teacherPhoto: item.teacher && item.teacher.image_url ? absolute(item.teacher.image_url) : "",
         roomName: i18n.pick(item.room && item.room.name, item.room && item.room.name_en),
         statusLabel: format.sessionStatus(item),
         // 课程介绍面板用的字段（接口已经带上完整课程对象）。
@@ -116,13 +119,29 @@ Page({
         coursePrice: item.course ? item.course.price : 0,
         courseImage: item.course && item.course.image_url ? absolute(item.course.image_url) : "",
       }));
-      this.setData({ sessions: items, rangeLabel: format.dateLabel(date), cancelCutoff: cutoff, bookingTips, subscriptionItems });
+      this.setData({ allSessions: items, rangeLabel: format.dateLabel(date), cancelCutoff: cutoff, bookingTips, subscriptionItems });
+      this.applyCourseFilter();
       await this.loadBookings();
     } catch (err) {
       this.setData({ error: err.message, logged: !!getToken() });
     } finally {
       this.setData({ loading: false });
     }
+  },
+
+  applyCourseFilter() {
+    const tab = this.data.courseTab;
+    const source = tab === "all" ? this.data.allSessions : this.data.allSessions.filter((item) => item.course && item.course.course_type === tab);
+    const cutoff = Number(this.data.cancelCutoff || 0);
+    const sessions = source.map((item) => ({ ...item, canCancel: !!this.data.bookingMap[item.id] && format.minutesUntil(item) > cutoff }));
+    this.setData({ sessions });
+  },
+
+  switchCourseTab(event) {
+    const tab = event.currentTarget.dataset.tab;
+    if (!["all", "group", "5d"].includes(tab)) return;
+    this.setData({ courseTab: tab });
+    this.applyCourseFilter();
   },
 
   /** 会员自己的预约：课程行上要显示「取消」，需要预约 ID。 */

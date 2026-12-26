@@ -124,7 +124,7 @@ def public_sessions(date_from: str = Query(default=""), date_to: str = Query(def
         raise HTTPException(400, "查询范围不合法，单次最多 31 天")
     query = db.query(ClassSession).options(joinedload(ClassSession.course), joinedload(ClassSession.teacher), joinedload(ClassSession.room), joinedload(ClassSession.bookings)).filter(ClassSession.session_date >= start, ClassSession.session_date <= end, ClassSession.status == "scheduled", ClassSession.deleted_at.is_(None))
     if course_type:
-        query = query.join(Course).filter(Course.course_type == course_type)
+        query = query.join(Course).filter(Course.course_type.in_(course_type.split(",")))
     rows = query.order_by(ClassSession.session_date, ClassSession.start_time).all()
     booked_ids: set[int] = set()
     if member is not None:

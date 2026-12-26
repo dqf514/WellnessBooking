@@ -69,7 +69,7 @@ Page({
     this.setData({ busy: true, error: "" });
     try {
       const result = await staffRequest({ url: `/api/staff/orders/preview?code=${encodeURIComponent(code.trim())}` });
-      this.setData({ order: result.order, redeemResult: null });
+      this.setData({ order: Object.assign({}, result.order, { amount: Number(result.order.amount || 0).toFixed(2) }), redeemResult: null });
     } catch (err) {
       this.setData({ error: err.message, order: null });
     } finally {

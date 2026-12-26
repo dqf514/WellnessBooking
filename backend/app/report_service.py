@@ -10,7 +10,7 @@ from .payment_service import label as payment_label
 from .models import Booking, ClassSession, Member, Transaction
 from .utils import add_days, minutes, today
 
-CATEGORY_LABELS = {"group": "团课", "private": "私教/评估", "assessment": "私教/评估", "annual": "年卡/组合套餐", "package": "年卡/组合套餐", "workshop": "工作坊", "training": "培训课", "enterprise": "企业课", "misc": "杂项"}
+CATEGORY_LABELS = {"group": "团课", "private": "私教/评估", "assessment": "私教/评估", "annual": "年卡/组合套餐", "package": "年卡/组合套餐", "workshop": "工作坊", "training": "培训课", "enterprise": "企业课", "5d": "5D 课程", "misc": "杂项"}
 
 
 def category_label(code: str) -> str:
@@ -21,7 +21,7 @@ def category_label(code: str) -> str:
 PAYMENT_LABELS = {"cash": "现金", "pos": "POS 通", "company_qr": "公司二维码", "alipay": "支付宝", "wechat": "微信", "ar": "AR account", "ent": "ENT", "youzan": "有赞", "dianping": "大众点评", "voucher": "券", "stored_card": "储值卡", "fitness_member": "健身会员", "offline_verify": "到店核销", "on_account": "挂账"}
 KIND_LABELS = {"purchase": "购买", "upgrade": "升卡", "manual": "手动入账", "refund": "退款", "consumption": "消课营收", "consumption_reversal": "营收冲销"}
 REVENUE_MODE_LABELS = {"none": "不入营收", "immediate": "购卡即确认", "amortized": "按有效期均摊", "legacy": "历史口径"}
-COURSE_TYPE_LABELS = {"group": "团课", "private": "私教", "assessment": "评估", "all": "不限"}
+COURSE_TYPE_LABELS = {"group": "团课", "private": "私教", "assessment": "评估", "workshop": "工作坊", "training": "培训课", "enterprise": "企业课", "5d": "5D 课程", "all": "不限"}
 SESSION_STATUS_LABELS = {"scheduled": "已排课", "cancelled": "已取消", "completed": "已完成"}
 BOOKING_STATUS_LABELS = {"booked": "待签到", "checked_in": "已签到", "completed": "已完成", "cancelled": "已取消", "no_show": "爽约"}
 EXPIRY_LABELS = {"有效": "有效", "已到期": "已到期", "30天内到期": "30天内到期", "开卡日期待定": "开卡日期待定", "无卡": "未开卡"}

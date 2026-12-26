@@ -6,6 +6,7 @@ from datetime import datetime
 from .booking_service import create_booking, transition_booking
 from .card_service import issue_card
 from .config import IS_PRODUCTION, SEED_DEMO_DATA
+from .course_category_service import ensure_seed as ensure_course_category_seed
 from .database import SessionLocal
 from .models import AppSettings, BackupPlanSettings, Booking, CardProduct, ClassSession, Course, Member, Room, SmsSettings, Teacher, User
 from .security import hash_password
@@ -23,6 +24,7 @@ def _initial_password(username: str) -> str:
 def run_seed() -> None:
     db = SessionLocal()
     try:
+        ensure_course_category_seed(db)
         if not db.get(AppSettings, 1):
             db.add(AppSettings(id=1))
         if not db.get(SmsSettings, 1):

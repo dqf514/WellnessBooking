@@ -47,6 +47,7 @@ export function CourseIntroSheet({ session, onClose }: { session: Session | null
         <span className="m-course-intro-meta">{session.start_time}–{session.end_time} · {session.course.duration_minutes} {mt("minutesUnit")}</span>
       </div>
     </div>
+    <div className="m-course-teacher-row">{session.teacher.image_url && <img className="m-course-teacher-photo" src={session.teacher.image_url} alt={mpick(session.teacher.name, session.teacher.name_en)}/>}<strong>{mpick(session.teacher.name, session.teacher.name_en)}</strong></div>
     <p className="m-course-intro-text">{intro || mt("courseNoIntro")}</p>
     <button className="m-btn m-btn-ghost m-btn-block m-guide-close" type="button" onClick={onClose}>{mt("guidesClose")}</button>
   </BottomSheet>;

@@ -1,6 +1,19 @@
 const { staffRequest, getStaffUser } = require("../../utils/api");
 const staff = require("../../utils/staff");
 
+function fixed(value) {
+  return Number(value || 0).toFixed(2);
+}
+
+function saleView(sale) {
+  return Object.assign({}, sale, {
+    amountText: fixed(sale.amount),
+    grossAmountText: fixed(sale.gross_amount),
+    discountAmountText: fixed(sale.discount_amount),
+    items: (sale.items || []).map((item) => Object.assign({}, item, { receivedAmountText: fixed(item.received_amount) })),
+  });
+}
+
 Page({
   onShareAppMessage() {
     return { title: "音昱 Wellness · 身心预约", path: "/pages/home/home" };
@@ -61,12 +74,12 @@ Page({
         staffRequest({ url: "/api/admin/payment-methods" }),
         staffRequest({ url: "/api/admin/retail/sales" }),
       ]);
-      const allProducts = productResult.items || [];
+      const allProducts = (productResult.items || []).map((item) => Object.assign({}, item, { priceText: fixed(item.price) }));
       this.setData({
         allProducts,
         taxRate: Number(taxResult.tax_rate || 13),
         paymentMethods: (methodResult.items || []).filter((item) => item.active),
-        sales: (salesResult.items || []).slice(0, 50),
+        sales: (salesResult.items || []).slice(0, 50).map(saleView),
       });
       this.applyProductFilter();
       this.syncCart(this.data.cart);
@@ -208,7 +221,7 @@ Page({
         tax_rate: this.data.taxRate,
         note: this.data.note,
       } });
-      this.setData({ checkoutOpen: false, cart: {}, cartItems: [], cartCount: 0, saleResult: result, message: `结算成功 ${result.code}` });
+      this.setData({ checkoutOpen: false, cart: {}, cartItems: [], cartCount: 0, saleResult: saleView(result), message: `结算成功 ${result.code}` });
       await this.load();
     } catch (err) {
       this.setData({ error: err.message });

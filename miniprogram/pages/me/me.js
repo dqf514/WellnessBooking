@@ -70,11 +70,11 @@ Page({
     this.setData({
       t,
       logged: !!getToken(),
+      tab: this.data.tab === "orders" ? "profile" : this.data.tab,
       tabs: [
         { key: "profile", label: t.tabProfile },
         { key: "bookings", label: t.tabBookings },
         { key: "cards", label: t.tabCards },
-        { key: "orders", label: t.tabOrders },
       ],
     });
     i18n.applyChrome("nav_me");

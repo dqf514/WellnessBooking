@@ -86,6 +86,7 @@ const ZH = {
   typeWorkshop: "工作坊",
   typeTraining: "培训课",
   typeEnterprise: "企业课",
+  typeFiveD: "5D 课程",
   typeAnnual: "年卡",
   typeOther: "其他",
 
@@ -97,7 +98,7 @@ const ZH = {
   homeMe: "我的",
   homeLogin: "登录",
   homeToday: "今日安排",
-  homeNoSession: "今天没有团课安排",
+  homeNoSession: "今天没有课程安排",
   homeBookingAction: "预约",
   homeViewSchedule: "查看完整课表",
   homeMyBookings: "我的预约",
@@ -126,7 +127,7 @@ const ZH = {
   schCancelNotAllowed: "不可取消",
   cancelCutoffNote: "开课前 {n} 分钟内不能取消，如需取消请联系前台",
   schSwipeTip: "左右滑动可切换上一天 / 下一天",
-  schNoSession: "这一天没有团课安排",
+  schNoSession: "这一天没有课程安排",
   schCountUnit: "项",
   schNoArrangement: "当天没有安排",
 
@@ -389,6 +390,7 @@ const EN = {
   typeWorkshop: "Workshop",
   typeTraining: "Training",
   typeEnterprise: "Corporate",
+  typeFiveD: "5D course",
   typeAnnual: "Annual",
   typeOther: "Other",
 
@@ -399,7 +401,7 @@ const EN = {
   homeMe: "Me",
   homeLogin: "Sign in",
   homeToday: "Today",
-  homeNoSession: "No group classes today",
+  homeNoSession: "No classes today",
   homeBookingAction: "Book",
   homeViewSchedule: "View the full schedule",
   homeMyBookings: "My bookings",
@@ -426,7 +428,7 @@ const EN = {
   schCancelNotAllowed: "Cannot cancel",
   cancelCutoffNote: "Bookings cannot be cancelled within {n} minutes of the class — please ask the front desk.",
   schSwipeTip: "Swipe left or right to switch days",
-  schNoSession: "No group classes on this day",
+  schNoSession: "No classes on this day",
   schCountUnit: "items",
   schNoArrangement: "Nothing scheduled",
 

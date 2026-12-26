@@ -7,7 +7,7 @@
     <view wx:if="{{loading}}" class="loading">正在读取商品…</view>
     <view wx:elif="{{!products.length}}" class="card empty">没有匹配的上架商品</view>
     <view class="card retail-product" wx:for="{{products}}" wx:key="id">
-      <view class="retail-product-head"><view><view class="retail-product-name">{{item.name}}</view><view class="retail-product-meta">{{item.code}} · {{item.ownership === 'own' ? '自有商品' : '寄售商品'}} · 库存 {{item.stock}} {{item.unit}}</view></view><view class="retail-price">¥{{item.price}}</view></view>
+      <view class="retail-product-head"><view><view class="retail-product-name">{{item.name}}</view><view class="retail-product-meta">{{item.code}} · {{item.ownership === 'own' ? '自有商品' : '寄售商品'}} · 库存 {{item.stock}} {{item.unit}}</view></view><view class="retail-price">¥{{item.priceText}}</view></view>
       <view class="retail-product-actions">
         <button wx:if="{{cart[item.id]}}" class="retail-five-d {{cart[item.id].is_5d ? 'active' : ''}}" data-id="{{item.id}}" bindtap="toggleFiveD">5D {{cart[item.id].is_5d ? '已选' : ''}}</button>
         <view class="retail-stepper"><button data-id="{{item.id}}" bindtap="decreaseProduct" disabled="{{!cart[item.id]}}">−</button><text>{{cart[item.id].quantity || 0}}</text><button data-id="{{item.id}}" bindtap="addProduct" disabled="{{!canWrite || item.stock <= 0}}">＋</button></view>
@@ -20,7 +20,7 @@
     <view class="staff-section-head"><view><view class="staff-section-title">最近消费记录</view><view class="staff-section-sub">点单据查看明细或撤销</view></view><button class="staff-refresh" bindtap="load">刷新</button></view>
     <view wx:if="{{!sales.length}}" class="card empty">暂无消费记录</view>
     <view class="card retail-sale" wx:for="{{sales}}" wx:key="id" data-id="{{item.id}}" bindtap="openSale">
-      <view class="retail-product-head"><view><view class="retail-product-name">{{item.code}}</view><view class="retail-product-meta">{{item.occurred_at}} · {{item.member_name || '散客'}}</view></view><view><view class="retail-price">¥{{item.amount}}</view><view class="retail-sale-status {{item.status !== 'paid' ? 'cancelled' : ''}}">{{item.status === 'paid' ? '已结算' : '已撤销'}}</view></view></view>
+      <view class="retail-product-head"><view><view class="retail-product-name">{{item.code}}</view><view class="retail-product-meta">{{item.occurred_at}} · {{item.member_name || '散客'}}</view></view><view><view class="retail-price">¥{{item.amountText}}</view><view class="retail-sale-status {{item.status !== 'paid' ? 'cancelled' : ''}}">{{item.status === 'paid' ? '已结算' : '已撤销'}}</view></view></view>
       <view class="retail-sale-items"><text wx:for="{{item.items}}" wx:for-item="product" wx:key="id">{{product.product_name}} × {{product.quantity}}{{index < item.items.length - 1 ? '；' : ''}}</text></view>
     </view>
   </block>
@@ -46,11 +46,11 @@
     <button class="btn btn-primary btn-block" loading="{{busy}}" disabled="{{busy}}" bindtap="checkout">确认结算 ¥{{received}}</button><button class="btn btn-outline btn-block" bindtap="closeCheckout">返回修改</button>
   </view></view>
 
-  <view wx:if="{{saleResult}}" class="staff-modal-mask" bindtap="closeSaleResult"><view class="staff-modal staff-result-card" catchtap="noop"><view class="staff-result-check" aria-hidden="true"></view><view class="staff-result-title">零售结算成功</view><view class="staff-result-course">{{saleResult.code}}</view><view class="staff-order-amount">¥{{saleResult.amount}}</view><view class="staff-result-meta">库存与财务流水已同步更新</view><button class="btn btn-primary btn-block" bindtap="closeSaleResult">继续收银</button></view></view>
+  <view wx:if="{{saleResult}}" class="staff-modal-mask" bindtap="closeSaleResult"><view class="staff-modal staff-result-card" catchtap="noop"><view class="staff-result-check" aria-hidden="true"></view><view class="staff-result-title">零售结算成功</view><view class="staff-result-course">{{saleResult.code}}</view><view class="staff-order-amount">¥{{saleResult.amountText}}</view><view class="staff-result-meta">库存与财务流水已同步更新</view><button class="btn btn-primary btn-block" bindtap="closeSaleResult">继续收银</button></view></view>
 
   <view wx:if="{{saleDetail}}" class="staff-modal-mask" bindtap="closeSale"><view class="staff-modal" catchtap="noop"><view class="staff-modal-title">{{saleDetail.code}}</view><view class="staff-modal-sub">{{saleDetail.occurred_at}} · {{saleDetail.member_name || '散客'}} · {{saleDetail.status === 'paid' ? '已结算' : '已撤销'}}</view>
-    <view class="retail-checkout-item" wx:for="{{saleDetail.items}}" wx:key="id"><text>{{item.product_name}} × {{item.quantity}}{{item.is_5d ? ' · 5D' : ''}}</text><text>¥{{item.received_amount}}</text></view>
-    <view class="retail-total-row"><text>商品合计</text><text>¥{{saleDetail.gross_amount}}</text></view><view class="retail-total-row"><text>折扣</text><text>¥{{saleDetail.discount_amount}}</text></view><view class="retail-total-row strong"><text>实收</text><text>¥{{saleDetail.amount}}</text></view>
+    <view class="retail-checkout-item" wx:for="{{saleDetail.items}}" wx:key="id"><text>{{item.product_name}} × {{item.quantity}}{{item.is_5d ? ' · 5D' : ''}}</text><text>¥{{item.receivedAmountText}}</text></view>
+    <view class="retail-total-row"><text>商品合计</text><text>¥{{saleDetail.grossAmountText}}</text></view><view class="retail-total-row"><text>折扣</text><text>¥{{saleDetail.discountAmountText}}</text></view><view class="retail-total-row strong"><text>实收</text><text>¥{{saleDetail.amountText}}</text></view>
     <view wx:if="{{saleDetail.note}}" class="staff-record-content">{{saleDetail.note}}</view><view wx:if="{{saleDetail.cancelled_by}}" class="staff-result-meta">撤销人 {{saleDetail.cancelled_by}} · {{saleDetail.cancelled_at}}</view>
     <button wx:if="{{canWrite && saleDetail.status === 'paid'}}" class="btn btn-danger btn-block" loading="{{busy}}" bindtap="cancelSale">撤销结算并退回库存</button><button class="btn btn-outline btn-block" bindtap="closeSale">关闭</button>
   </view></view>

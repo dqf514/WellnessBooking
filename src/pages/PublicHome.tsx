@@ -30,6 +30,7 @@ function DesktopHome() {
   const { language, setLanguage, t, local } = useLanguage();
   const [data, setData] = useState<Bootstrap | null>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
+  const [courseType, setCourseType] = useState<"all" | "group" | "5d">("all");
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<ScheduleView>("day");
   const [date, setDate] = useState(today());
@@ -83,11 +84,12 @@ function DesktopHome() {
     const length = Math.ceil((offset + count) / 7) * 7;
     return Array.from({ length }, (_, index) => index >= offset && index < offset + count ? addDays(range.start, index - offset) : null);
   }, [range]);
+  const visibleSessions = useMemo(() => courseType === "all" ? sessions : sessions.filter((session) => session.course.course_type === courseType), [courseType, sessions]);
   const sessionsByDate = useMemo(() => {
     const grouped = new Map<string, Session[]>();
-    sessions.forEach((session) => grouped.set(session.session_date, [...(grouped.get(session.session_date) ?? []), session]));
+    visibleSessions.forEach((session) => grouped.set(session.session_date, [...(grouped.get(session.session_date) ?? []), session]));
     return grouped;
-  }, [sessions]);
+  }, [visibleSessions]);
   const rangeLabel = useMemo(() => {
     const locale = language === "zh" ? "zh-CN" : "en-US";
     if (view === "month") return new Intl.DateTimeFormat(locale, { year: "numeric", month: "long" }).format(new Date(`${range.start}T12:00:00`));
@@ -99,8 +101,8 @@ function DesktopHome() {
     const request = ++scheduleRequest.current;
     setLoading(true);
     try {
-      // 会员端课表目前只展示团课，私教与评估由前台人工安排。
-      const query = new URLSearchParams({ date_from: range.start, date_to: range.end, course_type: "group" });
+      // 会员端课表展示团课与 5D，私教与评估由前台人工安排。
+      const query = new URLSearchParams({ date_from: range.start, date_to: range.end, course_type: "group,5d" });
       const result = await apiFetch<{ items: Session[] }>(`/api/public/sessions?${query}`, { tokenKind: "member" });
       if (request !== scheduleRequest.current) return;
       setSessions(result.items);
@@ -178,7 +180,7 @@ function DesktopHome() {
   /** “我的”面板内容：放在弹窗里。 */
   function mePanel() {
     return <>
-      <div className="me-tabs"><button className={meTab === "profile" ? "active" : ""} onClick={() => setMeTab("profile")} type="button"><Icon name="user" size={16}/>{local("个人信息", "Profile")}</button><button className={meTab === "bookings" ? "active" : ""} onClick={() => setMeTab("bookings")} type="button">{t("myBookings")}</button><button className={meTab === "cards" ? "active" : ""} onClick={() => setMeTab("cards")} type="button">{t("myCards")}</button><button className={meTab === "orders" ? "active" : ""} onClick={() => setMeTab("orders")} type="button">{t("myOrders")}</button><button className={meTab === "checkin" ? "active" : ""} onClick={() => setMeTab("checkin")} type="button"><Icon name="qr" size={16}/>{local("到店签到", "Check in")}</button><button className="logout-link" type="button" onClick={() => setLogoutOpen(true)}>{t("logout")}</button></div>
+      <div className="me-tabs"><button className={meTab === "profile" ? "active" : ""} onClick={() => setMeTab("profile")} type="button"><Icon name="user" size={16}/>{local("个人信息", "Profile")}</button><button className={meTab === "bookings" ? "active" : ""} onClick={() => setMeTab("bookings")} type="button">{t("myBookings")}</button><button className={meTab === "cards" ? "active" : ""} onClick={() => setMeTab("cards")} type="button">{t("myCards")}</button><button className={meTab === "checkin" ? "active" : ""} onClick={() => setMeTab("checkin")} type="button"><Icon name="qr" size={16}/>{local("到店签到", "Check in")}</button><button className="logout-link" type="button" onClick={() => setLogoutOpen(true)}>{t("logout")}</button></div>
       {meTab === "bookings" && <div className="me-list">{!me?.bookings.length ? <Empty>{t("noBookings")}</Empty> : <>{me.bookings.slice(0, bookingLimit).map((booking) => <article key={booking.id} className={booking.status === "cancelled" ? "muted" : ""}><div><span className={`status-dot status-${booking.status}`}/><h3>{local(booking.course_name, booking.course_name_en)}</h3><p>{booking.session_date} · {booking.start_time}–{booking.end_time}</p><small>{local(booking.teacher_name, booking.teacher_name_en)} · {local(booking.room_name, booking.room_name_en)}</small></div><div><span className="booking-status">{statusLabel(booking.status)}</span>{booking.status === "booked" && <><button className="text-button" type="button" onClick={() => void downloadFile(`/api/public/bookings/${booking.id}/calendar.ics`, `booking-${booking.id}.ics`, "member")}>{t("addCalendar")}</button>{canCancelBooking(booking) ? <button className="text-button danger" type="button" onClick={() => void cancelBooking(booking)}>{t("cancel")}</button> : <span className="text-button is-disabled">{local("不可取消", "Cannot cancel")}</span>}</>}</div></article>)}<div className="me-list-more">{me.bookings.length > bookingLimit ? <button className="button button-outline" type="button" onClick={() => setBookingLimit((value) => value + 30)}>{local(`查看更多（还有 ${me.bookings.length - bookingLimit} 条）`, `Show more (${me.bookings.length - bookingLimit} left)`)}</button> : <small>{local(`共 ${me.bookings.length} 条记录`, `${me.bookings.length} records in total`)}</small>}</div></>}</div>}
       {meTab === "cards" && <div className="member-card-grid">{!me?.cards.length ? <Empty>{t("noCards")}</Empty> : me.cards.map((card) => <article className="member-pass" key={card.id}><span>{card.card_no}</span><h3>{local(card.product_name, card.product_name_en)}</h3><strong>{card.remaining_sessions ?? t("unlimited")}<small>{card.remaining_sessions !== null ? ` ${t("sessions")}` : ""}</small></strong><p>{card.start_pending ? local("开卡日期待定", "Starts on the first check-in") : `${t("expires")} ${card.expires_on}`}</p><div className="pass-benefits">{card.benefits.map((benefit) => <span key={benefit.product_id ? `product-${benefit.product_id}` : benefit.course_type}>{benefit.product_name || t(benefit.course_type as CourseType)} {benefit.remaining ?? benefit.quantity}</span>)}</div></article>)}</div>}
       {meTab === "orders" && <div className="me-list">{!orders.length ? <Empty>{local("暂无购卡申请", "No card requests yet")}</Empty> : orders.map((order) => <article key={order.id} className={order.status === "cancelled" ? "muted" : ""}><div><h3>{local(order.product_name || order.note, order.product_name_en)}</h3><p>{order.occurred_at} · {orderStatusLabel(order.status)}</p>{order.cancelled_at && <small>{local("取消于", "Cancelled at")} {order.cancelled_at}</small>}{order.redemption_code && <strong className="redeem-code">{order.redemption_code}</strong>}{order.status === "pending" && <small>{local("到店支付并出示此码核销；未核销前可取消。", "Pay in store and show this code. You can cancel before redemption.")}</small>}</div><div><strong>{money(order.amount)}</strong>{order.status === "pending" && <button className="text-button danger" type="button" disabled={busy} onClick={() => setCancelOrderTarget(order)}>{local("取消申请", "Cancel request")}</button>}</div></article>)}</div>}
@@ -221,11 +223,6 @@ function DesktopHome() {
       setMessage(`${t("orderCreated")} ${order.redemption_code}`); setConfirmProduct(null); await loadMe(); openMe("orders");
     } catch (err) { setError(err instanceof Error ? err.message : t("error")); }
     finally { setBusy(false); }
-  }
-
-  function requestOrder(product: Product) {
-    if (!getToken("member")) { setPendingProduct(product.id); setLoginOpen(true); return; }
-    setConfirmProduct(product);
   }
 
   async function sendCode() {
@@ -332,7 +329,7 @@ function DesktopHome() {
   return <div className="public-site" ref={siteRef}>
     <header className="public-header">
       <a href="#top" className="brand" aria-label="Yinyu Wellness"><BrandLogo/><span><strong>{data ? local(data.venue.name, data.venue.name_en) : "音昱 Wellness"}</strong><small>MIND · BODY · EVERYDAY</small></span></a>
-      <nav className="public-nav" aria-label="Main"><a href="#schedule">{t("schedule")}</a><a href="#teachers">{t("teachers")}</a><a href="#membership">{t("membership")}</a></nav>
+      <nav className="public-nav" aria-label="Main"><a href="#schedule">{t("schedule")}</a><a href="#teachers">{t("teachers")}</a></nav>
       <div className="header-actions"><button className="text-button" type="button" aria-label={language === "zh" ? "Switch to English" : "切换为中文"} onClick={() => setLanguage(language === "zh" ? "en" : "zh")}>{language === "zh" ? "En" : "中文"}</button><SiteShare onNotice={(text, isError) => (isError ? setError(text) : setMessage(text))}/><button className="account-button" type="button" aria-label={me?.member.name ?? t("login")} onClick={() => getToken("member") ? openMe() : setLoginOpen(true)}><Icon name="user" size={18}/><span>{me?.member.name ?? t("login")}</span></button></div>
     </header>
 
@@ -351,10 +348,11 @@ function DesktopHome() {
         <div className="section-heading" data-reveal><div><span className="eyebrow">MOVE WITH US</span><h2>{t("schedule")}</h2></div><p>{local("日 / 周 / 月课表 · 实时名额 · 课前可自主取消", "Day, week and month views · Live availability · Cancel before class")}</p></div>
         <div className="filter-bar">
           <div className="schedule-view-switch" role="tablist" aria-label={local("课表视图", "Schedule view")}>{(["day", "week", "month"] as const).map((item) => <button key={item} type="button" role="tab" aria-selected={view === item} className={view === item ? "active" : ""} onClick={() => changeView(item)}>{item === "day" ? local("日", "Day") : item === "week" ? local("周", "Week") : local("月", "Month")}</button>)}</div>
+          <div className="schedule-view-switch" role="tablist" aria-label={local("课程类别", "Course type")}>{(["all", "group", "5d"] as const).map((value) => <button key={value} type="button" role="tab" aria-selected={courseType === value} className={courseType === value ? "active" : ""} onClick={() => setCourseType(value)}>{t(value)}</button>)}</div>
         </div>
         <div className="schedule-navigation">
           <button className="icon-button" type="button" aria-label={view === "day" ? local("前一天", "Previous day") : view === "week" ? local("上一周", "Previous week") : local("上一月", "Previous month")} onClick={() => navigatePeriod(-1)}><span className="schedule-nav-prev"><Icon name="chevron" size={18}/></span></button>
-          <div className="schedule-period-label" key={scheduleKey} aria-live="polite"><strong>{rangeLabel}</strong><span>{local(`${sessions.length} 节课程`, `${sessions.length} classes`)}</span></div>
+          <div className="schedule-period-label" key={scheduleKey} aria-live="polite"><strong>{rangeLabel}</strong><span>{local(`${visibleSessions.length} 节课程`, `${visibleSessions.length} classes`)}</span></div>
           <button className="icon-button" type="button" aria-label={view === "day" ? local("后一天", "Next day") : view === "week" ? local("下一周", "Next week") : local("下一月", "Next month")} onClick={() => navigatePeriod(1)}><Icon name="chevron" size={18}/></button>
           <button className="schedule-today" type="button" onClick={() => selectDate(today())}>{local("回到今天", "Today")}</button>
           <div className="capacity-legend" aria-label={local("席位状态图例", "Availability legend")}><span className="capacity-available"><i/>{local("余位充足", "Available")}</span><span className="capacity-limited"><i/>{local("席位紧张", "Few spots")}</span><span className="capacity-full"><i/>{local("已约满", "Full")}</span></div>
@@ -364,7 +362,7 @@ function DesktopHome() {
         <div className="schedule-results-shell">
           <div key={loadedScheduleKey || "initial"} className={`schedule-results enter-${scheduleMotion} ${loading && loadedScheduleKey ? "is-refreshing" : ""}`} aria-busy={loading}>
             <div className="schedule-results-content" inert={loading && Boolean(loadedScheduleKey)}>
-        {loading && !loadedScheduleKey ? <Spinner/> : view === "day" ? sessions.length === 0 ? <Empty>{local("这一天暂未排课，看看其他日期吧。", "No classes on this day. Try another date.")}</Empty> : <div className="class-list">{sessions.map((session) => <article className={`class-row capacity-${seatStatus(session)} ${session.available === 0 ? "sold-out" : ""}`} key={session.id} style={{ "--course-color": session.course.color } as React.CSSProperties}>
+        {loading && !loadedScheduleKey ? <Spinner/> : view === "day" ? visibleSessions.length === 0 ? <Empty>{local("这一天暂未排课，看看其他日期吧。", "No classes on this day. Try another date.")}</Empty> : <div className="class-list">{visibleSessions.map((session) => <article className={`class-row capacity-${seatStatus(session)} ${session.available === 0 ? "sold-out" : ""}`} key={session.id} style={{ "--course-color": session.course.color } as React.CSSProperties}>
           <div className="class-time"><strong>{session.start_time}</strong><span>{session.end_time}</span></div>
           <button className="class-main" type="button" onClick={() => setSelected(session)}><span className="class-category">{t(session.course.course_type)}</span><h3>{local(session.course.name, session.course.name_en)}</h3><p>{local(session.teacher.name, session.teacher.name_en)} · {local(session.room.name, session.room.name_en)}</p></button>
           <div className="class-capacity"><span className="seat-status"><i/>{seatText(session)}</span><span className="seat-count"><strong>{session.available}</strong> {t("available")}</span><small>{session.booked_count}/{session.capacity} {t("booked")}</small></div>
@@ -385,7 +383,6 @@ function DesktopHome() {
 
       <section className="teachers-section" id="teachers"><div className="section-heading" data-reveal><div><span className="eyebrow">PEOPLE MAKE PRACTICE</span><h2>{t("teachers")}</h2></div><p>{local("专业，而不距离感。", "Expertise, without distance.")}</p></div><div className="teacher-grid">{data?.teachers.map((teacher, index) => <article className="teacher-card" key={teacher.id} data-reveal data-reveal-delay={index * 65} role="button" tabIndex={0} aria-label={local(`查看 ${teacher.name} 的介绍`, `View ${teacher.name_en || teacher.name}`)} onClick={() => setGuideTeacher(teacher)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setGuideTeacher(teacher); } }}><div className="teacher-photo"><img src={teacher.image_url} alt={local(teacher.name, teacher.name_en)} loading="lazy"/><span>0{index + 1}</span></div><h3>{local(teacher.name, teacher.name_en)}</h3><p className="teacher-specialty">{local(teacher.specialties, teacher.specialties_en)}</p><p className="teacher-more">{local("查看教练介绍", "View profile")}<Icon name="arrow" size={14}/></p></article>)}</div></section>
 
-      <section className="membership-section" id="membership"><div className="section-heading" data-reveal><div><span className="eyebrow">YOUR PRACTICE, YOUR PACE</span><h2>{t("membership")}</h2></div><p>{local("次卡、周期卡与私教套餐，按你的节奏选择。", "Class packs, passes and private programs for your own rhythm.")}</p></div><div className="product-grid">{data?.products.filter((product) => product.online_sale).slice(0, 6).map((product, index) => <article className="product-card" key={product.id} data-reveal data-reveal-delay={(index % 3) * 70}><span className="product-type">{product.category.toUpperCase()}</span><h3>{local(product.name, product.name_en)}</h3><div className="product-price"><strong>{money(product.price)}</strong><span>/ {product.total_sessions ? `${product.total_sessions} ${t("sessions")}` : t("unlimited")}</span></div><p>{product.validity_days} {t("validDays")}</p><button className="button button-outline" type="button" disabled={busy} onClick={() => requestOrder(product)}>{t("buy")}<Icon name="arrow" size={17}/></button></article>)}</div></section>
 
     </main>
 

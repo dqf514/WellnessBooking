@@ -147,33 +147,9 @@
           <view class="card-item-meta">{{t.validPeriod}} {{item.starts_on}} {{t.validTo}} {{item.expires_on}}</view>
           <view class="card-item-meta" wx:if="{{item.sharedNames}}">{{t.sharedWith}}{{item.sharedNames}}</view>
         </view>
-        <button class="btn btn-outline btn-block" bindtap="openCards">{{t.meMoreCards}}</button>
       </view>
     </block>
 
-    <!-- 卡预约 -->
-    <block wx:if="{{tab === 'orders'}}">
-      <view class="card">
-        <view class="card-head"><text class="card-title">{{t.meOrders}}</text><text class="card-sub">{{orders.length}} {{t.meOrderUnit}}</text></view>
-        <view wx:if="{{!orders.length}}" class="empty">{{t.meNoOrders}}</view>
-        <view class="list-item" wx:for="{{orders}}" wx:key="id">
-          <view class="list-item-main">
-            <text class="list-item-title">{{item.productName}}</text>
-            <text class="list-item-meta">{{item.amountLabel}} · {{item.occurred_at}}</text>
-            <text class="list-item-meta">{{t.meCode}} {{item.redemption_code}}</text>
-          </view>
-          <view class="list-item-side">
-            <text class="tag {{item.status === 'pending' ? 'tag-amber' : 'tag-gray'}}">{{item.statusLabel}}</text>
-            <view class="side-btn" wx:if="{{item.status === 'pending'}}">
-              <button class="btn btn-primary btn-sm" data-id="{{item.id}}" bindtap="openOrderCode">{{t.meShowOrderCode}}</button>
-              <button class="btn btn-danger btn-sm" data-id="{{item.id}}" bindtap="cancelOrder">{{t.meCancelOrder}}</button>
-            </view>
-          </view>
-        </view>
-        <button wx:if="{{orderPage < orderPages}}" class="btn btn-outline btn-block" loading="{{loading}}" bindtap="loadMoreOrders">{{t.loadMore}}</button>
-        <button class="btn btn-outline btn-block" bindtap="openCards">{{t.meGoShopping}}</button>
-      </view>
-    </block>
   </block>
 
   <view wx:if="{{orderCodeOrder}}" class="mask" bindtap="closeOrderCode">

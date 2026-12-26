@@ -66,7 +66,7 @@ export function weekday(value: string, english = false) {
   return names[new Date(`${value}T12:00:00`).getDay()];
 }
 export function money(value: number) {
-  return new Intl.NumberFormat("zh-CN", { style: "currency", currency: "CNY", maximumFractionDigits: 0 }).format(value);
+  return new Intl.NumberFormat("zh-CN", { style: "currency", currency: "CNY", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
 }
 export function formatDateTime(value?: string | null) {
   return value ? value.slice(0, 16).replace("T", " ") : "—";

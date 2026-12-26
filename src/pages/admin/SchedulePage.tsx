@@ -12,7 +12,7 @@ import type { Meta, Session } from "@/types";
 
 export function SchedulePage() {
   const { type: routeType } = useParams();
-  const type = ["group", "private", "workshop"].includes(routeType ?? "") ? routeType! : "group";
+  const type = ["group", "private", "workshop", "5d"].includes(routeType ?? "") ? routeType! : "group";
   const { local, language } = useLanguage();
   const canWrite = useCan("bookings.write");
   const canSeeLibrary = useCan("catalog.view");
@@ -34,7 +34,7 @@ export function SchedulePage() {
   const [selected, setSelected] = useState<number[]>([]);
   const days = useMemo(() => Array.from({ length: 7 }, (_, index) => addDays(week, index)), [week]);
   const scheduleSwipe = useSwipeNavigation(() => setWeek((current) => addDays(current, -7)), () => setWeek((current) => addDays(current, 7)));
-  const typeLabel = type === "group" ? local("团课", "Group class") : type === "private" ? local("私教", "Personal training") : local("工作坊", "Workshop");
+  const typeLabel = type === "group" ? local("团课", "Group class") : type === "private" ? local("私教", "Personal training") : type === "5d" ? local("5D 课程", "5D course") : local("工作坊", "Workshop");
   const courseTypes = type === "private" ? "private,assessment" : type;
 
   const loadMeta = useCallback(async () => {

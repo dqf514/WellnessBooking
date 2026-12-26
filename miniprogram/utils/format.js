@@ -15,6 +15,7 @@ const COURSE_TYPE_KEYS = {
   workshop: "typeWorkshop",
   training: "typeTraining",
   enterprise: "typeEnterprise",
+  "5d": "typeFiveD",
   annual: "typeAnnual",
   package: "typeAnnual",
 };
@@ -114,7 +115,7 @@ function dateLabel(value) {
 function money(value) {
   const amount = Number(value || 0);
   const locale = i18n.isEnglish() ? "en-US" : "zh-CN";
-  return `¥${amount.toLocaleString(locale, { maximumFractionDigits: 0 })}`;
+  return `¥${amount.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function dateTime(value) {

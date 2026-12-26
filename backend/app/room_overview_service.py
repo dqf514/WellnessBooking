@@ -19,7 +19,7 @@ END_MINUTES = 23 * 60
 HOURS = (END_MINUTES - START_MINUTES) // 60
 
 USAGE_LABELS = {"internal": "内部使用", "company": "公司活动", "enterprise": "企业活动", "outlook": "Outlook 会议"}
-COURSE_TYPE_LABELS = {"group": "团课", "private": "私教/评估", "assessment": "私教/评估", "workshop": "工作坊", "training": "培训课", "enterprise": "企业课"}
+COURSE_TYPE_LABELS = {"group": "团课", "private": "私教/评估", "assessment": "私教/评估", "workshop": "工作坊", "training": "培训课", "enterprise": "企业课", "5d": "5D 课程"}
 # 图例颜色：课程用课程自己的颜色，其余三类与后台样式对应。
 USAGE_COLORS = {"internal": "#8a9a93", "company": "#b89b5e", "enterprise": "#b89b5e", "outlook": "#4f7cac"}
 DEFAULT_COURSE_COLOR = "#2f6b5b"

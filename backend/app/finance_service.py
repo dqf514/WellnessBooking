@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 
 from fastapi import HTTPException
 from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from .category_service import sort_order as category_sort_order
 from .category_service import tax_rate as category_tax_rate
@@ -46,7 +46,7 @@ def resolve_purchase_revenue_mode(db: Session, product: CardProduct) -> str:
     return mode
 
 
-def resolve_entry_options(payload: dict, product: CardProduct | None = None, revenue_mode: str | None = None) -> tuple[bool, str]:
+def resolve_entry_options(payload: dict, product: CardProduct | None = None, revenue_mode: str | None = None, exclusive: bool = False) -> tuple[bool, str]:
     raw_cash = payload.get("record_cash", True)
     record_cash = raw_cash if isinstance(raw_cash, bool) else str(raw_cash).lower() not in {"0", "false", "no", "off"}
     mode = str(revenue_mode or payload.get("revenue_mode") or (default_revenue_mode(product) if product else "immediate"))
@@ -54,6 +54,8 @@ def resolve_entry_options(payload: dict, product: CardProduct | None = None, rev
         raise HTTPException(400, "请选择有效的营收方式")
     if product and product.category in {"private", "assessment"} and mode != "none":
         raise HTTPException(400, "私教/评估购卡仅入流水，营收请在实际消课后入账")
+    if exclusive and record_cash and mode != "none":
+        raise HTTPException(400, "入流水和入营收不能同时选择")
     if not record_cash and mode == "none":
         raise HTTPException(400, "入流水和入营收至少需要选择一项")
     return record_cash, mode
@@ -119,7 +121,7 @@ def revenue_breakdown(db: Session, start: str, end: str, *, category: str = "", 
     报表中心据此按任意维度汇总时，与“确认营收 / 现金实收”口径保持一致。
     category / member_id / payment_methods 用于财务入账页面按条件筛选口径。
     """
-    transactions = db.query(Transaction).filter(Transaction.status.in_(["paid", "refunded"]), Transaction.deleted_at.is_(None)).order_by(Transaction.occurred_at, Transaction.id).all()
+    transactions = db.query(Transaction).options(selectinload(Transaction.payment_details)).filter(Transaction.status.in_(["paid", "refunded"]), Transaction.deleted_at.is_(None)).order_by(Transaction.occurred_at, Transaction.id).all()
     cards = {row.id: row for row in db.query(MemberCard).all()}
     members = {row.id: row for row in db.query(Member).all()}
     products = {row.id: row for row in db.query(CardProduct).all()}
@@ -145,29 +147,30 @@ def revenue_breakdown(db: Session, start: str, end: str, *, category: str = "", 
             continue
         if member_id and (row.member_id or 0) != member_id:
             continue
-        if payment_methods and row.payment_method not in payment_methods:
-            continue
+        payments = [{"payment_method": item.payment_method, "amount": item.amount} for item in getattr(row, "payment_details", [])]
+        if not payments:
+            payments = [{"payment_method": row.payment_method, "amount": row.amount}]
+        if payment_methods:
+            payments = [item for item in payments if item["payment_method"] in payment_methods]
+            if not payments:
+                continue
+        payment_ratio = sum(item["amount"] for item in payments) / row.amount if row.amount else 1.0
         card = cards.get(row.member_card_id) if row.member_card_id else None
         product = products.get(card.product_id) if card and card.product_id else (products.get(row.product_id) if row.product_id else None)
         member = members.get(row.member_id) if row.member_id else None
         occurred = row.occurred_at.date().isoformat()
         in_range = _in_range(row.occurred_at, start, end)
-        cash_amount = 0.0
-        if row.cash_basis and in_range:
-            cash_amount = row.amount
-            cash_received += row.amount
-            cash_revenue[normalized_category(row.category)] += row.amount
         recognized = 0.0
         recognized_date = ""
         mode = row.revenue_mode or "legacy"
         if mode == "immediate":
             if in_range:
                 recognized = row.amount
-                add_revenue(row.category, recognized)
+                add_revenue(row.category, recognized * payment_ratio)
                 recognized_date = occurred
         elif mode == "amortized":
             recognized = _amortized_amount(row, card, product, start, end)
-            add_revenue(row.category, recognized, amortized=True)
+            add_revenue(row.category, recognized * payment_ratio, amortized=True)
             recognized_date = _amortization_date(row, card, product, start, end)
         elif mode == "none":
             recognized = 0.0
@@ -175,48 +178,53 @@ def revenue_breakdown(db: Session, start: str, end: str, *, category: str = "", 
             annual = bool(product and product.category in {"annual", "package", "group"} and product.validity_days == 365)
             if annual:
                 recognized = _amortized_amount(row, card, product, start, end)
-                add_revenue(row.category, recognized, amortized=True)
+                add_revenue(row.category, recognized * payment_ratio, amortized=True)
                 recognized_date = _amortization_date(row, card, product, start, end)
             elif row.category == "private" and row.product_id and row.kind in {"purchase", "upgrade"}:
                 recognized = 0.0
             elif in_range:
                 recognized = row.amount
-                add_revenue(row.category, recognized)
+                add_revenue(row.category, recognized * payment_ratio)
                 recognized_date = occurred
-        base = {
-            "date": occurred,
-            "month": occurred[:7],
-            "category": normalized_category(row.category),
-            "product": product.name if product else "",
-            "member": member.name if member else "",
-            "member_id": row.member_id or 0,
-            "advisor": member.advisor.full_name if member and member.advisor else "",
-            "payment": row.payment_method,
-            "kind": row.kind,
-            "revenue_mode": mode,
-            # 这笔流水是不是 5D 课程里卖掉的零售：报表中心按它单独筛。
-            "is_5d": bool(getattr(row, "is_5d", False)),
-        }
-        if in_range:
-            ledger_rows.append({
-                **base,
-                "amount": row.amount,
-                "cash_amount": cash_amount,
-                "recognized": 0.0,
-                "sales_amount": row.amount if (row.kind in {"purchase", "upgrade"} and row.amount > 0) else 0.0,
-                "refund_amount": abs(row.amount) if row.kind == "refund" else 0.0,
-            })
-        if recognized:
-            revenue_rows.append({
-                **base,
-                "date": recognized_date or occurred,
-                "month": (recognized_date or occurred)[:7],
-                "amount": 0.0,
-                "cash_amount": 0.0,
-                "recognized": recognized,
-                "sales_amount": 0.0,
-                "refund_amount": 0.0,
-            })
+        for payment in payments:
+            cash_amount = payment["amount"] if row.cash_basis and in_range else 0.0
+            if cash_amount:
+                cash_received += cash_amount
+                cash_revenue[normalized_category(row.category)] += cash_amount
+            base = {
+                "date": occurred,
+                "month": occurred[:7],
+                "category": normalized_category(row.category),
+                "product": product.name if product else "",
+                "member": member.name if member else "",
+                "member_id": row.member_id or 0,
+                "advisor": member.advisor.full_name if member and member.advisor else "",
+                "payment": payment["payment_method"],
+                "kind": row.kind,
+                "revenue_mode": mode,
+                "is_5d": bool(getattr(row, "is_5d", False)),
+            }
+            if in_range:
+                ledger_rows.append({
+                    **base,
+                    "amount": payment["amount"],
+                    "cash_amount": cash_amount,
+                    "recognized": 0.0,
+                    "sales_amount": payment["amount"] if (row.kind in {"purchase", "upgrade"} and row.amount > 0) else 0.0,
+                    "refund_amount": abs(payment["amount"]) if row.kind == "refund" else 0.0,
+                })
+            recognized_share = recognized * payment["amount"] / row.amount if row.amount else 0.0
+            if recognized_share:
+                revenue_rows.append({
+                    **base,
+                    "date": recognized_date or occurred,
+                    "month": (recognized_date or occurred)[:7],
+                    "amount": 0.0,
+                    "cash_amount": 0.0,
+                    "recognized": recognized_share,
+                    "sales_amount": 0.0,
+                    "refund_amount": 0.0,
+                })
 
     revenue_booking_ids = {row[0] for row in db.query(Transaction.booking_id).filter(Transaction.booking_id.isnot(None), Transaction.deleted_at.is_(None)).all()}
     explicit_card_ids = {row[0] for row in db.query(Transaction.member_card_id).filter(Transaction.member_card_id.isnot(None), Transaction.kind.in_(["purchase", "upgrade"]), Transaction.revenue_mode != "legacy", Transaction.deleted_at.is_(None)).all()}
