@@ -11,23 +11,6 @@ from .models import Booking, ClassSession, MemberCard
 HEADERS = ["序号", "收款日期", "会员姓名", "会员卡类型", "总次数/天数", "已使用次数/天数", "剩余次数/天数", "开卡日期", "截止日期", "历史消费", "期间消费", "会员卡余额", "备注"]
 WIDTHS = [13.66, 12.86, 12.86, 17.27, 16.46, 33.73, 30, 15.4, 11.53, 28.13, 31.4, 23.86, 22]
 MONEY_FORMAT = '#,##0.00'
-EXPLANATIONS = [
-    "本表按统计截止日期汇总每张有效会员卡；次卡与期限卡分别按次数、天数计算。",
-    "会员付款日期，即购卡日期",
-    "会员姓名",
-    "年卡、私教卡、团课卡等具体卡课产品名称",
-    "次卡为总次数；年卡、团课月卡等期限卡为总有效天数",
-    "截至统计日期已使用的次数或天数",
-    "截至统计日期剩余的次数或天数",
-    "会员卡开卡日期；尚未开卡时留空",
-    "会员卡到期日期",
-    "从开卡日期到统计截止日期的使用金额；期限卡按有效天数均摊",
-    "所选开始日期至截止日期内的使用金额；期限卡按有效天数均摊",
-    "截至统计日期，剩余次数或天数换算的金额",
-    "卡号、停卡信息及会员卡备注",
-]
-
-
 def _date(value: str) -> datetime.date:
     return datetime.fromisoformat(value).date()
 
@@ -93,6 +76,7 @@ def _card_usage(card: MemberCard, bookings: list[Booking], start: str, end: str)
     if card.note:
         notes.append(card.note)
     return {
+        "card_id": card.id,
         "purchased_at": card.purchased_at or "",
         "member_name": card.member.name or "",
         "product_name": card.product.name or "",
@@ -108,12 +92,17 @@ def _card_usage(card: MemberCard, bookings: list[Booking], start: str, end: str)
     }
 
 
-def build_member_card_report(db: Session, start: str, end: str) -> bytes:
+def collect_member_card_report(db: Session, start: str, end: str) -> list[dict]:
     cards = db.query(MemberCard).options(joinedload(MemberCard.member), joinedload(MemberCard.product)).order_by(MemberCard.id).all()
     card_ids = [card.id for card in cards]
     bookings = db.query(Booking).join(ClassSession).filter(Booking.member_card_id.in_(card_ids), Booking.deleted_at.is_(None), ClassSession.deleted_at.is_(None)).all() if card_ids else []
     rows = [row for card in cards if (row := _card_usage(card, bookings, start, end)) is not None]
     rows.sort(key=lambda row: (row["member_name"], row["purchased_at"], row["product_name"]))
+    return rows
+
+
+def build_member_card_report(db: Session, start: str, end: str) -> bytes:
+    rows = collect_member_card_report(db, start, end)
 
     workbook = Workbook()
     sheet = workbook.active
@@ -126,7 +115,6 @@ def build_member_card_report(db: Session, start: str, end: str) -> bytes:
 
     header_fill = PatternFill("solid", fgColor="FFF2CB")
     total_fill = PatternFill("solid", fgColor="FFF2CB")
-    note_fill = PatternFill("solid", fgColor="FFFF00")
     thin = Side(style="thin", color="D9D9D9")
     border = Border(left=thin, right=thin, top=thin, bottom=thin)
     for index, header in enumerate(headers, start=1):
@@ -139,17 +127,8 @@ def build_member_card_report(db: Session, start: str, end: str) -> bytes:
         sheet.column_dimensions[get_column_letter(index)].width = WIDTHS[index - 1]
     sheet.row_dimensions[1].height = 30
 
-    for index, explanation in enumerate(EXPLANATIONS, start=1):
-        cell = sheet.cell(row=2, column=index, value=explanation)
-        cell.font = Font(name="微软雅黑", size=10)
-        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-        cell.border = border
-        if index == 1:
-            cell.fill = note_fill
-    sheet.row_dimensions[2].height = 100.3
-
     for sequence, item in enumerate(rows, start=1):
-        row_index = sequence + 2
+        row_index = sequence + 1
         values = [sequence, item["purchased_at"], item["member_name"], item["product_name"], item["total"], item["used"], item["remaining"], item["starts_on"], item["expires_on"], item["history_amount"], item["period_amount"], item["balance"], item["note"]]
         for column, value in enumerate(values, start=1):
             cell = sheet.cell(row=row_index, column=column, value=value)
@@ -160,7 +139,7 @@ def build_member_card_report(db: Session, start: str, end: str) -> bytes:
                 cell.number_format = MONEY_FORMAT
         sheet.row_dimensions[row_index].height = 28
 
-    total_row = len(rows) + 3
+    total_row = len(rows) + 2
     sheet.merge_cells(start_row=total_row, start_column=1, end_row=total_row, end_column=9)
     sheet.cell(row=total_row, column=1, value="合计")
     for column in range(1, 14):
@@ -171,11 +150,11 @@ def build_member_card_report(db: Session, start: str, end: str) -> bytes:
         cell.alignment = Alignment(horizontal="center", vertical="center")
         if column in {10, 11, 12}:
             letter = get_column_letter(column)
-            cell.value = f"=SUM({letter}3:{letter}{total_row - 1})" if rows else 0
+            cell.value = f"=SUM({letter}2:{letter}{total_row - 1})" if rows else 0
             cell.number_format = MONEY_FORMAT
     sheet.row_dimensions[total_row].height = 24
-    sheet.auto_filter.ref = f"A1:M{max(2, total_row - 1)}"
-    sheet.freeze_panes = "A3"
+    sheet.auto_filter.ref = f"A1:M{max(1, total_row - 1)}"
+    sheet.freeze_panes = "A2"
     sheet.sheet_view.showGridLines = False
 
     buffer = BytesIO()

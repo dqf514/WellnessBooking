@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from ..database import get_db
 from ..deps import require_capability_any, require_catalog_view, require_finance_view, require_members_view, require_settings_view
 from ..export_service import build_member_workbook, build_table_workbook, member_product_options
-from ..member_card_report_service import build_member_card_report
+from ..member_card_report_service import build_member_card_report, collect_member_card_report
 from ..member_export_service import build_member_profile_workbook
 from ..models import AppSettings, Member, MemberCard, Transaction, User
 from ..payment_service import label as payment_label
@@ -99,12 +99,24 @@ def export_members_xlsx(scope: str = Query("all"), month: str = Query(""), categ
     return Response(content=content, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store"})
 
 
-@router.get("/export/member-cards.xlsx")
-def export_member_cards_xlsx(date_from: str = Query(...), date_to: str = Query(...), db: Session = Depends(get_db), _: User = Depends(require_capability_any("members.view", "finance.view"))):
+def _member_card_period(date_from: str, date_to: str) -> tuple[str, str]:
     start = valid_date(date_from, "开始日期")
     end = valid_date(date_to, "统计截止日期")
     if end < start:
         raise HTTPException(400, "开始日期不能晚于结束日期")
+    return start, end
+
+
+@router.get("/export/member-cards")
+def preview_member_cards(date_from: str = Query(...), date_to: str = Query(...), db: Session = Depends(get_db), _: User = Depends(require_capability_any("members.view", "finance.view", "reports.view"))):
+    start, end = _member_card_period(date_from, date_to)
+    rows = collect_member_card_report(db, start, end)
+    return {"items": rows, "total": len(rows)}
+
+
+@router.get("/export/member-cards.xlsx")
+def export_member_cards_xlsx(date_from: str = Query(...), date_to: str = Query(...), db: Session = Depends(get_db), _: User = Depends(require_capability_any("members.view", "finance.view", "reports.view"))):
+    start, end = _member_card_period(date_from, date_to)
     content = build_member_card_report(db, start, end)
     return Response(content=content, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": f'attachment; filename="wellness-member-cards-{start}-{end}.xlsx"', "Cache-Control": "no-store"})
 

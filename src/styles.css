@@ -1662,3 +1662,22 @@ body:has(.modal-backdrop .notice-error) .notice-error:not(.modal-backdrop .notic
 .payment-method-control { display: grid; align-content: end; gap: 4px; min-width: 0; }
 .payment-method-control > .checkbox-label { font-size: 12px; }
 @media (min-width: 701px) { .payment-method-control > .checkbox-label { min-height: 28px; } }
+
+.member-card-report-modal { width: min(1480px, 100%); }
+.member-card-report-toolbar { display: grid; grid-template-columns: 190px 190px minmax(0, 1fr); gap: 12px; align-items: end; margin-bottom: 12px; }
+.member-card-report-summary { display: grid; gap: 4px; padding-bottom: 4px; text-align: right; }
+.member-card-report-summary strong { color: var(--pine-800); font-size: 15px; }
+.member-card-report-summary span { color: var(--muted); font-size: 12px; }
+.member-card-report-table { margin: 0; }
+.member-card-report-table .data-table td { white-space: nowrap; }
+.member-card-report-table .data-table td:last-child { max-width: 260px; white-space: normal; }
+.member-card-report-note { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.5; }
+@media (min-width: 761px) {
+  .member-card-report-table .responsive-table { max-height: calc(100dvh - 245px); overflow: auto; }
+  .member-card-report-table .data-table { min-width: 1420px; }
+  .member-card-report-table .data-table th { position: sticky; top: 0; z-index: 2; }
+}
+@media (max-width: 700px) {
+  .member-card-report-toolbar { grid-template-columns: 1fr 1fr; }
+  .member-card-report-summary { grid-column: 1 / -1; text-align: left; }
+}

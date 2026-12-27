@@ -45,7 +45,7 @@ CAPABILITIES = [capability for capability, _label, _hint in CAPABILITY_GROUPS]
 ROLE_CAPABILITIES: dict[str, set[str]] = {
     "admin": set(CAPABILITIES),
     "finance": {
-        "dashboard.view", "bookings.view", "members.view", "catalog.view",
+        "dashboard.view", "bookings.view", "catalog.view",
         "products.view", "products.write", "retail.view", "retail.write",
         "revenue.write", "finance.view", "finance.write", "reports.view",
         "recycle.write",
@@ -101,12 +101,14 @@ def load_overrides(db=None) -> None:
     refresh_overrides(rows)
 
 
+ROLE_FIXED_DENIALS = {"finance": {"members.view"}}
+
+
 def effective_capabilities(role: str) -> set[str]:
-    """角色最终拥有的能力：默认矩阵 + 后台勾选覆盖。"""
+    """角色最终拥有的能力：默认矩阵 + 后台勾选覆盖 - 岗位固定限制。"""
     override = _ROLE_OVERRIDES.get(role)
-    if override is None:
-        return set(ROLE_CAPABILITIES.get(role, set()))
-    return {capability for capability, allowed in override.items() if allowed}
+    capabilities = set(ROLE_CAPABILITIES.get(role, set())) if override is None else {capability for capability, allowed in override.items() if allowed}
+    return capabilities - ROLE_FIXED_DENIALS.get(role, set())
 
 
 # 回收站资源 → 删除该类数据所需的能力，与 recycle_service 的角色白名单对应。

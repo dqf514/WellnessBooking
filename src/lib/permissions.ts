@@ -35,7 +35,7 @@ export const CAPABILITIES: Capability[] = [
 /** 本地兜底矩阵：服务端未返回 user.capabilities 时使用，正常情况以服务端为准。 */
 export const ROLE_CAPABILITIES: Record<Role, Capability[]> = {
   admin: [...CAPABILITIES],
-  finance: ["dashboard.view", "bookings.view", "members.view", "catalog.view", "products.view", "products.write", "retail.view", "retail.write", "revenue.write", "finance.view", "finance.write", "reports.view", "recycle.write"],
+  finance: ["dashboard.view", "bookings.view", "catalog.view", "products.view", "products.write", "retail.view", "retail.write", "revenue.write", "finance.view", "finance.write", "reports.view", "recycle.write"],
   frontdesk: ["dashboard.view", "bookings.view", "bookings.write", "checkin.write", "members.view", "members.write", "records.write", "cards.write", "revenue.write", "catalog.view", "catalog.write", "products.view", "retail.view", "retail.write", "reports.view", "recycle.write"],
   teacher: ["dashboard.view", "bookings.view", "checkin.write", "members.view", "records.write", "catalog.view"],
   viewer: ["dashboard.view", "bookings.view", "members.view", "catalog.view", "products.view", "retail.view", "finance.view", "reports.view"],

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#173f35">
-  <meta name="description" content="音昱 Wellness 完整 API 对接文档，覆盖 229 个接口、权限、字段、业务规则与示例。">
+  <meta name="description" content="音昱 Wellness 完整 API 对接文档，覆盖 230 个接口、权限、字段、业务规则与示例。">
   <meta name="generator" content="docs/build_api_docs.py">
   <link id="api-favicon" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='18' fill='%23173f35'/%3E%3Cpath d='M28 6C15 7 8 13 8 23c7 1 15-2 20-17ZM8 29c3-8 8-12 16-17' fill='none' stroke='%23e9efe7' stroke-width='1.5'/%3E%3C/svg%3E">
   <title>API 对接文档 · 音昱 Wellness</title>
@@ -33,7 +33,7 @@
     <aside class="sidebar" aria-label="API 文档目录">
       <label class="search-label"><span>搜索接口、字段或业务规则</span><input class="search-input" id="api-search" type="search" placeholder="例如：签到、退款、bookings" autocomplete="off"><span class="search-hint">按 / 快速搜索，Esc 清空</span></label>
       <p class="search-results" id="search-results" aria-live="polite"></p>
-      <p class="toc-title">API REFERENCE · 229 ENDPOINTS</p>
+      <p class="toc-title">API REFERENCE · 230 ENDPOINTS</p>
       <nav><ul class="toc-list"><li><a href="#1-接入基础">1. 接入基础</a></li>
 <li><a href="#2-通用数据结构">2. 通用数据结构</a></li>
 <li><a href="#3-健康检查与员工认证-9">3. 健康检查与员工认证（9）</a></li>
@@ -46,7 +46,7 @@
 <li><a href="#10-场馆-品牌与账号-13">10. 场馆、品牌与账号（13）</a></li>
 <li><a href="#11-短信与审计日志-5">11. 短信与审计日志（5）</a></li>
 <li><a href="#12-api-key-管理与调用日志-6">12. API Key 管理与调用日志（6）</a></li>
-<li><a href="#13-数据导出-备份与恢复-16">13. 数据导出、备份与恢复（16）</a></li>
+<li><a href="#13-数据导出-备份与恢复-17">13. 数据导出、备份与恢复（17）</a></li>
 <li><a href="#14-典型业务调用顺序">14. 典型业务调用顺序</a></li>
 <li><a href="#15-对接检查清单">15. 对接检查清单</a></li>
 <li><a href="#16-回收站与-180-天保留-4">16. 回收站与 180 天保留（4）</a></li>
@@ -72,7 +72,7 @@
 <option value="10-场馆-品牌与账号-13">10. 场馆、品牌与账号（13）</option>
 <option value="11-短信与审计日志-5">11. 短信与审计日志（5）</option>
 <option value="12-api-key-管理与调用日志-6">12. API Key 管理与调用日志（6）</option>
-<option value="13-数据导出-备份与恢复-16">13. 数据导出、备份与恢复（16）</option>
+<option value="13-数据导出-备份与恢复-17">13. 数据导出、备份与恢复（17）</option>
 <option value="14-典型业务调用顺序">14. 典型业务调用顺序</option>
 <option value="15-对接检查清单">15. 对接检查清单</option>
 <option value="16-回收站与-180-天保留-4">16. 回收站与 180 天保留（4）</option>
@@ -85,7 +85,7 @@
 <option value="23-员工移动工作台-18">23. 员工移动工作台（18）</option></select></label>
       <div class="search-empty" id="search-empty" hidden>没有匹配的接口。可尝试“预约”“卡”“settings”或清空搜索。</div>
       <h1 id="音昱-wellness-api-对接文档">音昱 Wellness API 对接文档<a class="anchor" href="#音昱-wellness-api-对接文档" aria-label="链接到此节">#</a></h1>
-<aside class="callout">版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 <strong>229 个 HTTP 接口</strong>。 文档更新：2026-12-26 · 功能基线：会员卡月度明细、互斥手工入账与组合支付、课后补约补签、5D 课程词典与预约、预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税、结账方式词典与挂账、会员导出按卡课产品细化、教室安排长图与 Excel 导出、教室总览拖动改约、排课预约者名单与取消预约并删除排课、会员卡专属权益（指定卡课产品）、课程关联卡课产品、零售商品与出入库结算、5D 课程入账类别、员工移动工作台、双向扫码签到、卡预约移动核销、教练本人课程与跟进、零售移动结算、微信订阅消息及会员历史分页。 在线交互文档：<code>/docs</code>（Swagger UI）、<code>/redoc</code>（ReDoc）；原始 OpenAPI 3 定义：<code>/openapi.json</code>。接口路径、方法、参数和实时响应结构以同版本 <code>/openapi.json</code> 为最终依据。</aside>
+<aside class="callout">版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 <strong>230 个 HTTP 接口</strong>。 文档更新：2026-12-27 · 功能基线：会员卡月度明细、互斥手工入账与组合支付、课后补约补签、5D 课程词典与预约、预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税、结账方式词典与挂账、会员导出按卡课产品细化、教室安排长图与 Excel 导出、教室总览拖动改约、排课预约者名单与取消预约并删除排课、会员卡专属权益（指定卡课产品）、课程关联卡课产品、零售商品与出入库结算、5D 课程入账类别、员工移动工作台、双向扫码签到、卡预约移动核销、教练本人课程与跟进、零售移动结算、微信订阅消息及会员历史分页。 在线交互文档：<code>/docs</code>（Swagger UI）、<code>/redoc</code>（ReDoc）；原始 OpenAPI 3 定义：<code>/openapi.json</code>。接口路径、方法、参数和实时响应结构以同版本 <code>/openapi.json</code> 为最终依据。</aside>
 <h2 id="1-接入基础">1. 接入基础<a class="anchor" href="#1-接入基础" aria-label="链接到此节">#</a></h2>
 <h3 id="1-1-服务地址">1.1 服务地址<a class="anchor" href="#1-1-服务地址" aria-label="链接到此节">#</a></h3>
 <div class="table-wrap"><table>
@@ -1135,7 +1135,7 @@
 <h4 id="get-api-admin-api-key-logs"><span class="method method-get">GET</span><a href="#get-api-admin-api-key-logs" class="route">/api/admin/api-key-logs</a></h4>
 <ul><li><strong>权限</strong>：管理员登录会话。</li><li><strong>Query</strong>：<code>key_id</code>（0 表示全部）、<code>result=all|success|denied</code>、<code>page</code>（≥1）、<code>q</code>（按密钥名称、路径或 IP 模糊搜索）。</li><li><code>success</code> 为状态码小于 400，<code>denied</code> 为状态码大于等于 400。</li><li><strong>响应</strong>：<code>{ items, total, page, page_size: 20 }</code>，按日志 ID 倒序。</li><li>日志项：<code>id</code>、<code>api_key_id</code>、<code>key_name</code>、<code>key_prefix</code>、<code>method</code>、<code>path</code>、<code>status_code</code>、<code>ip</code>、<code>user_agent</code>、<code>created_at</code>。</li><li>无效或过期密钥的拒绝请求也会记录；路径不含 Query String，日志中不会出现完整密钥。</li></ul>
 </section>
-<h2 id="13-数据导出-备份与恢复-16">13. 数据导出、备份与恢复（16）<a class="anchor" href="#13-数据导出-备份与恢复-16" aria-label="链接到此节">#</a></h2>
+<h2 id="13-数据导出-备份与恢复-17">13. 数据导出、备份与恢复（17）<a class="anchor" href="#13-数据导出-备份与恢复-17" aria-label="链接到此节">#</a></h2>
 <aside class="callout">以下接口均需管理员。备份工具只支持 SQLite 文件数据库；数据库备份不包含 <code>/uploads</code> 中的合同、Logo 等文件，完整灾难恢复还需另行备份上传目录。</aside>
 <h3 id="13-1-立即一致性备份">13.1 立即一致性备份<a class="anchor" href="#13-1-立即一致性备份" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/admin/maintenance/backup-db">
@@ -1197,10 +1197,14 @@
 <h4 id="get-api-admin-export-members-options"><span class="method method-get">GET</span><a href="#get-api-admin-export-members-options" class="route">/api/admin/export/members/options</a></h4>
 <ul><li><strong>权限</strong>：需 <code>members.view</code>；API Key 需 <code>members:write</code> 范围（一次性吐出全部卡课产品的持卡人数）。</li><li><strong>响应</strong>：<code>{ items: [{ id, name, name_en, category, category_label, active, sort_order, valid_members, all_members }] }</code>。</li><li>按卡种分组（年卡/组合套餐 → 团课 → 私教 → 评估 → 工作坊 → 培训课），组内按产品排序编号与名称排列；已停用或已删除但仍有会员持有的产品也列出来。</li><li><code>valid_members</code> 是当前持有该产品<strong>有效卡</strong>的会员数，<code>all_members</code> 是含已失效卡在内的历史持卡会员数。导出对话框据此提示“这个产品现在还有几位会员”，避免导出大批无效数据。</li><li>后台「会员 → 导出」对话框用它渲染多选清单；选中的产品 id 以 <code>products</code> 参数传给 <code>GET /api/admin/export/members.xlsx</code>。</li></ul>
 </section>
-<h3 id="13-13-导出会员卡月度明细-excel">13.13 导出会员卡月度明细 Excel<a class="anchor" href="#13-13-导出会员卡月度明细-excel" aria-label="链接到此节">#</a></h3>
+<h3 id="13-13-会员卡月度明细清单与-excel-导出">13.13 会员卡月度明细清单与 Excel 导出<a class="anchor" href="#13-13-会员卡月度明细清单与-excel-导出" aria-label="链接到此节">#</a></h3>
+<section class="endpoint" data-search="get /api/admin/export/member-cards">
+<h4 id="get-api-admin-export-member-cards"><span class="method method-get">GET</span><a href="#get-api-admin-export-member-cards" class="route">/api/admin/export/member-cards</a></h4>
+<ul><li><strong>权限</strong>：具备 <code>members.view</code>、<code>finance.view</code> 或 <code>reports.view</code> 中任意一项；财务无需会员管理权限。</li><li><strong>Query</strong>：<code>date_from</code>（期间开始日期）、<code>date_to</code>（统计截止日期），均必填，格式 <code>YYYY-MM-DD</code>；截止日期不得早于开始日期。</li><li><strong>响应</strong>：<code>{ items, total }</code>；<code>items</code> 与 Excel 使用同一统计函数，逐张返回有效会员卡的卡号 ID、收款日期、会员与产品名称、总数量、已用与剩余数量、开卡与截止日期、历史消费、期间消费、余额及备注。</li><li>财务入账与报表中心均提供「会员卡月度明细」入口，可直接预览本清单并导出 Excel。</li></ul>
+</section>
 <section class="endpoint" data-search="get /api/admin/export/member-cards.xlsx">
 <h4 id="get-api-admin-export-member-cards-xlsx"><span class="method method-get">GET</span><a href="#get-api-admin-export-member-cards-xlsx" class="route">/api/admin/export/member-cards.xlsx</a></h4>
-<ul><li><strong>权限</strong>：具备 <code>members.view</code> 或 <code>finance.view</code> 中任意一项。</li><li><strong>Query</strong>：<code>date_from</code>（期间开始日期）、<code>date_to</code>（统计截止日期），均必填，格式 <code>YYYY-MM-DD</code>；截止日期不得早于开始日期。</li><li><strong>响应</strong>：Excel 文件流，按财务提供的 13 列模板导出「Wellness会员卡」：序号、收款日期、会员姓名、会员卡类型、总次数/天数、已使用次数/天数、剩余次数/天数、开卡日期、截止日期、历史消费、期间消费、会员卡余额、备注。</li><li>次卡按截止日还原已用与剩余次数，期限卡按有效天数计算；历史消费、期间消费和剩余余额均换算为两位小数金额，末行含三项合计公式。只统计截止日仍有效的卡，已销卡、已升卡及截止日后购卡不纳入。</li></ul>
+<ul><li><strong>权限</strong>：具备 <code>members.view</code>、<code>finance.view</code> 或 <code>reports.view</code> 中任意一项。</li><li><strong>Query</strong>：<code>date_from</code>（期间开始日期）、<code>date_to</code>（统计截止日期），均必填，格式 <code>YYYY-MM-DD</code>；截止日期不得早于开始日期。</li><li><strong>响应</strong>：Excel 文件流，按财务提供的 13 列模板导出「Wellness会员卡」：序号、收款日期、会员姓名、会员卡类型、总次数/天数、已使用次数/天数、剩余次数/天数、开卡日期、截止日期、历史消费、期间消费、会员卡余额、备注。</li><li>次卡按截止日还原已用与剩余次数，期限卡按有效天数计算；历史消费、期间消费和剩余余额均换算为两位小数金额，末行含三项合计公式。只统计截止日仍有效的卡，已销卡、已升卡及截止日后购卡不纳入。首行为表头，数据从第二行开始，不附加开发说明行。</li></ul>
 </section>
 <h3 id="13-14-导出客户档案-excel-一张-excel-多张-sheet">13.14 导出客户档案 Excel（一张 Excel、多张 Sheet）<a class="anchor" href="#13-14-导出客户档案-excel-一张-excel-多张-sheet" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="get /api/admin/members/{member_id}/export.xlsx">
@@ -1668,7 +1672,7 @@ const dashboard = await api(&quot;/api/admin/dashboard&quot;, {
 <p>微信模板不单独新增管理接口，复用 <code>GET /api/admin/settings</code> 和 <code>PUT /api/admin/settings</code> 的四个字段：</p>
 <ul><li><code>wechat_template_booking</code></li><li><code>wechat_template_cancel</code></li><li><code>wechat_template_reminder</code></li><li><code>wechat_template_card_expiry</code></li></ul>
 <p>预约/取消/课前模板字段约定为 <code>thing1</code> 课程、<code>time2</code> 时间、<code>thing3</code> 教室、<code>phrase4</code> 状态；卡到期模板为 <code>thing1</code> 卡名、<code>date2</code> 到期日、<code>phrase3</code> 状态、<code>thing4</code> 会员名。发送成功与失败写入 <code>wechat_message_logs</code>，同时写入操作日志 <code>category=wechat_message</code>，包含原因但不包含完整 openid。消息发送失败不会回滚预约、取消、签到或开卡。</p>
-      <footer class="docs-footer"><span>音昱 Wellness · API v1.0.0 · 229 个业务接口</span><span><a href="/help.html">系统操作指南</a> · <a href="/openapi.json">OpenAPI 3</a> · 文档源：<a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md">docs/API.md</a></span></footer>
+      <footer class="docs-footer"><span>音昱 Wellness · API v1.0.0 · 230 个业务接口</span><span><a href="/help.html">系统操作指南</a> · <a href="/openapi.json">OpenAPI 3</a> · 文档源：<a href="https://github.com/dqf514/WellnessBooking/blob/main/docs/API.md">docs/API.md</a></span></footer>
     </main>
   </div>
   <script>
