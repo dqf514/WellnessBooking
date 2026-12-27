@@ -2,7 +2,7 @@
 
 > 版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 **230 个 HTTP 接口**。
 >
-> 文档更新：2026-12-27 · 功能基线：会员卡月度明细、互斥手工入账与组合支付、课后补约补签、5D 课程词典与预约、预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税、结账方式词典与挂账、会员导出按卡课产品细化、教室安排长图与 Excel 导出、教室总览拖动改约、排课预约者名单与取消预约并删除排课、会员卡专属权益（指定卡课产品）、课程关联卡课产品、零售商品与出入库结算、5D 课程入账类别、员工移动工作台、双向扫码签到、卡预约移动核销、教练本人课程与跟进、零售移动结算、微信订阅消息及会员历史分页。
+> 文档更新：2026-12-27 · 功能基线：会员卡月度明细、当场结清流水与营收双计及组合支付、课后补约补签、5D 课程词典与预约、预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税、结账方式词典与挂账、会员导出按卡课产品细化、教室安排长图与 Excel 导出、教室总览拖动改约、排课预约者名单与取消预约并删除排课、会员卡专属权益（指定卡课产品）、课程关联卡课产品、零售商品与出入库结算、5D 课程入账类别、员工移动工作台、双向扫码签到、卡预约移动核销、教练本人课程与跟进、零售移动结算、微信订阅消息及会员历史分页。
 >
 > 在线交互文档：`/docs`（Swagger UI）、`/redoc`（ReDoc）；原始 OpenAPI 3 定义：`/openapi.json`。接口路径、方法、参数和实时响应结构以同版本 `/openapi.json` 为最终依据。
 
@@ -249,7 +249,7 @@ FastAPI 参数校验错误格式：
 | `course`、`teacher`、`room` | object | 完整关联对象 |
 | `bookings` | Booking[] | 仅后台 `detailed=true` 或写排课时返回 |
 
-**Booking**：`id`、`session_id`、`member_id`、`member`、`member_card_id`、`experience_voucher_id`、`card_name`、`consumption_amount`、`status`、`source`、`booked_at`、`cancelled_at`、`cancelled_by`、`checked_in_at`、`completed_at`、`consumed`、`consumed_type`、`notes`；除嵌套在排课详情中时，还包含完整 `session`。使用体验券消课时 `card_name` 为“免费体验券”；`consumption_amount` 是“卡实购价 ÷ 总次数”的建议消课营收，无可用卡次数时为 0。`consumed_type` 记录本次核销的权益类型：`card`（扣卡的总次数）、`benefit:<类别>`（扣组合套餐里的分项权益，如 `benefit:assessment`）、`voucher`（体验券），撤销签到时按该字段原样返还。
+**Booking**：`id`、`session_id`、`member_id`、`member`、`member_card_id`、`experience_voucher_id`、`card_name`、`consumption_amount`、`status`、`source`、`booked_at`、`cancelled_at`、`cancelled_by`、`checked_in_at`、`completed_at`、`consumed`、`consumed_type`、`notes`；除嵌套在排课详情中时，还包含完整 `session`。后台课程列表 `detailed=true` 时还包含 `revenue_posted` 与 `revenue_amount`，按全部有效消课营收及冲销的净额判断，供前台区分“营收入账”和“已入营收”。使用体验券消课时 `card_name` 为“免费体验券”；`consumption_amount` 是“卡实购价 ÷ 总次数”的建议消课营收，无可用卡次数时为 0。`consumed_type` 记录本次核销的权益类型：`card`（扣卡的总次数）、`benefit:<类别>`（扣组合套餐里的分项权益，如 `benefit:assessment`）、`voucher`（体验券），撤销签到时按该字段原样返还。
 
 预约状态为 `booked`（待上课）、`checked_in`（历史已签到状态）、`completed`（已签到消课）、`cancelled`（已取消）、`no_show`（爽约）。来源为 `public` 或 `admin`。新签到直接写入 `completed`；`consumed=true` 表示已经扣除一次卡或体验券权益，重复完成不会再次扣减。
 
@@ -1345,7 +1345,7 @@ ID 必须覆盖当前全部教练且不能重复，否则返回 `400`「请提�
 - **权限**：财务。
 - **Body**：`amount`（非零，必填）、`member_id`（可空）、`category`（默认 `misc`）、`payment_method`（默认 `cash`）、`payments`（可选支付明细）、`note`。
 - **组合支付**：`payments=[{ payment_method, amount }]`，每种方式金额大于 0、方式不可重复，合计必须等于 `amount`。单一方式也保存一条明细；多种方式时主流水 `payment_method=split`，响应的 `payments` 返回各渠道金额，小票逐渠道展示。
-- **入账选项**：`record_cash` 与 `revenue_mode=none|immediate|amortized` 互斥：入流水使用 `record_cash=true,revenue_mode=none`；入营收使用 `record_cash=false` 并选择 `immediate` 或 `amortized`。私教与挂账均可按实际情况人工选择。均摊必须提供有效的 `revenue_start_on` 和 1–3650 天的 `revenue_days`。
+- **入账选项**：`record_cash` 与 `revenue_mode=none|immediate|amortized` 可独立组合，至少选择流水或一种营收方式。一次性消费当场结清使用 `record_cash=true,revenue_mode=immediate`，同一笔同时计入现金实收与确认营收；预售只收款项使用 `record_cash=true,revenue_mode=none`，后续交付再确认营收；仅入营收使用 `record_cash=false`。私教与挂账均可按实际情况人工选择。均摊必须提供有效的 `revenue_start_on` 和 1–3650 天的 `revenue_days`。
 - **税率**：`tax_rate` 可选，为价内税率 %（0–100）；不传时取该类别在入账类别词典里的税率，并把当时的税率快照写入流水的 `tax_rate` 字段。
 - **响应**：`kind=manual`、`status=paid` 的 Transaction。不会自动开卡或修改权益。仅入营收时 `cash_basis=false`，不影响现金实收。
 
@@ -2220,7 +2220,7 @@ const dashboard = await api("/api/admin/dashboard", {
 
 `code` 是稳定键（流水与会员卡里存的就是它），创建后不可修改；中文名、英文名、说明、排序编号与启用状态可以随时改。停用或移入回收站的方式不再出现在下拉里，历史流水仍按原名字显示。
 
-内置的「挂账」（`on_account`）在购卡等默认场景不计入现金实收；财务手工入账允许按对方款项实际到账情况人工选择入流水或入营收。
+内置的「挂账」（`on_account`）在购卡等默认场景不计入现金实收；财务手工入账允许按款项实际到账与服务交付情况，分别选择是否入流水、是否入营收。
 
 保留字 `on_account`、`fitness_member`、`all` 不允许新建同名方式。
 

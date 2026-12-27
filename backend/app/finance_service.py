@@ -46,7 +46,7 @@ def resolve_purchase_revenue_mode(db: Session, product: CardProduct) -> str:
     return mode
 
 
-def resolve_entry_options(payload: dict, product: CardProduct | None = None, revenue_mode: str | None = None, exclusive: bool = False) -> tuple[bool, str]:
+def resolve_entry_options(payload: dict, product: CardProduct | None = None, revenue_mode: str | None = None) -> tuple[bool, str]:
     raw_cash = payload.get("record_cash", True)
     record_cash = raw_cash if isinstance(raw_cash, bool) else str(raw_cash).lower() not in {"0", "false", "no", "off"}
     mode = str(revenue_mode or payload.get("revenue_mode") or (default_revenue_mode(product) if product else "immediate"))
@@ -54,8 +54,6 @@ def resolve_entry_options(payload: dict, product: CardProduct | None = None, rev
         raise HTTPException(400, "请选择有效的营收方式")
     if product and product.category in {"private", "assessment"} and mode != "none":
         raise HTTPException(400, "私教/评估购卡仅入流水，营收请在实际消课后入账")
-    if exclusive and record_cash and mode != "none":
-        raise HTTPException(400, "入流水和入营收不能同时选择")
     if not record_cash and mode == "none":
         raise HTTPException(400, "入流水和入营收至少需要选择一项")
     return record_cash, mode
@@ -289,6 +287,19 @@ def revenue_breakdown(db: Session, start: str, end: str, *, category: str = "", 
 def recognized_revenue(db: Session, start: str, end: str, **filters) -> dict:
     data = revenue_breakdown(db, start, end, **filters)
     return {key: data[key] for key in ("cash_received", "recognized", "annual", "private", "by_category", "cash_by_category")}
+
+
+def booking_revenue_status(db: Session, booking_ids: list[int]) -> dict[int, dict]:
+    """批量返回预约的净消课营收；冲销后净额归零，恢复为待入账。"""
+    if not booking_ids:
+        return {}
+    rows = db.query(Transaction.booking_id, func.sum(Transaction.amount)).filter(
+        Transaction.booking_id.in_(booking_ids),
+        Transaction.kind.in_(["consumption", "consumption_reversal"]),
+        Transaction.status == "paid",
+        Transaction.deleted_at.is_(None),
+    ).group_by(Transaction.booking_id).all()
+    return {booking_id: {"revenue_posted": round(float(amount or 0), 2) > 0, "revenue_amount": round(float(amount or 0), 2)} for booking_id, amount in rows}
 
 
 def create_consumption_revenue(db: Session, *, booking: Booking, amount: float, payment_method: str, note: str, user: User) -> Transaction:

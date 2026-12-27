@@ -74,17 +74,20 @@ def member_booking_dict(row: Booking) -> dict:
     return {"id": row.id, "session_id": row.session_id, "status": row.status, "card_name": row.member_card.product.name if row.member_card else "免费体验券" if row.experience_voucher_id else "", "booked_at": dt(row.booked_at), "cancelled_at": dt(row.cancelled_at), "checked_in_at": dt(row.checked_in_at), "consumed": bool(row.consumed), "session_date": session.session_date if session else "", "start_time": session.start_time if session else "", "end_time": session.end_time if session else "", "course_type": course.course_type if course else "", "course_name": course.name if course else "", "course_name_en": course.name_en if course else "", "teacher_name": teacher.name if teacher else "", "teacher_name_en": teacher.name_en if teacher else "", "room_name": room.name if room else "", "room_name_en": room.name_en if room else ""}
 
 
-def session_dict(row: ClassSession, detailed: bool = False) -> dict:
+def session_dict(row: ClassSession, detailed: bool = False, revenue_statuses: dict[int, dict] | None = None) -> dict:
     occupied = row.reserved_count
     data = {"id": row.id, "course_id": row.course_id, "teacher_id": row.teacher_id, "room_id": row.room_id, "session_date": row.session_date, "start_time": row.start_time, "end_time": row.end_time, "capacity": row.capacity, "status": row.status, "notes": row.notes, "booked_count": occupied, "available": max(0, row.capacity - occupied), "course": course_dict(row.course), "teacher": teacher_dict(row.teacher), "room": room_dict(row.room)}
     if detailed:
-        data["bookings"] = [booking_dict(booking, include_session=False) for booking in sorted(row.bookings, key=lambda item: (item.status == "cancelled", item.booked_at), reverse=False) if booking.deleted_at is None]
+        data["bookings"] = [booking_dict(booking, include_session=False, revenue_status=(revenue_statuses.get(booking.id, {"revenue_posted": False, "revenue_amount": 0.0}) if revenue_statuses is not None else None)) for booking in sorted(row.bookings, key=lambda item: (item.status == "cancelled", item.booked_at), reverse=False) if booking.deleted_at is None]
     return data
 
 
-def booking_dict(row: Booking, include_session: bool = True) -> dict:
+def booking_dict(row: Booking, include_session: bool = True, revenue_status: dict | None = None) -> dict:
     consumption_amount = round(row.member_card.purchase_price / row.member_card.total_sessions, 2) if row.member_card and row.member_card.total_sessions else 0
     data = {"id": row.id, "session_id": row.session_id, "member_id": row.member_id, "member": member_dict(row.member), "member_card_id": row.member_card_id, "card_name": row.member_card.product.name if row.member_card else "免费体验券" if row.experience_voucher_id else "", "experience_voucher_id": row.experience_voucher_id, "consumption_amount": consumption_amount, "status": row.status, "source": row.source, "booked_at": dt(row.booked_at), "cancelled_at": dt(row.cancelled_at), "cancelled_by": row.cancelled_by, "checked_in_at": dt(row.checked_in_at), "completed_at": dt(row.completed_at), "consumed": row.consumed, "notes": row.notes}
+    if revenue_status is not None:
+        data["revenue_posted"] = bool(revenue_status.get("revenue_posted"))
+        data["revenue_amount"] = round(float(revenue_status.get("revenue_amount", 0)), 2)
     if include_session:
         data["session"] = session_dict(row.session)
     return data

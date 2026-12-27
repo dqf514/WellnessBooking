@@ -14,6 +14,7 @@ from ..config import UPLOAD_DIR
 from ..course_category_service import active_codes as active_course_category_codes
 from ..database import get_db
 from ..deps import require_bookings_view, require_bookings_write, require_catalog_view, require_catalog_write
+from ..finance_service import booking_revenue_status
 from ..ics_service import parse_ics
 from ..log_util import audit
 from ..membership_service import due_reminders
@@ -105,7 +106,9 @@ def list_sessions(date_from: str = Query(""), date_to: str = Query(""), detailed
     if course_type:
         query = query.join(Course).filter(Course.course_type.in_(course_type.split(",")))
     rows = query.order_by(ClassSession.session_date, ClassSession.start_time).all()
-    return {"items": [session_dict(row, detailed=detailed) for row in rows]}
+    booking_ids = [booking.id for row in rows for booking in row.bookings if booking.deleted_at is None]
+    revenue_statuses = booking_revenue_status(db, booking_ids) if detailed else None
+    return {"items": [session_dict(row, detailed=detailed, revenue_statuses=revenue_statuses) for row in rows]}
 
 
 @router.get("/sessions/{session_id}/bookers")

@@ -214,7 +214,7 @@ def manual_transaction(payload: dict = Body(...), db: Session = Depends(get_db),
     if member_id and not db.get(Member, int(member_id)):
         raise HTTPException(404, "会员不存在")
     category = resolve_category(db, str(payload.get("category", "misc")))
-    record_cash, revenue_mode = resolve_entry_options(payload, exclusive=True)
+    record_cash, revenue_mode = resolve_entry_options(payload)
     revenue_start_on, revenue_days = resolve_revenue_details(payload, revenue_mode, today(), 365)
     # 税率默认取该类别的税率（价内 %），前台可以逐单改。
     tax_rate = category_tax_rate(category) if "tax_rate" not in payload else as_float(payload.get("tax_rate"), "税率", default=category_tax_rate(category))
@@ -257,9 +257,7 @@ def update_manual_transaction(transaction_id: int, payload: dict = Body(...), db
         # 换了类别就跟着换成新类别的税率（除非前台另外指定了税率）。
         changes["tax_rate"] = category_tax_rate(changes["category"])
     options = {"record_cash": changes.get("record_cash", row.cash_basis), "revenue_mode": changes.get("revenue_mode", row.revenue_mode)}
-    if row.cash_basis and row.revenue_mode != "none" and not {"record_cash", "revenue_mode"} & set(changes):
-        options["record_cash"] = False
-    record_cash, revenue_mode = resolve_entry_options(options, exclusive=True)
+    record_cash, revenue_mode = resolve_entry_options(options)
     revenue_start_on, revenue_days = resolve_revenue_details({"revenue_start_on": changes.get("revenue_start_on", row.revenue_start_on), "revenue_days": changes.get("revenue_days", row.revenue_days)}, revenue_mode, today(), 365)
     if {"amount", "payment_method", "payments"} & set(changes):
         payment_payload = dict(changes)

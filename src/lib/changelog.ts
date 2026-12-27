@@ -1,14 +1,27 @@
 // 系统版本与更新日志：后台“系统设置 → 更新日志”展示，按日期为分界列出主要内容。
 export const APP_VERSION = "1.4.0";
-export const APP_RELEASE_DATE = "2026-12-26";
+export const APP_RELEASE_DATE = "2026-12-27";
 export const API_VERSION = "v1.0.0";
-export const API_ENDPOINT_COUNT = 229;
+export const API_ENDPOINT_COUNT = 230;
 
 export interface ChangelogText { zh: string; en: string }
 export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] }
 export interface ChangelogRelease { date: string; version: string; title: ChangelogText; summary: ChangelogText; groups: ChangelogGroup[] }
 
 export const changelogReleases: ChangelogRelease[] = [
+  {
+    date: "2026-12-27",
+    version: APP_VERSION,
+    title: { zh: "当场结清双计入账与私教营收状态", en: "Immediate cash and revenue posting with PT revenue status" },
+    summary: { zh: "一次性消费手动入账可同时计入现金流水与确认营收，预售与私教消课口径不变；电脑后台私教预约会区分待入账与已入营收金额，取消签到冲销后恢复待入账。", en: "One-off manual entries can now record both cash and revenue while presale and PT consumption rules remain unchanged. Admin PT rosters distinguish pending and posted revenue, and undoing check-in restores the pending state." },
+    groups: [
+      { title: { zh: "财务入账与消课状态", en: "Finance entries and consumption status" }, points: [
+        { zh: "普通当场结清默认同时入流水与营收，退款按原单冲减两项", en: "Immediate settlement defaults to both cash and revenue, with refunds reversing both" },
+        { zh: "私教已入账显示金额而非按钮，重复入账继续由后端拦截", en: "Posted PT revenue shows its amount instead of the entry button; duplicate posting remains blocked" },
+        { zh: "财务与报表中心增加会员卡明细，财务类别支持多选筛选", en: "Added membership-card reports to Finance and Reports, plus multi-category filtering" },
+      ] },
+    ],
+  },
   {
     date: "2026-12-26",
     version: APP_VERSION,
