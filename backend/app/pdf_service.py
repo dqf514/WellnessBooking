@@ -749,5 +749,6 @@ def transactions_pdf(rows: list[Transaction], date_from: str, date_to: str, cate
     revenue = round(float(totals.get("revenue_total", 0)), 2)
     refund = round(float(totals.get("refund_total", sum(abs(row.amount) for row in rows if row.kind == "refund" and row.cash_basis))), 2)
     payment_filter = str(totals.get("payment_label") or "全部")
-    subtitle = f"统计范围：{date_from or '最早'} 至 {date_to or '当前'}    类别：{category_label(category) if category else '全部'}    结账方式：{payment_filter}"
+    category_filter = "、".join(category_label(item.strip()) for item in category.split(",") if item.strip()) if category else "全部"
+    subtitle = f"统计范围：{date_from or '最早'} 至 {date_to or '当前'}    类别：{category_filter}    结账方式：{payment_filter}"
     return branded_table_pdf(title="财务流水明细", subtitle=subtitle, settings=settings, summary=[("记录数量", f"{len(rows)} 笔"), ("流水总额（已扣退款）", _money(cash)), ("营收总额（已扣退款）", _money(revenue)), ("退款总额", _money(refund))], sections=[{"title": "流水与营收入账记录", "headers": ["编号 / 时间", "会员", "类别", "业务", "入账类型", "结账方式", "金额", "状态", "备注"], "rows": data, "widths": [29, 22, 24, 20, 32, 24, 25, 20, 93]}])

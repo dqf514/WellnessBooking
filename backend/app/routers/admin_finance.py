@@ -73,8 +73,9 @@ def query_transactions(db: Session, date_from: str = "", date_to: str = "", cate
         query = query.filter(Transaction.occurred_at >= datetime.fromisoformat(f"{valid_date(date_from)}T00:00:00"))
     if date_to:
         query = query.filter(Transaction.occurred_at <= datetime.fromisoformat(f"{valid_date(date_to)}T23:59:59"))
-    if category:
-        categories = {"private": ["private", "assessment"], "annual": ["annual", "package"]}.get(category, [category])
+    selected_categories = split_payment_methods(category)
+    if selected_categories:
+        categories = {alias for item in selected_categories for alias in {"private": ["private", "assessment"], "annual": ["annual", "package"]}.get(item, [item])}
         query = query.filter(Transaction.category.in_(categories))
     if member_id:
         query = query.filter(Transaction.member_id == member_id)

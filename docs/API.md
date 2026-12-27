@@ -1334,7 +1334,7 @@ ID 必须覆盖当前全部教练且不能重复，否则返回 `400`「请提�
 - **权限**：财务查看（`finance.view`：`admin`、`finance`、`viewer`）。
 - **Query**：`date_from`、`date_to`、`category`、`payment_method`、`member_id`，均可选。
 - **响应**：`{ items: Transaction[]（最多1000）, total_amount, revenue_amount, refund_amount }`。
-- `total_amount` 仅汇总 `cash_basis=true` 且状态为 `paid`、`refunded` 的记录；仅营收和待核销记录不计入。类别筛选 `private` 包含历史 `assessment`，`annual` 包含历史 `package`。
+- `total_amount` 仅汇总 `cash_basis=true` 且状态为 `paid`、`refunded` 的记录；仅营收和待核销记录不计入。`category` 支持多选，用逗号分隔（如 `group,private`）；`private` 包含历史 `assessment`，`annual` 包含历史 `package`。
 - `payment_method` 支持多选，用逗号分隔（如 `youzan,dianping`），用于按结账方式查账；组合支付按各渠道实际金额计入筛选、汇总和报表。
 - `total_amount` 为流水总额（已扣退款），`revenue_amount` 为营收总额（已扣退款，按系统设置的口径确认），`refund_amount` 为退款总额；三项都跟随当前筛选条件。
 

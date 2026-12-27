@@ -79,10 +79,12 @@ CATEGORY_ALIASES = {"private": {"private", "assessment"}, "annual": {"annual", "
 
 
 def category_matches(category: str, wanted: str) -> bool:
-    """类别筛选：私教/评估同属一大类，年卡/组合套餐同理。"""
-    if not wanted:
+    """类别筛选支持逗号分隔多选；私教/评估、年卡/组合套餐分别归并。"""
+    selected = [item.strip() for item in (wanted or "").split(",") if item.strip()]
+    if not selected:
         return True
-    return normalized_category(category) in CATEGORY_ALIASES.get(wanted, {wanted})
+    normalized = normalized_category(category)
+    return any(normalized in CATEGORY_ALIASES.get(item, {item}) for item in selected)
 
 
 def category_matches_any(category: str, wanted_list: list[str]) -> bool:
