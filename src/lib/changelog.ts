@@ -1,6 +1,6 @@
 // 系统版本与更新日志：后台“系统设置 → 更新日志”展示，按日期为分界列出主要内容。
 export const APP_VERSION = "1.4.0";
-export const APP_RELEASE_DATE = "2026-12-27";
+export const APP_RELEASE_DATE = "2026-12-28";
 export const API_VERSION = "v1.0.0";
 export const API_ENDPOINT_COUNT = 230;
 
@@ -9,6 +9,18 @@ export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] 
 export interface ChangelogRelease { date: string; version: string; title: ChangelogText; summary: ChangelogText; groups: ChangelogGroup[] }
 
 export const changelogReleases: ChangelogRelease[] = [
+  {
+    date: "2026-12-28",
+    version: APP_VERSION,
+    title: { zh: "会员无可用卡项禁止自助预约", en: "Self-service booking now requires an eligible entitlement" },
+    summary: { zh: "会员通过小程序或手机网页预约时，必须持有适用于课程的自有卡、共享卡或体验券；无可用卡项会提示联系音昱听堂。仅调整后端校验，无需重新提审或发布小程序。", en: "Members booking through the mini program or mobile web must have an eligible own card, shared card or voucher. Missing entitlements show a contact message. This backend-only change requires no mini program review or release." },
+    groups: [
+      { title: { zh: "预约权益校验", en: "Booking entitlement validation" }, points: [
+        { zh: "无卡、卡种不符、过期、冻结或次数不足均无法自助预约", en: "Missing, mismatched, expired, frozen or exhausted entitlements block self-service booking" },
+        { zh: "有效团课卡、单次余额及体验券正常预约，签到时才扣次", en: "Valid group cards, single-use balances and vouchers still book normally, with deductions only at check-in" },
+      ] },
+    ],
+  },
   {
     date: "2026-12-27",
     version: APP_VERSION,

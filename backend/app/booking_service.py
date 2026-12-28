@@ -234,8 +234,8 @@ def create_booking(db: Session, *, session: ClassSession, member: Member, source
         raise HTTPException(400, "该会员已预约此课程")
     if session.reserved_count >= session.capacity:
         raise HTTPException(400, "课程已约满")
-    if public and session.course.price > 0 and not has_available_entitlement(db, member, session_categories(session.course), session.session_date, session.course):
-        raise HTTPException(400, "暂无可用会员卡或体验券，请先购卡或联系前台")
+    if public and not has_available_entitlement(db, member, session_categories(session.course), session.session_date, session.course):
+        raise HTTPException(400, "无可用卡项，如需购买，请联系音昱听堂")
     booking = Booking(session_id=session.id, member_id=member.id, source=source)
     try:
         with db.begin_nested():

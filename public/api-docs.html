@@ -85,7 +85,7 @@
 <option value="23-员工移动工作台-18">23. 员工移动工作台（18）</option></select></label>
       <div class="search-empty" id="search-empty" hidden>没有匹配的接口。可尝试“预约”“卡”“settings”或清空搜索。</div>
       <h1 id="音昱-wellness-api-对接文档">音昱 Wellness API 对接文档<a class="anchor" href="#音昱-wellness-api-对接文档" aria-label="链接到此节">#</a></h1>
-<aside class="callout">版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 <strong>230 个 HTTP 接口</strong>。 文档更新：2026-12-27 · 功能基线：会员卡月度明细、当场结清流水与营收双计及组合支付、课后补约补签、5D 课程词典与预约、预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税、结账方式词典与挂账、会员导出按卡课产品细化、教室安排长图与 Excel 导出、教室总览拖动改约、排课预约者名单与取消预约并删除排课、会员卡专属权益（指定卡课产品）、课程关联卡课产品、零售商品与出入库结算、5D 课程入账类别、员工移动工作台、双向扫码签到、卡预约移动核销、教练本人课程与跟进、零售移动结算、微信订阅消息及会员历史分页。 在线交互文档：<code>/docs</code>（Swagger UI）、<code>/redoc</code>（ReDoc）；原始 OpenAPI 3 定义：<code>/openapi.json</code>。接口路径、方法、参数和实时响应结构以同版本 <code>/openapi.json</code> 为最终依据。</aside>
+<aside class="callout">版本：API v1.0.0 · 基于 FastAPI · 本文覆盖当前后端全部 <strong>230 个 HTTP 接口</strong>。 文档更新：2026-12-28 · 功能基线：会员无可用卡项禁止自助预约、会员卡月度明细、当场结清流水与营收双计及组合支付、课后补约补签、5D 课程词典与预约、预约排课、动态二维码签到、购卡申请取消、会员权益与营收业务闭环、角色能力矩阵与课程库独立接口、勤鸟历史数据导入、入账类别词典与按类别计税、结账方式词典与挂账、会员导出按卡课产品细化、教室安排长图与 Excel 导出、教室总览拖动改约、排课预约者名单与取消预约并删除排课、会员卡专属权益（指定卡课产品）、课程关联卡课产品、零售商品与出入库结算、5D 课程入账类别、员工移动工作台、双向扫码签到、卡预约移动核销、教练本人课程与跟进、零售移动结算、微信订阅消息及会员历史分页。 在线交互文档：<code>/docs</code>（Swagger UI）、<code>/redoc</code>（ReDoc）；原始 OpenAPI 3 定义：<code>/openapi.json</code>。接口路径、方法、参数和实时响应结构以同版本 <code>/openapi.json</code> 为最终依据。</aside>
 <h2 id="1-接入基础">1. 接入基础<a class="anchor" href="#1-接入基础" aria-label="链接到此节">#</a></h2>
 <h3 id="1-1-服务地址">1.1 服务地址<a class="anchor" href="#1-1-服务地址" aria-label="链接到此节">#</a></h3>
 <div class="table-wrap"><table>
@@ -385,7 +385,7 @@
 <h3 id="4-6-会员自主预约">4.6 会员自主预约<a class="anchor" href="#4-6-会员自主预约" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="post /api/public/bookings">
 <h4 id="post-api-public-bookings"><span class="method method-post">POST</span><a href="#post-api-public-bookings" class="route">/api/public/bookings</a></h4>
-<ul><li><strong>权限</strong>：会员；<strong>Body</strong>：<code>session_id</code>。</li><li><strong>响应</strong>：Booking，包含最新 <code>session</code>。</li><li>校验课程状态、开课时间、自助预约截止分钟数、爽约限制、重复预约和容量。</li><li>对 <code>course.price &gt; 0</code> 的课程，必须已有适用且有效的会员卡；预约本身不扣次，签到或完成时才扣。</li><li>成功后原子占用一个席位，并按设置发送预约短信；短信失败不会回滚预约。</li></ul>
+<ul><li><strong>权限</strong>：会员；<strong>Body</strong>：<code>session_id</code>。</li><li><strong>响应</strong>：Booking，包含最新 <code>session</code>。</li><li>校验课程状态、开课时间、自助预约截止分钟数、爽约限制、重复预约和容量。</li><li>所有课程（包括 <code>course.price = 0</code>）都必须已有适用于该课程且在有效期内的自有卡、共享卡或体验券；无卡、类别不符、过期、冻结或权益不足均返回 <code>400</code>：<code>无可用卡项，如需购买，请联系音昱听堂</code>。现有小程序会直接展示该接口消息，无需修改或重新发布小程序。预约本身不扣次，签到或完成时才扣。</li><li>成功后原子占用一个席位，并按设置发送预约短信；短信失败不会回滚预约。</li></ul>
 </section>
 <h3 id="4-7-会员取消预约">4.7 会员取消预约<a class="anchor" href="#4-7-会员取消预约" aria-label="链接到此节">#</a></h3>
 <section class="endpoint" data-search="delete /api/public/bookings/{booking_id}">
