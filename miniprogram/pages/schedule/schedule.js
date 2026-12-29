@@ -20,7 +20,7 @@ Page({
     // 今天：日期条最左边与日历选择器的下限都是今天，不能选过去的日期。
     today: "",
     rangeLabel: "",
-    courseTab: "all",
+    courseTab: "group",
     allSessions: [],
     sessions: [],
     // 顶部日期条：一排「今天 / 明天 / 后天 / 周几 + 日期号」的按钮。
@@ -131,7 +131,7 @@ Page({
 
   applyCourseFilter() {
     const tab = this.data.courseTab;
-    const source = tab === "all" ? this.data.allSessions : this.data.allSessions.filter((item) => item.course && item.course.course_type === tab);
+    const source = this.data.allSessions.filter((item) => item.course && item.course.course_type === tab);
     const cutoff = Number(this.data.cancelCutoff || 0);
     const sessions = source.map((item) => ({ ...item, canCancel: !!this.data.bookingMap[item.id] && format.minutesUntil(item) > cutoff }));
     this.setData({ sessions });
@@ -139,7 +139,7 @@ Page({
 
   switchCourseTab(event) {
     const tab = event.currentTarget.dataset.tab;
-    if (!["all", "group", "5d"].includes(tab)) return;
+    if (!["group", "5d"].includes(tab)) return;
     this.setData({ courseTab: tab });
     this.applyCourseFilter();
   },

@@ -18,7 +18,7 @@ export function MobileSchedule() {
   const [date, setDate] = useState(now);
   const [view, setView] = useState<View>("day");
   const [sessions, setSessions] = useState<Session[]>([]);
-  const [courseType, setCourseType] = useState<"all" | "group" | "5d">("all");
+  const [courseType, setCourseType] = useState<"group" | "5d">("group");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -47,7 +47,7 @@ export function MobileSchedule() {
   }
   const swipe = useSwipeNavigation(() => shift(-1), () => shift(1), { distance: 60, ratio: 1.4 });
 
-  const visibleSessions = useMemo(() => courseType === "all" ? sessions : sessions.filter((session) => session.course.course_type === courseType), [courseType, sessions]);
+  const visibleSessions = useMemo(() => sessions.filter((session) => session.course.course_type === courseType), [courseType, sessions]);
   const byDate = useMemo(() => {
     const map = new Map<string, Session[]>();
     visibleSessions.forEach((session) => map.set(session.session_date, [...(map.get(session.session_date) ?? []), session]));
@@ -69,7 +69,7 @@ export function MobileSchedule() {
     {/* H5 独有的周 / 月视图：小程序只有日视图，这里放在次要位置，默认仍是日。 */}
     <div className="m-segmented" role="tablist">{VIEWS.map((item) => <button key={item.key} type="button" role="tab" aria-selected={view === item.key} className={view === item.key ? "is-on" : ""} onClick={() => setView(item.key)}>{mt(item.label)}</button>)}</div>
 
-    <div className="m-segmented m-course-tabs" role="tablist" aria-label="课程类别">{(["all", "group", "5d"] as const).map((value) => <button key={value} type="button" role="tab" aria-selected={courseType === value} className={courseType === value ? "is-on" : ""} onClick={() => setCourseType(value)}>{value === "all" ? mt("all") : value === "group" ? mt("typeGroup") : mt("typeFiveD")}</button>)}</div>
+    <div className="m-segmented m-course-tabs" role="tablist" aria-label="课程类别">{(["group", "5d"] as const).map((value) => <button key={value} type="button" role="tab" aria-selected={courseType === value} className={courseType === value ? "is-on" : ""} onClick={() => setCourseType(value)}>{value === "group" ? mt("typeGroup") : mt("typeFiveD")}</button>)}</div>
 
     {error && <p className="m-notice m-notice-error" role="alert">{error}</p>}
     {loading ? <p className="m-loading">{mt("loading")}</p> : view === "day" ? (!visibleSessions.length ? <p className="m-empty">{mt("schNoSession")}</p> : visibleSessions.map((session) => <section className="m-card" key={session.id}><SessionRow session={session} variant="schedule" onBook={requestBook} onCancel={requestCancel} onCourse={setCourse}/></section>))

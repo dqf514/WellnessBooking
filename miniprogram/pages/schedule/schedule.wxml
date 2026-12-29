@@ -15,7 +15,6 @@
   </view>
 
   <view class="course-tabs" role="tablist" aria-label="课程类别">
-    <view class="course-tab {{courseTab === 'all' ? 'active' : ''}}" data-tab="all" bindtap="switchCourseTab" role="tab" aria-selected="{{courseTab === 'all'}}">{{t.all}}</view>
     <view class="course-tab {{courseTab === 'group' ? 'active' : ''}}" data-tab="group" bindtap="switchCourseTab" role="tab" aria-selected="{{courseTab === 'group'}}">{{t.typeGroup}}</view>
     <view class="course-tab {{courseTab === '5d' ? 'active' : ''}}" data-tab="5d" bindtap="switchCourseTab" role="tab" aria-selected="{{courseTab === '5d'}}">{{t.typeFiveD}}</view>
   </view>
