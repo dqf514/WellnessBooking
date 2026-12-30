@@ -4,19 +4,13 @@
 
 ## 一、本地跑起来（开发者工具）
 
-1. **先起后端**（小程序所有数据都来自现有 FastAPI 后端，不另起服务）：
-
-   ```bash
-   ./dev-start.sh          # 或只起后端：npm run dev:api
-   ```
-
-   后端监听 `http://127.0.0.1:38734`。
+1. **选择接口环境**：默认所有环境都请求线上 `https://wb.tsaopc.cn`，无需启动本机后端。只有本机联调时才运行 `./dev-start.sh`（或 `npm run dev:api`），并临时把 `config.js` 的 `USE_LOCAL_BACKEND` 改为 `true`；上传前必须恢复为 `false`。
 
 2. **打开开发者工具**：导入项目 → 目录选 `miniprogram/`。项目里已填好本场馆的小程序 AppID
    （`project.config.json` 的 `appid`），导入后直接用自己的账号打开即可；要用测试号也行，导入时改成「测试号」。
 
-3. **关闭域名校验**：右上角「详情 → 本地设置 → 不校验合法域名、TLS 版本以及 HTTPS 证书」打勾。
-   仓库里 `project.config.json` 已经预置 `"urlCheck": false`，导入后一般已经是关闭状态。
+3. **本机联调时关闭域名校验**：右上角「详情 → 本地设置 → 不校验合法域名、TLS 版本以及 HTTPS 证书」打勾。
+   仓库里 `project.config.json` 已经预置 `"urlCheck": false`；使用线上域名时无需依赖这个开发选项。
 
 4. **编译运行**：首页是四个快捷入口与今日团课；底栏四个 Tab 是「首页 / 课表 / 我的 / 设置」，
    场馆名称、地址与电话放在「设置」页（地址可跳转导航、电话可跳转拨号）。
@@ -126,15 +120,16 @@ miniprogram/
 要求：必须 `https`、**已备案**、证书链完整受信任、**不能是 IP 或 localhost**。
 若域名带端口（如 `https://x.com:8443`），要勾选「端口」并如实填写，URL 里也要写上端口。
 
-### 第 3 步 · 改代码里的接口地址（唯一必改的一行）
+### 第 3 步 · 核对代码里的接口地址
 
 `miniprogram/config.js`：
 
 ```js
-const API_BASE = "https://你的域名";   // 不带端口；带端口时与公众平台填的一致
+const PROD_API_BASE = "https://你的域名";
+const USE_LOCAL_BACKEND = false;
 ```
 
-本地开发时改回 `http://127.0.0.1:38734`，并在开发者工具里勾「不校验合法域名」。
+默认开发、预览、体验、审核和正式包都走 `PROD_API_BASE`。本机联调才临时把 `USE_LOCAL_BACKEND` 改为 `true`，使用 `DEV_API_BASE`（默认 `http://127.0.0.1:38734`）并在开发者工具里勾「不校验合法域名」；上传前必须恢复 `false`。
 
 ### 第 4 步 · 用开发者工具上传
 

@@ -77,10 +77,10 @@ curl https://wb.tsaopc.cn/api/public/app-config
 | 位置 | 改动 |
 | --- | --- |
 | `miniprogram/project.config.json` | `appid` 改为本场馆小程序 AppID |
-| `miniprogram/config.js` | 新增 `PROD_API_BASE`（线上 https 域名）与 `DEV_API_BASE`（本机后端）：**开发者工具里的「开发版」走本机，预览版 / 体验版 / 正式版一律走线上域名** |
+| `miniprogram/config.js` | `PROD_API_BASE` 为线上 https 域名，`DEV_API_BASE` 为本机后端；`USE_LOCAL_BACKEND=false` 时开发、预览、体验、审核与正式包全部走线上 |
 | `.gitignore` | 加入 `/miniprogram.txt`，密钥不入库 |
 
-> 想在开发者工具里也连线上后端，把 `config.js` 里的 `DEV_API_BASE` 改成线上域名即可。
+> 只有本机联调时才临时把 `USE_LOCAL_BACKEND` 改为 `true`，上传前必须恢复为 `false`，不再根据微信环境自动切换。
 
 ---
 
@@ -90,7 +90,7 @@ curl https://wb.tsaopc.cn/api/public/app-config
 
 1. 打开 **微信开发者工具** → 导入项目 → 目录选 `D:\AI\WellnessBooking\miniprogram` → AppID 填本场馆 AppID → 导入。
 2. **详情 → 本地设置** → 勾选「不校验合法域名、TLS 版本以及 HTTPS 证书」（本机开发用；正式版不受影响）。
-3. 编译自检（开发版走本机后端 `127.0.0.1:38734`）。
+3. 编译自检（确认 `USE_LOCAL_BACKEND=false`，开发版也走线上后端；只有本机联调才临时打开开关）。
 4. 右上角 **上传** → 版本号（如 `1.0.0`）→ 项目描述（如「会员端小程序 1.0.0：微信一键登录」）→ 上传。
 
 ### 方式 B：命令行上传
@@ -122,8 +122,9 @@ curl https://wb.tsaopc.cn/api/public/app-config
 ## 六、发版后的检查清单
 
 - [ ] 小程序能打开，首页课程列表有数据（请求走的是 `https://wb.tsaopc.cn`，不是 `127.0.0.1`）
+- [ ] 登录页协议默认不勾选，《用户服务协议》与《隐私政策》均可打开完整阅读；未勾选不会发起登录或授权
 - [ ] 登录页出现「微信一键登录」按钮（说明服务器 `WX_APPID` / `WX_SECRET` 已生效）
-- [ ] 微信登录能弹出手机号授权，授权后自动登录并绑定
+- [ ] 主动勾选协议后，微信登录能弹出手机号授权，授权后自动登录并绑定
 - [ ] 「我的」页手机号下方显示绿色「已绑定微信账号」
 - [ ] 预约、双向到店签到、卡预约出示核销码在小程序里正常
 - [ ] 设置页最底部员工工作台可用员工绑定手机号登录，会员与员工登录互不影响
@@ -145,4 +146,5 @@ curl https://wb.tsaopc.cn/api/public/app-config
 | 提示「该手机号已绑定其他微信」 | 同一个手机号已经绑过另一个微信账号 | 改用手机号验证码登录，或后台解绑 |
 | 审核被拒 | 类目不符、缺资质、审核说明没写清登录方式 | 按驳回理由补齐后重新提交 |
 | 上传报错「工具的服务端口已关闭」 | CLI 未开服务端口 | 工具 → 设置 → 安全设置 → 服务端口 |
-| 正式版里请求打到 127.0.0.1 | `config.js` 仍是本机地址 | 确认 `PROD_API_BASE` 是线上域名后重新上传 |
+| 审核或正式版里请求打到 127.0.0.1 | 本机调试开关未关闭 | 确认 `USE_LOCAL_BACKEND=false`、`PROD_API_BASE` 是线上域名后重新上传 |
+| 服务条款或隐私政策点击无响应 | 旧版本只有提示文字，没有协议内容 | 使用当前登录页，点两个协议名称打开滚动文本；未勾选不会登录 |

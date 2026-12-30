@@ -120,8 +120,8 @@ function request(options) {
         }
         reject(new Error(describeError(res.data, `${i18n.t("errRequest")}（${res.statusCode}）`)));
       },
-      fail(err) {
-        reject(new Error(err.errMsg || i18n.t("errNetwork")));
+      fail() {
+        reject(new Error(i18n.t("errNetwork")));
       },
     });
   });

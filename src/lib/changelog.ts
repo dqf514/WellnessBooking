@@ -1,6 +1,6 @@
 // 系统版本与更新日志：后台“系统设置 → 更新日志”展示，按日期为分界列出主要内容。
 export const APP_VERSION = "1.4.0";
-export const APP_RELEASE_DATE = "2026-12-28";
+export const APP_RELEASE_DATE = "2026-12-30";
 export const API_VERSION = "v1.0.0";
 export const API_ENDPOINT_COUNT = 230;
 
@@ -9,6 +9,22 @@ export interface ChangelogGroup { title: ChangelogText; points: ChangelogText[] 
 export interface ChangelogRelease { date: string; version: string; title: ChangelogText; summary: ChangelogText; groups: ChangelogGroup[] }
 
 export const changelogReleases: ChangelogRelease[] = [
+  {
+    date: "2026-12-30",
+    version: APP_VERSION,
+    title: { zh: "小程序审核合规与首页接口修复", en: "Mini program review compliance and home API fixes" },
+    summary: { zh: "登录协议改为默认不勾选、会员主动同意，服务条款与隐私政策均可完整阅读；所有小程序环境默认请求线上接口，避免审核包误连本机地址；移动课表仅保留团课与 5D 筛选。", en: "Sign-in agreements now require active consent and both documents open in full. All mini program builds use the live API by default, preventing review builds from reaching a local address. Mobile schedules retain Group and 5D filters only." },
+    groups: [
+      { title: { zh: "登录协议与隐私", en: "Sign-in terms and privacy" }, points: [
+        { zh: "默认不勾选，未主动同意不会发起登录、验证码或手机号授权", en: "Consent is unchecked by default; no sign-in, SMS code or phone authorisation starts before acceptance" },
+        { zh: "《用户服务协议》和《隐私政策》提供中英文完整滚动文本", en: "Full Chinese and English Terms of Service and Privacy Policy open in a scrollable sheet" },
+      ] },
+      { title: { zh: "接口与课表", en: "API and schedules" }, points: [
+        { zh: "开发、预览、体验、审核及正式包默认全部使用线上域名，本机调试改为显式开关", en: "Development, preview, trial, review and production builds all use the live domain by default; local debugging is an explicit switch" },
+        { zh: "网络失败显示友好提示；小程序与手机网页课表默认团课，仅保留团课 / 5D 两个页签", en: "Network failures show a friendly message; mini program and mobile web schedules default to Group with Group / 5D tabs only" },
+      ] },
+    ],
+  },
   {
     date: "2026-12-28",
     version: APP_VERSION,

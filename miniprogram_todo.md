@@ -9,7 +9,7 @@
 ## 0. 仓库侧（代码已改好并推送 `4358605`，无需再做）
 
 - [x] `miniprogram/project.config.json` 的 AppID 填成本场馆小程序
-- [x] `miniprogram/config.js` 接口地址按环境切换：开发版连本机，预览/体验/正式版连线上
+- [x] `miniprogram/config.js` 默认所有环境连线上；仅本机联调临时打开 `USE_LOCAL_BACKEND`，上传前关闭
 - [x] `.gitignore` 加 `/miniprogram.txt`，AppID 与 AppSecret 不入库
 - [x] 新增 `docs/MINIPROGRAM_RELEASE.md` 发布指南
 - [x] `public/help.html` 补两条常见问题（怎么发布上线、为什么没有微信按钮）
@@ -87,7 +87,7 @@
 
 - [x] 打开微信开发者工具并扫码登录，设置 → 安全设置 → 打开「服务端口」（2026-12-03 已开）
 - [ ] 详情 → 本地设置 → 勾选「不校验合法域名、TLS 版本以及 HTTPS 证书」（本机开发用）
-- [ ] 编译自检（开发版连本机后端 `127.0.0.1:38734`）
+- [ ] 编译自检（确认 `USE_LOCAL_BACKEND=false`，开发版也连线上后端）
 - [x] 上传：2026-12-03 20:34 已上传 1.0.0（96.4 KB，开发者「庆丰」）
       命令行方式（服务端口开启且已登录后）：
       ```

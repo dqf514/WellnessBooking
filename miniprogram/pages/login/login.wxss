@@ -19,3 +19,20 @@
 .wechat-raw { display: block; margin-top: 8rpx; color: var(--muted); font-size: 21rpx; line-height: 1.6; word-break: break-all; }
 .login-divider { display: flex; align-items: center; gap: 16rpx; margin: 28rpx 0 24rpx; color: var(--muted); font-size: 23rpx; }
 .login-divider::before, .login-divider::after { flex: 1; height: 1rpx; background: var(--line); content: ""; }
+
+.agreement-row { display: flex; flex-wrap: wrap; align-items: center; margin-bottom: 20rpx; color: var(--muted); font-size: 24rpx; line-height: 1.7; }
+.agreement-check { display: inline-flex; }
+.agreement-check-label { display: inline-flex; align-items: center; min-height: 88rpx; }
+.agreement-check-label checkbox { margin-right: 8rpx; }
+.agreement-link { display: inline-flex; align-items: center; min-height: 88rpx; color: var(--pine-700); font-weight: 600; text-decoration: underline; text-underline-offset: 4rpx; }
+.agreement-error { display: block; margin: -8rpx 0 20rpx; color: var(--red); font-size: 24rpx; line-height: 1.6; }
+.agreement-mask { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 80; display: flex; align-items: flex-end; background: rgba(23, 63, 53, .48); }
+.agreement-sheet { display: flex; flex-direction: column; width: 100%; height: 86vh; padding: 14rpx 30rpx calc(20rpx + env(safe-area-inset-bottom)); border-radius: 28rpx 28rpx 0 0; background: #fff; }
+.sheet-handle { flex: 0 0 auto; width: 72rpx; height: 8rpx; margin: 0 auto 22rpx; border-radius: 999rpx; background: var(--line); }
+.agreement-title { flex: 0 0 auto; display: block; margin-bottom: 16rpx; color: var(--pine-900); font-size: 34rpx; font-weight: 600; line-height: 1.4; text-align: center; }
+.agreement-scroll { flex: 1; min-height: 0; }
+.agreement-updated { display: block; margin-bottom: 24rpx; color: var(--muted); font-size: 23rpx; }
+.agreement-section { margin-bottom: 24rpx; }
+.agreement-section-title { display: block; margin-bottom: 8rpx; color: var(--ink); font-size: 27rpx; font-weight: 600; line-height: 1.6; }
+.agreement-section-body { display: block; color: var(--ink); font-size: 26rpx; line-height: 1.85; white-space: pre-wrap; }
+.agreement-close { flex: 0 0 auto; margin-top: 20rpx; }

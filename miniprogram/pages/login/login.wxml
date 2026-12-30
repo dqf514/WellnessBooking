@@ -6,6 +6,19 @@
   <text class="login-sub">{{t.loginSub}}</text>
 
   <view class="card">
+    <view class="agreement-row">
+      <checkbox-group class="agreement-check" bindchange="onAgreementChange">
+        <label class="agreement-check-label" aria-label="{{t.loginAgreementRequired}}">
+          <checkbox value="agree" checked="{{agreed}}" color="#173f35"/>
+          <text>{{t.loginAgreementPrefix}}</text>
+        </label>
+      </checkbox-group>
+      <text class="agreement-link" data-type="terms" bindtap="openAgreement">{{t.loginTerms}}</text>
+      <text>{{t.loginAgreementAnd}}</text>
+      <text class="agreement-link" data-type="privacy" bindtap="openAgreement">{{t.loginPrivacy}}</text>
+    </view>
+    <text wx:if="{{agreementError}}" class="agreement-error" role="alert">{{t.loginAgreementRequired}}</text>
+
     <block wx:if="{{wechatAvailable}}">
       <button class="btn btn-wechat btn-block" loading="{{submitting}}" disabled="{{submitting}}" bindtap="wechatLogin">
         <view class="btn-ico"><view class="ico ico-wechat"><view class="ico-wechat-body"></view><view class="ico-wechat-tail"></view></view></view>
@@ -14,7 +27,11 @@
       <text class="login-tip wechat-tip">{{t.loginWechatTip}}</text>
       <view wx:if="{{wechatStep === 'bind'}}" class="wechat-bind">
         <text class="wechat-bind-tip">{{t.loginWechatBindTip}}</text>
-        <button class="btn btn-primary btn-block" open-type="getPhoneNumber" bindgetphonenumber="onGetPhoneNumber" loading="{{submitting}}" disabled="{{submitting}}">
+        <button wx:if="{{!agreed}}" class="btn btn-primary btn-block" bindtap="requireAgreement">
+          <view class="btn-ico"><view class="ico ico-phone"><view class="ico-phone-body"></view><view class="ico-phone-bar"></view></view></view>
+          {{t.loginWechatBindButton}}
+        </button>
+        <button wx:else class="btn btn-primary btn-block" open-type="getPhoneNumber" bindgetphonenumber="onGetPhoneNumber" loading="{{submitting}}" disabled="{{submitting}}">
           <view class="btn-ico"><view class="ico ico-phone"><view class="ico-phone-body"></view><view class="ico-phone-bar"></view></view></view>
           {{t.loginWechatBindButton}}
         </button>
@@ -42,6 +59,21 @@
       <view class="btn-ico"><view class="ico ico-user"><view class="ico-user-head"></view><view class="ico-user-body"></view></view></view>
       {{t.loginSubmit}}
     </button>
-    <text class="login-tip">{{t.loginTip}}</text>
+    <text class="login-tip">{{t.loginCodeValidity}}</text>
+  </view>
+
+  <view wx:if="{{agreement}}" class="agreement-mask" catchtap="closeAgreement">
+    <view class="agreement-sheet" catchtap="noop">
+      <view class="sheet-handle"></view>
+      <text class="agreement-title">{{agreement.title}}</text>
+      <scroll-view class="agreement-scroll" scroll-y enhanced show-scrollbar="{{true}}">
+        <text class="agreement-updated">{{agreement.updated}}</text>
+        <view class="agreement-section" wx:for="{{agreement.sections}}" wx:key="title">
+          <text class="agreement-section-title">{{item.title}}</text>
+          <text class="agreement-section-body">{{item.body}}</text>
+        </view>
+      </scroll-view>
+      <button class="btn btn-primary btn-block agreement-close" catchtap="closeAgreement">{{t.guidesClose}}</button>
+    </view>
   </view>
 </view>

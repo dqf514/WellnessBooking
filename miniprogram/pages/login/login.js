@@ -1,5 +1,6 @@
 const { request, setToken, setPhone, getPhone, getToken, getAppConfig, absolute } = require("../../utils/api");
 const i18n = require("../../utils/i18n");
+const { getAgreement } = require("../../utils/agreements");
 
 const TAB_ROUTES = ["pages/home/home", "pages/schedule/schedule", "pages/me/me"];
 
@@ -42,6 +43,9 @@ Page({
     wechatStep: "",
     wechatRaw: "",
     wechatHint: "",
+    agreed: false,
+    agreementError: false,
+    agreement: null,
   },
 
   onLoad(options) {
@@ -100,8 +104,30 @@ Page({
     this.setData({ code: event.detail.value.replace(/\D/g, ""), error: "" });
   },
 
+  onAgreementChange(event) {
+    const agreed = (event.detail.value || []).includes("agree");
+    this.setData({ agreed, agreementError: false });
+  },
+
+  requireAgreement() {
+    if (this.data.agreed) return true;
+    this.setData({ agreementError: true });
+    return false;
+  },
+
+  openAgreement(event) {
+    const type = event.currentTarget.dataset.type;
+    this.setData({ agreement: getAgreement(type, i18n.getLang()), agreementError: false });
+  },
+
+  closeAgreement() {
+    this.setData({ agreement: null });
+  },
+
+  noop() {},
+
   async sendCode() {
-    if (this.data.sending || this.data.cooldown > 0) return;
+    if (this.data.sending || this.data.cooldown > 0 || !this.requireAgreement()) return;
     const phone = this.data.phone;
     if (!/^1[0-9]{10}$/.test(phone)) {
       this.setData({ error: this.data.t.loginErrorPhone });
@@ -138,7 +164,7 @@ Page({
 
   /** 微信一键登录：已绑过手机号的直接登录，没绑的引导授权手机号。 */
   async wechatLogin() {
-    if (this.data.submitting) return;
+    if (this.data.submitting || !this.requireAgreement()) return;
     this.setData({ submitting: true, error: "", message: "", devCodeText: "", wechatRaw: "", wechatHint: "" });
     try {
       const code = await wxLoginCode();
@@ -157,7 +183,7 @@ Page({
 
   /** 用户点了「授权手机号」按钮：拿授权码换手机号并绑定到会员档案。 */
   async onGetPhoneNumber(event) {
-    if (this.data.submitting) return;
+    if (this.data.submitting || !this.requireAgreement()) return;
     const detail = (event && event.detail) || {};
     const errMsg = String(detail.errMsg || "");
     const code = detail.code || "";
@@ -230,7 +256,7 @@ Page({
   },
 
   async login() {
-    if (this.data.submitting) return;
+    if (this.data.submitting || !this.requireAgreement()) return;
     const phone = this.data.phone;
     const code = this.data.code;
     if (!/^1[0-9]{10}$/.test(phone)) {
